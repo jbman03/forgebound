@@ -1,8 +1,7 @@
 // Greenvale exploration: tile map, free movement, roaming monsters, encounters.
 import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
 import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
-import { xpToNext, spendPoint, LEVEL_CAP } from '../../rules/leveling.js';
-import { button } from '../ui/button.js';
+import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -137,33 +136,7 @@ export class WorldScene extends Phaser.Scene {
     const need = xpToNext(G.state.level), max = G.state.level >= LEVEL_CAP;
     this.xpBar.r.width = max ? 80 : 80 * Math.min(1, G.state.xp / need);
     this.xpBar.t.setText(max ? 'MAX' : `${G.state.xp}/${need}`);
-    if (G.state.unspent > 0 && !this.pointPanel && !this.inBattle) this.showPointPanel();
   }
-
-  // Level-up: choose where the free stat point goes (pauses movement while open).
-  showPointPanel() {
-    const { width: W } = this.scale.gameSize, cx = W / 2, cy = 135;
-    const objs = []; const keep = (o) => { o.setScrollFactor(0).setDepth(300); objs.push(o); return o; };
-    this.pointPanel = { destroy: () => objs.forEach((o) => o.destroy()) };
-    this.player.setVelocity(0, 0);
-    keep(this.add.rectangle(cx, cy, 300, 96, 0x10131c, 0.96).setStrokeStyle(2, 0xd8b45a));
-    const title = keep(this.add.text(cx, cy - 34, '', font({ fontSize: '11px', color: '#f2c94c' })).setOrigin(0.5));
-    keep(this.add.text(cx, cy - 18, 'Pick a stat for your free point', font({ fontSize: '8px', color: '#a8a8b0' })).setOrigin(0.5));
-    const tips = { STR: 'Attack', DEX: 'Speed, crit', INT: 'Magic', WIS: 'Mana, magic def', VIT: 'HP, defense' };
-    const draw = () => title.setText(`Level ${G.state.level}!  Points to spend: ${G.state.unspent}`);
-    Object.keys(tips).forEach((k, i) => {
-      const x = cx - 116 + i * 58;
-      const b = button(this, x, cy + 10, 52, 26, k, () => {
-        G.state = spendPoint(G.state, k); save(); this.refreshHudOnly();
-        if (G.state.unspent > 0) draw(); else { this.pointPanel.destroy(); this.pointPanel = null; }
-      });
-      keep(b.bg); keep(b.t).setDepth(301);
-      keep(this.add.text(x, cy + 30, tips[k], font({ fontSize: '7px', color: '#a8a8b0' })).setOrigin(0.5));
-    });
-    draw();
-  }
-
-  refreshHudOnly() { const p = G.state.unspent; G.state.unspent = 0; this.refreshHud(); G.state.unspent = p; }
 
   zoneBanner(text, y = 40) {
     const t = this.add.text(this.scale.gameSize.width / 2, y, text, font({ fontSize: '14px', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }))
@@ -261,7 +234,6 @@ export class WorldScene extends Phaser.Scene {
 
   update(time) {
     if (this.inBattle) return;
-    if (this.pointPanel) { this.player.setVelocity(0, 0); this.monGroup.setVelocity(0, 0); return; }
     this.checkInn();
     const k = this.keys, t = this.touch.vec;
     let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);

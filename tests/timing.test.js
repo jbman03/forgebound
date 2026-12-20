@@ -28,3 +28,14 @@ test('multipliers and block fractions', () => {
   assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(attackMult), [1.4, 1.25, 1.15, 1]);
   assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(blockFraction), [0.3, 0.3, 0.15, 0]);
 });
+
+import { BAR } from '../src/ui/TimingBar.js';
+test('timing bar zones are sane: green inside the run, gold inside green', () => {
+  assert.ok(BAR.windowStartMs > 0 && BAR.windowEndMs < BAR.durationMs);
+  const mid = (BAR.windowStartMs + BAR.windowEndMs) / 2;
+  const j = (tapMs) => judgeTap({ tapMs, ...BAR, setting: 'on' });
+  assert.equal(j(mid), 'perfect');
+  assert.equal(j(BAR.windowStartMs + 1), 'good');
+  assert.equal(j(BAR.windowStartMs - 50), 'miss');
+  assert.ok((BAR.windowEndMs - BAR.windowStartMs) >= 250, 'green zone at least 250 ms wide');
+});

@@ -24,3 +24,10 @@ test('a level 1 warrior beats a field rat in 3-4 hits', () => {
   const hits = Math.ceil(r.maxHp / hit);
   assert.ok(hits >= 3 && hits <= 4, `${hits} hits`);
 });
+
+test('a level takes roughly 6-10 starting-zone fights', () => {
+  const xp = Object.fromEntries(monsters.map((m) => [m.id, m.xp]));
+  const ratPack = xp.field_rat * 2.5, slimePack = xp.meadow_slime * 1.5;
+  const fights = 1000 / ((ratPack + slimePack) / 2);
+  assert.ok(fights >= 6 && fights <= 10, `${fights.toFixed(1)} fights`);
+});

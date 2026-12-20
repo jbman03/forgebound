@@ -6,7 +6,7 @@ import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAut
 import { attackMult, blockFraction } from '../../rules/timing.js';
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp } from '../../rules/leveling.js';
-import { timingRing } from '../ui/TimingRing.js';
+import { timingBar } from '../ui/TimingBar.js';
 
 const W = 480, H = 270, SCALE = 3;
 const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace', rogue: 'dagger', warden: 'spear' };
@@ -174,11 +174,11 @@ export class BattleScene extends Phaser.Scene {
     let timing = 1;
     const skill = action.type === 'skill' ? G.data.skills.find((s) => s.id === action.skillId) : null;
     if (actor.side === 'player' && skill?.timed) {
-      const grade = forcedGrade || await timingRing(this, this.views[action.targetId].sprite.x, this.views[action.targetId].sprite.y, { setting, label: 'TAP when the ring closes' });
+      const grade = forcedGrade || await timingBar(this, { setting, label: 'Tap in the GREEN for bonus damage', color: 0xf2c94c });
       timing = attackMult(grade);
     } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'skill')) {
       this.say(`${actor.name} attacks!`);
-      const grade = this.auto ? 'average' : await timingRing(this, 360, 140, { setting, color: 0x7ab8ff, label: 'TAP to block' });
+      const grade = this.auto ? 'average' : await timingBar(this, { setting, label: 'Tap in the GREEN to block', color: 0x7ab8ff });
       timing = 1 - blockFraction(grade);
       this.blocked = blockFraction(grade);
     }
@@ -249,7 +249,8 @@ export class BattleScene extends Phaser.Scene {
       const r = applyXp(G.state, classOf(), xp);
       G.state = r.state;
       title = r.levelsGained ? `Level up! Now level ${G.state.level}` : 'Victory!';
-      body = `+${xp} XP   +${gold} gold${r.levelsGained ? '\nHP and MP fully restored.' : ''}`;
+      const gains = classOf().mainStats.map((m) => `+${r.levelsGained} ${m}`).join(', ');
+      body = `+${xp} XP   +${gold} gold${r.levelsGained ? `\n${gains}. HP and MP fully restored.` : ''}`;
     } else if (result === 'lost') {
       const lost = defeatPenalty(G.state.gold);
       G.state.gold -= lost; G.state.hp = null; G.state.mp = null;
@@ -261,10 +262,10 @@ export class BattleScene extends Phaser.Scene {
     G.state.rngState = this.rng.state();
     save();
     const panel = this.add.container(W / 2, 110).setDepth(400);
-    panel.add(this.add.rectangle(0, 0, 240, 84, 0x10131c, 0.95).setStrokeStyle(2, 0xd8b45a));
-    panel.add(this.add.text(0, -22, title, font({ fontSize: '16px', color: '#f2c94c' })).setOrigin(0.5));
-    panel.add(this.add.text(0, 2, body, font({ fontSize: '10px', align: 'center', wordWrap: { width: 220 } })).setOrigin(0.5));
-    panel.add(this.add.text(0, 28, 'Tap or press Enter to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
+    panel.add(this.add.rectangle(0, 0, 270, 104, 0x10131c, 0.95).setStrokeStyle(2, 0xd8b45a));
+    panel.add(this.add.text(0, -34, title, font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5));
+    panel.add(this.add.text(0, 0, body, font({ fontSize: '10px', align: 'center', lineSpacing: 3, wordWrap: { width: 250 } })).setOrigin(0.5));
+    panel.add(this.add.text(0, 38, 'Tap or press Enter to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
     this.time.delayedCall(400, () => {
       const go = () => { this.scene.stop(); this.scene.resume('World', { result }); };
       this.input.once('pointerdown', go);

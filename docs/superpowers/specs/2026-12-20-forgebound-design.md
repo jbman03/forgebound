@@ -28,7 +28,9 @@ never a block. Premise: the Sundering ended the Age of Forges; rifts open; legac
 Tiers: Common (start) → Advanced (lvl 25 branch, offered by Path tracker) → Rare/Epic (secondary, conditions +
 trial) → Legendary (inherited, long chain + trial) → Mythic (one per playthrough, locks the others).
 Starting: Warrior (STR,VIT), Ranger (DEX,WIS), Mage (INT,WIS), Cleric (WIS,VIT), Rogue (DEX,STR), Warden (VIT,WIS).
-Stats STR DEX INT WIS VIT. Each level: 3 stat points (2 auto to class main stats, 1 free).
+Stats STR DEX INT WIS VIT. Leveling is FF8-style (changed 2026-12-20 after play-testing): every level costs a flat 1000 XP and
+adds +1 to the class's two main stats automatically, no free points; most power comes from forged gear and earned classes.
+Monsters stay tied to their zone level (no level scaling), so farming still makes you stronger.
 Path tracker counts weapon types, damage types, kills by family, damage taken/avoided, healing, crafts by type,
 gathering, quest choices — from the very first build.
 Secondary: hidden conditions, hint rumors, hidden quest → one-time trial (retry after inn rest); one held at a time;
@@ -45,7 +47,7 @@ no penalty for missing. ~6 skills per class by level 15.
 Map: top-down 16×16 tiles, free movement (virtual joystick / WASD+arrows), visible roaming monsters, no random
 encounters. Hitting a monster first = first strike: act first, +20% damage on opening move. Caught from behind =
 monster moves first. Same-pack monsters join, max 3 enemies.
-Battle: side view, turn order by speed. Attack, Skills (mana/stamina), Item, Defend, Flee. Timed taps: shrinking ring,
+Battle: side view, turn order by speed. Attack, Skills (mana/stamina), Item, Defend, Flee. Timed taps: a sliding marker on a bar with a green zone (gold perfect strip) — replaced the ring after play-testing,
 +25% (perfect +40%); defensive tap blocks 30%. Toggle off in settings = steady average result. Status: poison, burn,
 bleed, stun, slow, shield, regen. Defeat: back to last inn, full HP, lose 10% carried gold; never items or XP.
 Auto-battle: editable priority list; average timing result. Auto-farm: cleared areas only, 60% XP/drop rate, offline
