@@ -2,13 +2,17 @@
 import { G, classOf, playerStats, playerHp, frame, save, font } from '../game.js';
 import { deriveStats } from '../../rules/stats.js';
 import { createRng } from '../../rules/rng.js';
-import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult } from '../../rules/combat.js';
+import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult, startTurn } from '../../rules/combat.js';
+import { unlockedSkills, rankOf } from '../../rules/skills.js';
 import { attackMult, blockFraction } from '../../rules/timing.js';
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp } from '../../rules/leveling.js';
 import { timingBar } from '../ui/TimingBar.js';
+import { tutorialEvent } from '../tutorial.js';
 
 const W = 480, H = 270, SCALE = 3;
+const STATUS_TAG = { poison: 'PSN', burn: 'BRN', bleed: 'BLD', stun: 'STN', slow: 'SLW', shield: 'SHD', regen: 'RGN' };
+const STATUS_NAME = { poison: 'poisoned', burn: 'burning', bleed: 'bleeding', stun: 'stunned', slow: 'slowed', shield: 'shielded', regen: 'regenerating' };
 const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace', rogue: 'dagger', warden: 'spear' };
 
 export class BattleScene extends Phaser.Scene {
@@ -29,8 +33,10 @@ export class BattleScene extends Phaser.Scene {
       return { id: `e${i}`, name: def.name, side: 'enemy', level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
     });
     for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
-    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: cls.skills };
-    this.battle = createBattle({ player, enemies, opener: this.opener, rng: this.rng, skills: G.data.skills });
+    this.skillsById = Object.fromEntries(G.data.skills.map((x) => [x.id, x]));
+    const known = unlockedSkills(cls, G.state.level, this.skillsById).map((x) => x.id);
+    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: known };
+    this.battle = createBattle({ player, enemies, opener: this.opener, rng: this.rng, skills: G.data.skills, ranks: G.state.skillRanks || {} });
 
     // sprites
     this.views = {};
@@ -72,7 +78,8 @@ export class BattleScene extends Phaser.Scene {
     let mp = null;
     if (isPlayer) { this.add.rectangle(x - 22, y + 5, 44, 3, 0x0d1a3a).setOrigin(0, 0.5); mp = this.add.rectangle(x - 22, y + 5, 44, 3, 0x4a8ce6).setOrigin(0, 0.5); }
     const num = isPlayer ? this.add.text(x + 26, y + 1, '', font({ fontSize: '8px' })).setOrigin(0, 0.5) : null;
-    return { label, hp, mp, num, track };
+    const tags = this.add.text(x, y + (isPlayer ? 9 : 5), '', font({ fontSize: '7px', color: '#f2c94c', backgroundColor: '#10131ccc', padding: { x: 2, y: 0 } })).setOrigin(0.5, 0).setDepth(5);
+    return { label, hp, mp, num, track, tags };
   }
 
   buildMenu() {
@@ -105,13 +112,14 @@ export class BattleScene extends Phaser.Scene {
   openSkills() {
     const hero = this.c('hero');
     this.skillMenu.removeAll(true);
-    const list = hero.skills.map((id) => G.data.skills.find((s) => s.id === id)).filter(Boolean);
-    const entries = [...list.map((s) => ({ text: `${s.name} (${s.mp} MP)`, ok: hero.mp >= s.mp, fn: () => this.playerAct({ type: 'skill', skillId: s.id }) })),
+    const list = hero.skills.map((id) => this.skillsById[id]).filter(Boolean);
+    const stars = (id) => '*'.repeat(rankOf(G.state, id));
+    const entries = [...list.map((sk) => ({ text: `${sk.name} ${stars(sk.id)}\n${sk.mp} MP`, ok: hero.mp >= sk.mp, fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
       { text: 'Back', ok: true, fn: () => this.showMain() }];
     entries.forEach((e, i) => {
-      const x = 14 + (i % 3) * 154, y = 212;
-      const bg = this.add.rectangle(x, y, 146, 44, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x + 73, y + 22, e.text, font({ fontSize: '11px', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
+      const x = 8 + (i % 4) * 117, y = 203 + Math.floor(i / 4) * 33;
+      const bg = this.add.rectangle(x, y, 111, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + 55, y + 15, e.text, font({ fontSize: '8px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
       bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
       this.skillMenu.add([bg, t]);
     });
@@ -137,9 +145,11 @@ export class BattleScene extends Phaser.Scene {
       v.hp.width = 44 * (cb.hp / cb.stats.maxHp);
       if (v.mp) v.mp.width = 44 * (cb.mp / cb.stats.maxMp);
       if (v.num) v.num.setText(`${cb.hp}/${cb.stats.maxHp}`);
+      const tagText = cb.hp > 0 ? Object.entries(cb.statuses || {}).map(([k, x]) => `${STATUS_TAG[k]}${k === 'stun' ? '' : x.turns}`).join(' ') : '';
+      v.tags.setText(tagText).setVisible(tagText !== '');
     }
     const hero = this.c('hero');
-    const anySkill = hero.skills.some((id) => (G.data.skills.find((s) => s.id === id)?.mp ?? 99) <= hero.mp);
+    const anySkill = hero.skills.some((id) => (this.skillsById[id]?.mp ?? 99) <= hero.mp);
     this.cmd.skills.t.setColor(anySkill ? '#f1e6c8' : '#6a6a70');
     this.menu.setAlpha(this.busy || this.auto ? 0.45 : 1);
   }
@@ -148,6 +158,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.ended) return;
     if (battleResult(this.battle) !== 'ongoing') return this.finish();
     const actor = currentActor(this.battle);
+    const start = startTurn(this.battle);
+    if (start.events.length) { this.showEvents(actor, { type: 'start' }, start.events); this.refresh(); }
+    if (!start.canAct || battleResult(this.battle) !== 'ongoing') { this.busy = true; this.time.delayedCall(700, () => this.step()); return; }
     if (actor.side === 'player') {
       this.busy = false; this.refresh();
       if (this.auto) { this.busy = true; this.refresh(); this.time.delayedCall(350, () => this.resolve(chooseAutoAction(this.battle), 'average')); }
@@ -160,7 +173,8 @@ export class BattleScene extends Phaser.Scene {
 
   playerAct(action) {
     if (this.busy || this.ended) return;
-    if (action.type === 'attack' || action.type === 'skill') {
+    const sk = action.type === 'skill' ? this.skillsById[action.skillId] : null;
+    if (action.type === 'attack' || (sk && sk.target === 'enemy')) {
       if (!this.c(this.target) || this.c(this.target).hp <= 0) this.setTarget(this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0).id);
       action.targetId = this.target;
     }
@@ -172,12 +186,13 @@ export class BattleScene extends Phaser.Scene {
     const actor = currentActor(this.battle);
     const setting = G.state.settings.timedTaps;
     let timing = 1;
-    const skill = action.type === 'skill' ? G.data.skills.find((s) => s.id === action.skillId) : null;
+    const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
     if (actor.side === 'player' && skill?.timed) {
       const grade = forcedGrade || await timingBar(this, { setting, label: 'Tap in the GREEN for bonus damage', color: 0xf2c94c });
       timing = attackMult(grade);
-    } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'skill')) {
-      this.say(`${actor.name} attacks!`);
+      tutorialEvent('timing_used');
+    } else if (actor.side === 'enemy' && (action.type === 'attack' || (skill && skill.mult > 0))) {
+      this.say(skill ? `${actor.name} uses ${skill.name}!` : `${actor.name} attacks!`);
       const grade = this.auto ? 'average' : await timingBar(this, { setting, label: 'Tap in the GREEN to block', color: 0x7ab8ff });
       timing = 1 - blockFraction(grade);
       this.blocked = blockFraction(grade);
@@ -196,23 +211,37 @@ export class BattleScene extends Phaser.Scene {
 
   showEvents(actor, action, events) {
     const lines = [];
+    const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
+    const name = (id) => this.c(id).name;
+    if (skill && !events.some((e) => e.kind === 'damage')) lines.push(`${actor.name} uses ${skill.name}.`);
     for (const e of events) {
+      const v = e.targetId ? this.views[e.targetId] : null;
       if (e.kind === 'damage') {
-        const v = this.views[e.targetId];
         this.floatText(v.sprite.x, v.sprite.y - 20, `${e.amount}`, e.targetId === 'hero' ? '#ff7a6a' : '#ffffff');
         v.sprite.setTintFill(0xffffff); this.time.delayedCall(90, () => v.sprite.clearTint());
-        const what = action.type === 'skill' ? G.data.skills.find((s) => s.id === action.skillId).name : 'hits';
-        lines.push(`${actor.name} ${action.type === 'skill' ? 'uses ' + what + ' on' : 'hits'} ${this.c(e.targetId).name} for ${e.amount}.`);
+        lines.push(skill ? `${actor.name} uses ${skill.name} on ${name(e.targetId)} for ${e.amount}.` : `${actor.name} hits ${name(e.targetId)} for ${e.amount}.`);
+      } else if (e.kind === 'heal') {
+        this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
+        lines.push(`${name(e.targetId)} recovers ${e.amount} HP.`);
+      } else if (e.kind === 'absorbed') {
+        this.floatText(v.sprite.x, v.sprite.y + 6, `${e.amount} blocked`, '#9ad0ff');
+      } else if (e.kind === 'status_on') {
+        lines.push(`${name(e.targetId)} is ${STATUS_NAME[e.status]}.`);
+      } else if (e.kind === 'status_tick') {
+        const heal = e.status === 'regen';
+        this.floatText(v.sprite.x, v.sprite.y - 20, `${heal ? '+' : ''}${e.amount}`, heal ? '#7cff8a' : '#c48aff');
+        lines.push(heal ? `${name(e.targetId)} regenerates ${e.amount} HP.` : `${name(e.targetId)} takes ${e.amount} from ${e.status}.`);
+      } else if (e.kind === 'stunned') {
+        lines.push(`${name(e.targetId)} is stunned and can't act!`);
       } else if (e.kind === 'defeated') {
-        const v = this.views[e.targetId];
-        this.tweens.add({ targets: [v.sprite, v.label, v.hp, v.track], alpha: 0, duration: 400 });
-        lines.push(`${this.c(e.targetId).name} falls!`);
+        this.tweens.add({ targets: [v.sprite, v.label, v.hp, v.track, v.tags], alpha: 0, duration: 400 });
+        lines.push(`${name(e.targetId)} falls!`);
         if (e.targetId === this.target) { const next = this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0); if (next) this.setTarget(next.id); else this.targetMark.setVisible(false); }
       } else if (e.kind === 'defend') lines.push(`${actor.name} braces for the next hit.`);
       else if (e.kind === 'flee_ok') lines.push('You got away!');
       else if (e.kind === 'flee_fail') lines.push(this.battle.combatants.some((x) => x.boss) ? "You can't run from this fight!" : "Couldn't get away!");
     }
-    this.say(lines.join(' '));
+    if (lines.length) this.say(lines.join(' '));
   }
 
   floatText(x, y, text, color) {

@@ -5,6 +5,7 @@ import { WorldScene } from './scenes/WorldScene.js';
 import { BattleScene } from './scenes/BattleScene.js';
 import { SettingsScene } from './scenes/SettingsScene.js';
 import { CreditsScene } from './scenes/CreditsScene.js';
+import { SkillsScene } from './scenes/SkillsScene.js';
 import { G } from './game.js';
 
 const game = new Phaser.Game({
@@ -12,7 +13,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { activePointers: 3 },
-  scene: [BootScene, TitleScene, CreateScene, WorldScene, BattleScene, SettingsScene, CreditsScene],
+  scene: [BootScene, TitleScene, CreateScene, WorldScene, BattleScene, SettingsScene, CreditsScene, SkillsScene],
 });
 
 // Portrait guard: on touch screens held upright, show a prompt and pause the game.
