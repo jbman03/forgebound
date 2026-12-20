@@ -49,7 +49,8 @@
       "piercing_shot"
     ],
     "sprite": "hero_ranger",
-    "enabled": true
+    "enabled": true,
+    "attackStat": "DEX"
   },
   {
     "id": "mage",
@@ -101,7 +102,8 @@
       "judgment"
     ],
     "sprite": "hero_cleric",
-    "enabled": true
+    "enabled": true,
+    "magicStat": "WIS"
   },
   {
     "id": "rogue",
@@ -153,6 +155,7 @@
       "storm_call"
     ],
     "sprite": "hero_warden",
-    "enabled": true
+    "enabled": true,
+    "magicStat": "WIS"
   }
 ]

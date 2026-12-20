@@ -31,3 +31,16 @@ test('a level takes roughly 6-10 starting-zone fights', () => {
   const fights = 1000 / ((ratPack + slimePack) / 2);
   assert.ok(fights >= 6 && fights <= 10, `${fights.toFixed(1)} fights`);
 });
+
+import { winRate, DATA } from '../tools/sim.mjs';
+test('every class: L1 beats 2 rats >=90%, L3 beats a spider >=70%, L6 beats 2 bandits >=60%, no one-shots', () => {
+  for (const c of DATA.classes) {
+    const a = winRate(c.id, 1, ['field_rat', 'field_rat'], 100);
+    const b = winRate(c.id, 3, ['thicket_spider'], 100);
+    const d = winRate(c.id, 6, ['bandit_scout', 'bandit_scout'], 100);
+    assert.ok(a.win >= 0.9, `${c.id} L1 rats ${a.win}`);
+    assert.ok(b.win >= 0.7, `${c.id} L3 spider ${b.win}`);
+    assert.ok(d.win >= 0.6, `${c.id} L6 bandits ${d.win}`);
+    assert.ok(a.avgTurns >= 2, `${c.id} one-shots rats`);
+  }
+});

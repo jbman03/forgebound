@@ -121,3 +121,9 @@ test('auto skips a skill the hero has not unlocked (not in its skill list)', () 
   b.combatants[0].skills = []; // nothing usable
   assert.equal(chooseAutoAction(b).type, 'attack');
 });
+test('auto raises a shield below 60% HP when none is active, but not when shielded', () => {
+  const b = mk({ player: { hp: 55, skills: ['ward', 'bolt'] } });
+  assert.deepEqual(chooseAutoAction(b), { type: 'skill', skillId: 'ward' });
+  b.combatants[0].statuses.shield = { turns: 2, power: 10 };
+  assert.notEqual(chooseAutoAction(b).skillId, 'ward');
+});

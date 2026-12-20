@@ -40,3 +40,12 @@ test('crit is capped at 0.5', () => {
   const s = deriveStats(warrior, 1, { STR: 0, DEX: 500, INT: 0, WIS: 0, VIT: 0 });
   assert.equal(s.crit, 0.5);
 });
+
+test('classes can attack with DEX and cast with WIS instead of STR/INT', () => {
+  const ranger = classes.find((c) => c.id === 'ranger'), cleric = classes.find((c) => c.id === 'cleric');
+  assert.equal(ranger.attackStat, 'DEX');
+  assert.equal(deriveStats(ranger, 1).atk, 8 * 2 + 1);
+  assert.equal(cleric.magicStat, 'WIS');
+  assert.equal(deriveStats(cleric, 1).matk, 8 * 2 + 1);
+  assert.equal(deriveStats(warrior, 1).atk, 17, 'defaults stay STR/INT');
+});

@@ -217,6 +217,8 @@ export function chooseAutoAction(state) {
   const usable = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp);
   const heal = usable.find((s) => s.kind === 'heal');
   if (heal && actor.hp < actor.stats.maxHp * 0.4) return { type: 'skill', skillId: heal.id };
+  const shield = usable.find((s) => s.target === 'self' && s.status?.id === 'shield');
+  if (shield && !actor.statuses.shield && actor.hp < actor.stats.maxHp * 0.6) return { type: 'skill', skillId: shield.id };
   const expected = (s) => {
     const magic = s.kind === 'magic';
     const per = Math.max(1, (magic ? actor.stats.matk : actor.stats.atk) * s.mult * rankMult(state.ranks[s.id])
