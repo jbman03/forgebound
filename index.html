@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Forgebound</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; height: 100%; overflow: hidden; touch-action: none; }
+    #game { width: 100vw; height: 100vh; height: 100dvh; }
+    #rotate { display: none; position: fixed; inset: 0; background: #0b0d14; color: #e8dcb5;
+      font: 18px/1.4 system-ui, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 10; }
+    #rotate.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="rotate">Turn your phone sideways to play.</div>
+  <script src="vendor/phaser.min.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

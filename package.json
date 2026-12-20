@@ -1,0 +1,12 @@
+{
+  "name": "forgebound",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Forgebound: a browser fantasy RPG of earned classes and forged gear.",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "npx http-server -c-1 ."
+  },
+  "license": "UNLICENSED"
+}
