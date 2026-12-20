@@ -70,3 +70,20 @@ test('every sprite used in data exists in the art manifest', () => {
   }
   assert.equal(m.tiles.order.length, 15, 'one art tile per logical tile id 0..14');
 });
+
+test('every class has six skills unlocking at 1,3,5,8,11,14 and all skill refs exist', () => {
+  const skills = Object.fromEntries(JSON.parse(readFileSync('data/skills.json', 'utf8')).map((s) => [s.id, s]));
+  const classes = JSON.parse(readFileSync('data/classes.json', 'utf8'));
+  const monsters = JSON.parse(readFileSync('data/monsters.json', 'utf8'));
+  const KINDS = ['physical', 'magic', 'heal', 'buff', 'debuff'], STATUS = ['poison', 'burn', 'bleed', 'stun', 'slow', 'shield', 'regen'];
+  for (const c of classes) {
+    assert.equal(c.enabled, true, c.id);
+    assert.deepEqual(c.skills.map((id) => skills[id]?.unlock), [1, 3, 5, 8, 11, 14], c.id);
+  }
+  for (const m of monsters) for (const id of m.skills) assert.ok(skills[id], id);
+  for (const s of Object.values(skills)) {
+    assert.ok(KINDS.includes(s.kind), s.id);
+    if (s.status) assert.ok(STATUS.includes(s.status.id), s.id);
+    if (s.kind === 'heal' || s.kind === 'buff') assert.equal(s.target, 'self', s.id);
+  }
+});

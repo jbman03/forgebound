@@ -17,7 +17,7 @@ test('six starting classes with spec main stats', () => {
     assert.equal(sum, 30, c.id);
     for (const m of c.mainStats) assert.equal(c.base[m], 8, `${c.id} ${m}`);
   }
-  assert.deepEqual(classes.filter((c) => c.enabled).map((c) => c.id), ['warrior']);
+  assert.equal(classes.filter((c) => c.enabled).length, 6);
 });
 
 test('warrior level 1 stats', () => {

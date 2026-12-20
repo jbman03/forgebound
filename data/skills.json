@@ -1,4 +1,546 @@
 [
-  { "id": "power_strike", "name": "Power Strike", "mult": 1.6, "mp": 6, "timed": true, "kind": "physical",
-    "description": "A heavy swing. Tap when the ring closes for extra damage." }
+ {
+  "id": "power_strike",
+  "name": "Power Strike",
+  "kind": "physical",
+  "mult": 1.6,
+  "mp": 6,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "A heavy swing. Tap in the green for extra damage."
+ },
+ {
+  "id": "shield_wall",
+  "name": "Shield Wall",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 5,
+  "timed": false,
+  "target": "self",
+  "unlock": 3,
+  "description": "Raise a shield that absorbs damage.",
+  "status": {
+   "id": "shield",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.25
+  }
+ },
+ {
+  "id": "cleave",
+  "name": "Cleave",
+  "kind": "physical",
+  "mult": 1.0,
+  "mp": 8,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 5,
+  "description": "A wide swing that hits every enemy."
+ },
+ {
+  "id": "rending_blow",
+  "name": "Rending Blow",
+  "kind": "physical",
+  "mult": 1.2,
+  "mp": 7,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 8,
+  "description": "A cut that leaves the target bleeding.",
+  "status": {
+   "id": "bleed",
+   "turns": 3,
+   "chance": 0.8,
+   "power": 0.06
+  }
+ },
+ {
+  "id": "battle_cry",
+  "name": "Battle Cry",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 6,
+  "timed": false,
+  "target": "self",
+  "unlock": 11,
+  "description": "A rallying shout that restores HP each turn.",
+  "status": {
+   "id": "regen",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.07
+  }
+ },
+ {
+  "id": "earthshaker",
+  "name": "Earthshaker",
+  "kind": "physical",
+  "mult": 1.3,
+  "mp": 14,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 14,
+  "description": "Slam the ground; may stun every enemy.",
+  "status": {
+   "id": "stun",
+   "turns": 1,
+   "chance": 0.35,
+   "power": 0
+  }
+ },
+ {
+  "id": "aimed_shot",
+  "name": "Aimed Shot",
+  "kind": "physical",
+  "mult": 1.7,
+  "mp": 6,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "A careful shot. Tap in the green for extra damage."
+ },
+ {
+  "id": "poison_arrow",
+  "name": "Poison Arrow",
+  "kind": "physical",
+  "mult": 1.0,
+  "mp": 6,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 3,
+  "description": "An arrow that poisons the target.",
+  "status": {
+   "id": "poison",
+   "turns": 3,
+   "chance": 0.9,
+   "power": 0.07
+  }
+ },
+ {
+  "id": "hunters_mark",
+  "name": "Hunter's Mark",
+  "kind": "debuff",
+  "mult": 0.6,
+  "mp": 5,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 5,
+  "description": "A pinning shot that slows the target.",
+  "status": {
+   "id": "slow",
+   "turns": 3,
+   "chance": 1,
+   "power": 0
+  }
+ },
+ {
+  "id": "quick_draw",
+  "name": "Quick Draw",
+  "kind": "physical",
+  "mult": 1.25,
+  "mp": 3,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 8,
+  "description": "A fast, cheap shot."
+ },
+ {
+  "id": "volley",
+  "name": "Volley",
+  "kind": "physical",
+  "mult": 0.9,
+  "mp": 10,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 11,
+  "description": "Rain arrows on every enemy."
+ },
+ {
+  "id": "piercing_shot",
+  "name": "Piercing Shot",
+  "kind": "physical",
+  "mult": 2.2,
+  "mp": 12,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 14,
+  "description": "A shot that punches through armor."
+ },
+ {
+  "id": "firebolt",
+  "name": "Firebolt",
+  "kind": "magic",
+  "mult": 1.6,
+  "mp": 6,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "A bolt of fire that may set the target burning.",
+  "status": {
+   "id": "burn",
+   "turns": 2,
+   "chance": 0.5,
+   "power": 0.05
+  }
+ },
+ {
+  "id": "frost_lance",
+  "name": "Frost Lance",
+  "kind": "magic",
+  "mult": 1.3,
+  "mp": 7,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 3,
+  "description": "Ice that chills and slows.",
+  "status": {
+   "id": "slow",
+   "turns": 2,
+   "chance": 0.7,
+   "power": 0
+  }
+ },
+ {
+  "id": "arcane_shield",
+  "name": "Arcane Shield",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 8,
+  "timed": false,
+  "target": "self",
+  "unlock": 5,
+  "description": "A barrier of force that absorbs damage.",
+  "status": {
+   "id": "shield",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.3
+  }
+ },
+ {
+  "id": "lightning",
+  "name": "Lightning",
+  "kind": "magic",
+  "mult": 2.0,
+  "mp": 10,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 8,
+  "description": "A crackling strike. Tap in the green for extra damage."
+ },
+ {
+  "id": "arcane_mend",
+  "name": "Arcane Mend",
+  "kind": "heal",
+  "mult": 1.2,
+  "mp": 8,
+  "timed": false,
+  "target": "self",
+  "unlock": 11,
+  "description": "Knit your wounds with magic."
+ },
+ {
+  "id": "meteor",
+  "name": "Meteor",
+  "kind": "magic",
+  "mult": 1.6,
+  "mp": 16,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 14,
+  "description": "Call down fire on every enemy."
+ },
+ {
+  "id": "smite",
+  "name": "Smite",
+  "kind": "magic",
+  "mult": 1.5,
+  "mp": 5,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "Holy force. Tap in the green for extra damage."
+ },
+ {
+  "id": "heal",
+  "name": "Heal",
+  "kind": "heal",
+  "mult": 1.8,
+  "mp": 6,
+  "timed": false,
+  "target": "self",
+  "unlock": 3,
+  "description": "Restore your HP."
+ },
+ {
+  "id": "bless",
+  "name": "Bless",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 6,
+  "timed": false,
+  "target": "self",
+  "unlock": 5,
+  "description": "A blessing that absorbs damage.",
+  "status": {
+   "id": "shield",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.25
+  }
+ },
+ {
+  "id": "holy_light",
+  "name": "Holy Light",
+  "kind": "magic",
+  "mult": 1.2,
+  "mp": 10,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 8,
+  "description": "Radiance that strikes every enemy."
+ },
+ {
+  "id": "renew",
+  "name": "Renew",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 7,
+  "timed": false,
+  "target": "self",
+  "unlock": 11,
+  "description": "Restore HP each turn.",
+  "status": {
+   "id": "regen",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "judgment",
+  "name": "Judgment",
+  "kind": "magic",
+  "mult": 2.0,
+  "mp": 14,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 14,
+  "description": "A crushing verdict that may stun.",
+  "status": {
+   "id": "stun",
+   "turns": 1,
+   "chance": 0.4,
+   "power": 0
+  }
+ },
+ {
+  "id": "backstab",
+  "name": "Backstab",
+  "kind": "physical",
+  "mult": 1.8,
+  "mp": 6,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "A precise stab. Tap in the green for extra damage."
+ },
+ {
+  "id": "poison_blade",
+  "name": "Poison Blade",
+  "kind": "physical",
+  "mult": 1.0,
+  "mp": 5,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 3,
+  "description": "A coated blade that poisons.",
+  "status": {
+   "id": "poison",
+   "turns": 3,
+   "chance": 0.9,
+   "power": 0.07
+  }
+ },
+ {
+  "id": "evade",
+  "name": "Evade",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 4,
+  "timed": false,
+  "target": "self",
+  "unlock": 5,
+  "description": "Slip aside and absorb the next blows.",
+  "status": {
+   "id": "shield",
+   "turns": 2,
+   "chance": 1,
+   "power": 0.2
+  }
+ },
+ {
+  "id": "hamstring",
+  "name": "Hamstring",
+  "kind": "physical",
+  "mult": 0.9,
+  "mp": 5,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 8,
+  "description": "A cut to the legs that slows.",
+  "status": {
+   "id": "slow",
+   "turns": 3,
+   "chance": 0.9,
+   "power": 0
+  }
+ },
+ {
+  "id": "shadow_strike",
+  "name": "Shadow Strike",
+  "kind": "physical",
+  "mult": 2.1,
+  "mp": 10,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 11,
+  "description": "Strike from the shadows."
+ },
+ {
+  "id": "death_mark",
+  "name": "Death Mark",
+  "kind": "physical",
+  "mult": 1.2,
+  "mp": 12,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 14,
+  "description": "A wound that bleeds heavily.",
+  "status": {
+   "id": "bleed",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.1
+  }
+ },
+ {
+  "id": "thorn_lash",
+  "name": "Thorn Lash",
+  "kind": "magic",
+  "mult": 1.4,
+  "mp": 5,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 1,
+  "description": "A whip of thorns. Tap in the green for extra damage.",
+  "status": {
+   "id": "bleed",
+   "turns": 2,
+   "chance": 0.6,
+   "power": 0.05
+  }
+ },
+ {
+  "id": "bark_skin",
+  "name": "Bark Skin",
+  "kind": "buff",
+  "mult": 0,
+  "mp": 6,
+  "timed": false,
+  "target": "self",
+  "unlock": 3,
+  "description": "Skin like bark absorbs damage.",
+  "status": {
+   "id": "shield",
+   "turns": 3,
+   "chance": 1,
+   "power": 0.3
+  }
+ },
+ {
+  "id": "entangle",
+  "name": "Entangle",
+  "kind": "magic",
+  "mult": 0.8,
+  "mp": 8,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 5,
+  "description": "Roots grab the target and may hold it.",
+  "status": {
+   "id": "stun",
+   "turns": 1,
+   "chance": 0.6,
+   "power": 0
+  }
+ },
+ {
+  "id": "wild_growth",
+  "name": "Wild Growth",
+  "kind": "heal",
+  "mult": 1.6,
+  "mp": 8,
+  "timed": false,
+  "target": "self",
+  "unlock": 8,
+  "description": "Living green restores your HP."
+ },
+ {
+  "id": "stone_fist",
+  "name": "Stone Fist",
+  "kind": "physical",
+  "mult": 1.8,
+  "mp": 8,
+  "timed": true,
+  "target": "enemy",
+  "unlock": 11,
+  "description": "A blow with the weight of stone."
+ },
+ {
+  "id": "storm_call",
+  "name": "Storm Call",
+  "kind": "magic",
+  "mult": 1.5,
+  "mp": 14,
+  "timed": false,
+  "target": "all_enemies",
+  "unlock": 14,
+  "description": "Lightning and wind strike every enemy."
+ },
+ {
+  "id": "web_spit",
+  "name": "Web Spit",
+  "kind": "debuff",
+  "mult": 0.6,
+  "mp": 4,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 0,
+  "description": "Sticky web that slows.",
+  "status": {
+   "id": "slow",
+   "turns": 2,
+   "chance": 0.8,
+   "power": 0
+  }
+ },
+ {
+  "id": "dirty_blade",
+  "name": "Dirty Blade",
+  "kind": "physical",
+  "mult": 1.1,
+  "mp": 5,
+  "timed": false,
+  "target": "enemy",
+  "unlock": 0,
+  "description": "A filthy blade that poisons.",
+  "status": {
+   "id": "poison",
+   "turns": 3,
+   "chance": 0.7,
+   "power": 0.06
+  }
+ }
 ]
