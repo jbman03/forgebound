@@ -82,3 +82,14 @@ test('tutorial step is saved, defaulted and checked', async () => {
   const bad = JSON.parse(serialize(s)); bad.tutorialStep = 'banana';
   assert.throws(() => deserialize(JSON.stringify(bad)));
 });
+
+test('bad skill ranks are rejected', async () => {
+  const { newGameState, serialize, deserialize } = await import('../rules/save.js');
+  const s = newGameState({ name: 'Ann', classId: 'warrior', seed: 1 });
+  for (const r of ['x', 0, 4, 1.5]) {
+    const o = JSON.parse(serialize(s)); o.skillRanks = { power_strike: r };
+    assert.throws(() => deserialize(JSON.stringify(o)), String(r));
+  }
+  const ok = JSON.parse(serialize(s)); ok.skillRanks = { power_strike: 3 };
+  assert.equal(deserialize(JSON.stringify(ok)).skillRanks.power_strike, 3);
+});

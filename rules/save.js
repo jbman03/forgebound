@@ -1,3 +1,4 @@
+import { MAX_RANK } from './skills.js';
 import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
@@ -37,6 +38,7 @@ function validate(o, classIds) {
   if (!isObj(o.alloc) || !['STR', 'DEX', 'INT', 'WIS', 'VIT'].every((k) => isNum(o.alloc[k], 0))) bad('alloc');
   if (!Number.isInteger(o.unspent) || o.unspent < 0) bad('unspent');
   if (!Number.isInteger(o.skillPoints) || o.skillPoints < 0 || !isObj(o.skillRanks)) bad('skills');
+  if (!Object.values(o.skillRanks).every((r) => Number.isInteger(r) && r >= 1 && r <= MAX_RANK)) bad('skillRanks');
   if (!['new', 'active', 'done'].includes(o.tutorial)) bad('tutorial');
   if (!TUTORIAL_STEPS.includes(o.tutorialStep)) bad('tutorialStep');
   if (!(o.hp === null || isNum(o.hp, 0)) || !(o.mp === null || isNum(o.mp, 0))) bad('hp/mp');

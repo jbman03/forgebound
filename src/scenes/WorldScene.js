@@ -15,6 +15,7 @@ export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
 
   create() {
+    if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: 'greenvale', x: null, y: null }; }
     const zone = this.zone = G.data.zones[G.state.pos.zone] || G.data.zones.greenvale;
     this.rng = createRng(G.state.rngState);
     this.cameras.main.setBackgroundColor('#2e6b2a');
@@ -221,6 +222,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   autosave() {
+    if (G.tutorialReset) return;
     if (!this.player) return;
     G.state.pos = { zone: this.zone.id, x: Math.round(this.player.x), y: Math.round(this.player.y) };
     G.state.rngState = this.rng.state();
