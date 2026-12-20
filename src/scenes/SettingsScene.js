@@ -1,0 +1,32 @@
+// In-game menu over the world: resume, timed taps, save, export, quit.
+import { G, font, save } from '../game.js';
+import { exportCode } from '../../rules/save.js';
+import { domPrompt, copyText } from '../ui/dom.js';
+import { button } from '../ui/button.js';
+
+export class SettingsScene extends Phaser.Scene {
+  constructor() { super('Settings'); }
+  create({ from = 'World' } = {}) {
+    this.from = from;
+    const { width: W, height: H } = this.scale.gameSize;
+    this.add.rectangle(0, 0, W, H, 0x05060a, 0.78).setOrigin(0).setInteractive();
+    this.add.rectangle(W / 2, H / 2, 220, 210, 0x10131c).setStrokeStyle(2, 0xd8b45a);
+    this.add.text(W / 2, 46, 'Menu', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
+    const s = G.state.settings;
+    let y = 76;
+    const add = (label, fn) => { const b = button(this, W / 2, y, 180, 24, label, () => fn(b)); y += 30; return b; };
+    add('Resume', () => this.close());
+    add(`Timed taps: ${s.timedTaps === 'on' ? 'On' : 'Off'}`, (b) => {
+      s.timedTaps = s.timedTaps === 'on' ? 'off' : 'on'; save();
+      b.setLabel(`Timed taps: ${s.timedTaps === 'on' ? 'On' : 'Off'}`);
+    });
+    add('Save game', (b) => { b.setLabel(save() ? 'Saved' : "Couldn't save on this device"); });
+    add('Export save code', async () => {
+      const code = exportCode(G.state); const copied = await copyText(code);
+      await domPrompt({ title: copied ? 'Save code copied.' : 'Copy this save code:', value: code, multiline: true, readonly: true, cancelText: '', okText: 'Done' });
+    });
+    add('Quit to title', () => { save(); this.scene.stop(this.from); this.scene.stop(); this.scene.start('Title'); });
+    this.input.keyboard.once('keydown-ESC', () => this.close());
+  }
+  close() { this.scene.stop(); this.scene.resume(this.from); }
+}

@@ -7,6 +7,10 @@ const ls = () => { try { return window.localStorage; } catch { return null; } };
 
 export function backupRaw(raw) {
   const s = ls(); if (!s || raw == null) return null;
+  for (let i = 0; i < s.length; i++) {
+    const k = s.key(i);
+    if (k && k.startsWith('forgebound.save.backup.') && s.getItem(k) === raw) return k; // already backed up
+  }
   const key = `forgebound.save.backup.${Date.now()}`;
   try { s.setItem(key, raw); return key; } catch { return null; }
 }

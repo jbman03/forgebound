@@ -100,15 +100,14 @@ export class WorldScene extends Phaser.Scene {
 
   buildHud() {
     const hud = this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(200);
-    hud.add(this.add.rectangle(4, 4, 120, 22, 0x000000, 0.55).setOrigin(0));
+    hud.add(this.add.rectangle(4, 4, 160, 24, 0x000000, 0.55).setOrigin(0));
     this.hudName = this.add.text(8, 6, '', font()); hud.add(this.hudName);
-    hud.add(this.add.rectangle(8, 18, 80, 4, 0x3a0d0d).setOrigin(0));
-    this.hpBar = this.add.rectangle(8, 18, 80, 4, 0xd84a3a).setOrigin(0); hud.add(this.hpBar);
-    this.hudGold = this.add.text(92, 14, '', font({ color: '#f2c94c' })); hud.add(this.hudGold);
+    hud.add(this.add.rectangle(8, 20, 80, 4, 0x3a0d0d).setOrigin(0));
+    this.hpBar = this.add.rectangle(8, 20, 80, 4, 0xd84a3a).setOrigin(0); hud.add(this.hpBar);
+    this.hudGold = this.add.text(96, 17, '', font({ fontSize: '8px', color: '#f2c94c' })); hud.add(this.hudGold);
     const menu = this.add.text(this.scale.gameSize.width - 6, 6, 'MENU', font({ backgroundColor: '#00000088', padding: { x: 4, y: 2 } }))
-      .setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    menu.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openMenu(); });
-    hud.add(menu);
+      .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
+    menu.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.menuTapped = true; this.openMenu(); });
     this.refreshHud();
   }
 
