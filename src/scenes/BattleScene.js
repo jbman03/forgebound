@@ -5,6 +5,7 @@ import { createRng } from '../../rules/rng.js';
 import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult } from '../../rules/combat.js';
 import { attackMult, blockFraction } from '../../rules/timing.js';
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
+import { applyXp } from '../../rules/leveling.js';
 import { timingRing } from '../ui/TimingRing.js';
 
 const W = 480, H = 270, SCALE = 3;
@@ -244,8 +245,11 @@ export class BattleScene extends Phaser.Scene {
     if (result === 'won') {
       const xp = this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0);
       const gold = this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0);
-      G.state.xp += xp; G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
-      title = 'Victory!'; body = `+${xp} XP   +${gold} gold`;
+      G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
+      const r = applyXp(G.state, classOf(), xp);
+      G.state = r.state;
+      title = r.levelsGained ? `Level up! Now level ${G.state.level}` : 'Victory!';
+      body = `+${xp} XP   +${gold} gold${r.levelsGained ? '\nHP and MP fully restored.' : ''}`;
     } else if (result === 'lost') {
       const lost = defeatPenalty(G.state.gold);
       G.state.gold -= lost; G.state.hp = null; G.state.mp = null;

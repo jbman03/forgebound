@@ -9,7 +9,7 @@ export class SaveError extends Error {
 
 export function newGameState({ name, classId, seed, now = Date.now() }) {
   return {
-    version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(),
+    version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(), unspent: 0,
     hp: null, mp: null, // null = full
     pos: { zone: 'greenvale', x: null, y: null }, // null = zone's playerStart
     respawn: { zone: 'greenvale', x: null, y: null }, // null = zone's inn
@@ -34,6 +34,7 @@ function validate(o, classIds) {
   if (!Number.isInteger(o.level) || o.level < 1) bad('level');
   if (!isNum(o.xp, 0) || !isNum(o.gold, 0)) bad('xp/gold');
   if (!isObj(o.alloc) || !['STR', 'DEX', 'INT', 'WIS', 'VIT'].every((k) => isNum(o.alloc[k], 0))) bad('alloc');
+  if (!Number.isInteger(o.unspent) || o.unspent < 0) bad('unspent');
   if (!(o.hp === null || isNum(o.hp, 0)) || !(o.mp === null || isNum(o.mp, 0))) bad('hp/mp');
   if (!isSpot(o.pos) || !isSpot(o.respawn)) bad('pos');
   if (!isObj(o.settings) || !['on', 'off'].includes(o.settings.timedTaps)) bad('settings');
@@ -46,6 +47,7 @@ export function migrate(obj, { classIds } = {}) {
   if (!isObj(obj) || typeof obj.version !== 'number') throw new SaveError('corrupt', 'not a save');
   if (obj.version > SAVE_VERSION) throw new SaveError('too_new', 'save is from a newer version');
   // future: step obj.version up to SAVE_VERSION here
+  if (obj.unspent === undefined) obj.unspent = 0; // added after the first M1 build
   validate(obj, classIds);
   return obj;
 }

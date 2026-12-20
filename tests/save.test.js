@@ -63,3 +63,8 @@ test('import codes get the same checks', () => {
   const code = exportCode({ ...fresh(), classId: 'paladin' });
   assert.throws(() => importCode(code, { classIds: ['warrior'] }), (e) => e.reason === 'corrupt');
 });
+
+test('older v1 saves without unspent points load with 0', () => {
+  const old = fresh(); delete old.unspent;
+  assert.equal(deserialize(JSON.stringify(old)).unspent, 0);
+});

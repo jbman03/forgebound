@@ -34,3 +34,16 @@ test('gatherPack takes same-pack monsters within 64 px, max 3', () => {
   assert.ok(pack.every((x) => x.packId === 'rats' && x.alive));
   assert.ok(!pack.some((x) => x.id === 'f'));
 });
+
+import { shouldChase } from '../src/world/encounter.js';
+const area = { x: 10, y: 10, w: 4, h: 4 }; // tiles 10..13 -> px 160..224
+
+test('monsters chase only when the player is close AND near their home area', () => {
+  assert.equal(shouldChase({ area, player: { x: 190, y: 190 }, monster: { x: 200, y: 200 } }), true);
+  // player 2 tiles outside the area (inside the 2-tile leash)
+  assert.equal(shouldChase({ area, player: { x: 236, y: 200 }, monster: { x: 220, y: 200 } }), true);
+  // player beyond the leash: monster gives up even though it is close
+  assert.equal(shouldChase({ area, player: { x: 270, y: 200 }, monster: { x: 260, y: 200 } }), false);
+  // inside the area but too far away to notice
+  assert.equal(shouldChase({ area, player: { x: 162, y: 162 }, monster: { x: 222, y: 222 } }), false);
+});

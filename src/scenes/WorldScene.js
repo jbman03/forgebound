@@ -1,6 +1,8 @@
 // Greenvale exploration: tile map, free movement, roaming monsters, encounters.
 import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
-import { classifyEncounter, gatherPack } from '../world/encounter.js';
+import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
+import { xpToNext, spendPoint, LEVEL_CAP } from '../../rules/leveling.js';
+import { button } from '../ui/button.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -107,11 +109,19 @@ export class WorldScene extends Phaser.Scene {
 
   buildHud() {
     const hud = this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(200);
-    hud.add(this.add.rectangle(4, 4, 160, 24, 0x000000, 0.55).setOrigin(0));
-    this.hudName = this.add.text(8, 6, '', font()); hud.add(this.hudName);
-    hud.add(this.add.rectangle(8, 20, 80, 4, 0x3a0d0d).setOrigin(0));
-    this.hpBar = this.add.rectangle(8, 20, 80, 4, 0xd84a3a).setOrigin(0); hud.add(this.hpBar);
-    this.hudGold = this.add.text(96, 17, '', font({ fontSize: '8px', color: '#f2c94c' })); hud.add(this.hudGold);
+    hud.add(this.add.rectangle(4, 4, 168, 38, 0x000000, 0.55).setOrigin(0));
+    this.hudName = this.add.text(8, 5, '', font()); hud.add(this.hudName);
+    this.hudGold = this.add.text(168, 6, '', font({ fontSize: '8px', color: '#f2c94c' })).setOrigin(1, 0); hud.add(this.hudGold);
+    const bar = (y, h, back, color, label) => {
+      hud.add(this.add.text(8, y - 2, label, font({ fontSize: '6px', color: '#a8a8b0' })));
+      hud.add(this.add.rectangle(22, y, 80, h, back).setOrigin(0));
+      const r = this.add.rectangle(22, y, 80, h, color).setOrigin(0); hud.add(r);
+      const t = this.add.text(106, y - 2, '', font({ fontSize: '6px', color: '#d8cfb0' })); hud.add(t);
+      return { r, t };
+    };
+    this.hpBar = bar(19, 4, 0x3a0d0d, 0xd84a3a, 'HP');
+    this.mpBar = bar(26, 3, 0x0d1a3a, 0x4a8ce6, 'MP');
+    this.xpBar = bar(33, 3, 0x2a2410, 0xf2c94c, 'XP');
     const menu = this.add.text(this.scale.gameSize.width - 6, 6, 'MENU', font({ backgroundColor: '#00000088', padding: { x: 4, y: 2 } }))
       .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
     menu.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.menuTapped = true; this.openMenu(); });
@@ -121,9 +131,39 @@ export class WorldScene extends Phaser.Scene {
   refreshHud() {
     const h = playerHp();
     this.hudName.setText(`${G.state.name}  Lv ${G.state.level}`);
-    this.hpBar.width = Math.max(0, 80 * (h.hp / h.maxHp));
     this.hudGold.setText(`${G.state.gold}g`);
+    this.hpBar.r.width = Math.max(0, 80 * (h.hp / h.maxHp)); this.hpBar.t.setText(`${h.hp}/${h.maxHp}`);
+    this.mpBar.r.width = Math.max(0, 80 * (h.mp / h.maxMp)); this.mpBar.t.setText(`${h.mp}/${h.maxMp}`);
+    const need = xpToNext(G.state.level), max = G.state.level >= LEVEL_CAP;
+    this.xpBar.r.width = max ? 80 : 80 * Math.min(1, G.state.xp / need);
+    this.xpBar.t.setText(max ? 'MAX' : `${G.state.xp}/${need}`);
+    if (G.state.unspent > 0 && !this.pointPanel && !this.inBattle) this.showPointPanel();
   }
+
+  // Level-up: choose where the free stat point goes (pauses movement while open).
+  showPointPanel() {
+    const { width: W } = this.scale.gameSize, cx = W / 2, cy = 135;
+    const objs = []; const keep = (o) => { o.setScrollFactor(0).setDepth(300); objs.push(o); return o; };
+    this.pointPanel = { destroy: () => objs.forEach((o) => o.destroy()) };
+    this.player.setVelocity(0, 0);
+    keep(this.add.rectangle(cx, cy, 300, 96, 0x10131c, 0.96).setStrokeStyle(2, 0xd8b45a));
+    const title = keep(this.add.text(cx, cy - 34, '', font({ fontSize: '11px', color: '#f2c94c' })).setOrigin(0.5));
+    keep(this.add.text(cx, cy - 18, 'Pick a stat for your free point', font({ fontSize: '8px', color: '#a8a8b0' })).setOrigin(0.5));
+    const tips = { STR: 'Attack', DEX: 'Speed, crit', INT: 'Magic', WIS: 'Mana, magic def', VIT: 'HP, defense' };
+    const draw = () => title.setText(`Level ${G.state.level}!  Points to spend: ${G.state.unspent}`);
+    Object.keys(tips).forEach((k, i) => {
+      const x = cx - 116 + i * 58;
+      const b = button(this, x, cy + 10, 52, 26, k, () => {
+        G.state = spendPoint(G.state, k); save(); this.refreshHudOnly();
+        if (G.state.unspent > 0) draw(); else { this.pointPanel.destroy(); this.pointPanel = null; }
+      });
+      keep(b.bg); keep(b.t).setDepth(301);
+      keep(this.add.text(x, cy + 30, tips[k], font({ fontSize: '7px', color: '#a8a8b0' })).setOrigin(0.5));
+    });
+    draw();
+  }
+
+  refreshHudOnly() { const p = G.state.unspent; G.state.unspent = 0; this.refreshHud(); G.state.unspent = p; }
 
   zoneBanner(text, y = 40) {
     const t = this.add.text(this.scale.gameSize.width / 2, y, text, font({ fontSize: '14px', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }))
@@ -221,6 +261,7 @@ export class WorldScene extends Phaser.Scene {
 
   update(time) {
     if (this.inBattle) return;
+    if (this.pointPanel) { this.player.setVelocity(0, 0); this.monGroup.setVelocity(0, 0); return; }
     this.checkInn();
     const k = this.keys, t = this.touch.vec;
     let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
@@ -242,9 +283,9 @@ export class WorldScene extends Phaser.Scene {
 
     for (const m of this.monsters) {
       if (!m.alive) continue;
-      const s = m.sprite, dist = Math.hypot(this.player.x - s.x, this.player.y - s.y);
+      const s = m.sprite;
       const a = m.spawn.area, inArea = s.x > a.x * 16 && s.x < (a.x + a.w) * 16 && s.y > a.y * 16 && s.y < (a.y + a.h) * 16;
-      if (dist < CHASE_RANGE && time > this.safeUntil) {
+      if (time > this.safeUntil && shouldChase({ area: a, player: this.player, monster: s, range: CHASE_RANGE })) {
         this.physics.moveToObject(s, this.player, CHASE_SPEED);
       } else if (!inArea) {
         this.physics.moveTo(s, (a.x + a.w / 2) * 16, (a.y + a.h / 2) * 16, MON_SPEED);
