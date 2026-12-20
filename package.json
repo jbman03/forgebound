@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Forgebound: a browser fantasy RPG of earned classes and forged gear.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "serve": "npx http-server -c-1 ."
   },
   "license": "UNLICENSED"
