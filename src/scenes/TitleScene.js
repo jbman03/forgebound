@@ -1,8 +1,8 @@
 // Title: new game, continue, settings, credits, export/import.
 import { G, font, save } from '../game.js';
-import { loadSave } from '../storage.js';
+import { loadSave, eraseSave } from '../storage.js';
 import { exportCode, importCode } from '../../rules/save.js';
-import { domPrompt, copyText } from '../ui/dom.js';
+import { domPrompt, domConfirm, copyText } from '../ui/dom.js';
 import { button } from '../ui/button.js';
 
 export class TitleScene extends Phaser.Scene {
@@ -27,7 +27,7 @@ export class TitleScene extends Phaser.Scene {
       const msg = loaded.error === 'too_new' ? 'Your save is from a newer version of the game.' : "Your save couldn't be read.";
       this.add.text(W / 2, 258, `${msg}${loaded.backupKey ? ' A backup was kept.' : ''}`, font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
     }
-    this.add.text(W - 6, 262, 'v0.1 M1.1', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
+    this.add.text(W - 6, 262, 'v0.1 M1.2', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
   }
 
   drawBackdrop() {
@@ -41,8 +41,9 @@ export class TitleScene extends Phaser.Scene {
 
   newGame() {
     if (this.saved) {
-      domPrompt({ title: 'Start a new game? Your current save will be replaced once you create a hero.', value: '', okText: 'Yes, new game', readonly: true })
-        .then((v) => { if (v !== null) this.scene.start('Create'); });
+      const who = `${this.saved.name} (level ${this.saved.level})`;
+      domConfirm(`Start over? This erases ${who}. A backup copy is kept just in case.`, 'Erase and start over', { danger: true })
+        .then((yes) => { if (yes) { eraseSave(); G.state = null; this.scene.start('Create'); } });
       return;
     }
     this.scene.start('Create');
@@ -61,7 +62,7 @@ export class TitleScene extends Phaser.Scene {
       G.state = importCode(code, { classIds: G.data.classes.map((c) => c.id) }); save();
       this.scene.restart();
     } catch {
-      await domPrompt({ title: "That code didn't work. Check it was copied completely.", readonly: true, cancelText: '', okText: 'OK' });
+      await domPrompt({ title: "That code didn't work. Check it was copied completely.", input: false, cancelText: '', okText: 'OK' });
     }
   }
 }

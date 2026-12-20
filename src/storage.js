@@ -33,3 +33,9 @@ export function writeSave(state) {
 }
 
 export function clearSave() { const s = ls(); try { s && s.removeItem(SAVE_KEY); } catch { /* ignore */ } }
+
+// Start over: keep one backup copy of the current save, then remove it.
+export function eraseSave() {
+  const s = ls(); if (!s) return;
+  try { backupRaw(s.getItem(SAVE_KEY)); s.removeItem(SAVE_KEY); } catch { /* ignore */ }
+}
