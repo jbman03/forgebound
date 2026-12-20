@@ -1,0 +1,4 @@
+[
+  { "id": "power_strike", "name": "Power Strike", "mult": 1.6, "mp": 6, "timed": true, "kind": "physical",
+    "description": "A heavy swing. Tap when the ring closes for extra damage." }
+]
