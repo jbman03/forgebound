@@ -60,3 +60,13 @@ test('every greenvale spawn and the inn can be walked to from the start', () => 
     assert.ok(any, `${s.packId} unreachable`);
   }
 });
+
+test('every sprite used in data exists in the art manifest', () => {
+  const m = JSON.parse(readFileSync('assets/manifest.json', 'utf8'));
+  const monsters = JSON.parse(readFileSync('data/monsters.json', 'utf8'));
+  const classes = JSON.parse(readFileSync('data/classes.json', 'utf8'));
+  for (const s of [...monsters.map((x) => x.sprite), ...classes.map((x) => x.sprite)]) {
+    assert.ok(s in m.frames, `missing sprite ${s}`);
+  }
+  assert.equal(m.tiles.order.length, 15, 'one art tile per logical tile id 0..14');
+});
