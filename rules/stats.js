@@ -9,8 +9,8 @@ export function deriveStats(def, level, alloc = emptyAlloc()) {
   return {
     maxHp: 40 + t.VIT * 8 + level * 6,
     maxMp: 20 + t.INT * 5 + t.WIS * 3,
-    atk: t.STR * 2 + level,
-    matk: t.INT * 2 + level,
+    atk: t[def.attackStat || 'STR'] * 2 + level,
+    matk: t[def.magicStat || 'INT'] * 2 + level,
     def: Math.round(t.VIT * 1.5),
     mdef: Math.round(t.WIS * 1.5),
     speed: t.DEX,

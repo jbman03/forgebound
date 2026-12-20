@@ -5,6 +5,8 @@ import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
+import { TutorialOverlay } from '../ui/TutorialOverlay.js';
+import { tutorialEvent } from '../tutorial.js';
 
 const SPEED = 80, MON_SPEED = 32, CHASE_SPEED = 52, CHASE_RANGE = 48, RESPAWN_MS = 30000;
 const BLOCKING = [3, 4, 5, 6, 8, 9, 11, 12, 14];
@@ -13,6 +15,7 @@ export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
 
   create() {
+    if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: 'greenvale', x: null, y: null }; }
     const zone = this.zone = G.data.zones[G.state.pos.zone] || G.data.zones.greenvale;
     this.rng = createRng(G.state.rngState);
     this.cameras.main.setBackgroundColor('#2e6b2a');
@@ -55,6 +58,8 @@ export class WorldScene extends Phaser.Scene {
     this.safeUntil = this.time.now + 1500;
 
     this.buildHud();
+    this.tutorial = new TutorialOverlay(this);
+    this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
     const onResume = (_s, data) => this.onBattleEnd(data);
     this.events.on('resume', onResume);
@@ -178,6 +183,7 @@ export class WorldScene extends Phaser.Scene {
   startBattle(mon, opener) {
     if (this.inBattle) return;
     this.inBattle = true;
+    tutorialEvent(`battle_start:${opener || 'none'}`);
     const pack = gatherPack(this.monsters, mon);
     this.pendingPack = pack;
     this.player.setVelocity(0, 0);
@@ -195,6 +201,7 @@ export class WorldScene extends Phaser.Scene {
     const pack = this.pendingPack || [];
     this.pendingPack = null;
     if (data.result === 'won') {
+      tutorialEvent('battle_won');
       for (const m of pack) {
         m.alive = false; m.sprite.disableBody(true, true);
         this.time.delayedCall(RESPAWN_MS, () => this.respawn(m));
@@ -215,6 +222,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   autosave() {
+    if (G.tutorialReset) return;
     if (!this.player) return;
     G.state.pos = { zone: this.zone.id, x: Math.round(this.player.x), y: Math.round(this.player.y) };
     G.state.rngState = this.rng.state();
@@ -228,6 +236,7 @@ export class WorldScene extends Phaser.Scene {
       Object.assign(G.state, restAtInn(G.state, { zone: this.zone.id, x: inn.x, y: inn.y }));
       this.refreshHud(); this.autosave();
       this.zoneBanner('You rest at the inn. HP and MP restored.', 66);
+      tutorialEvent('rested');
     }
     this.atInn = near;
   }
@@ -235,6 +244,10 @@ export class WorldScene extends Phaser.Scene {
   update(time) {
     if (this.inBattle) return;
     this.checkInn();
+    if (G.state.tutorial === 'active') {
+      if (Math.hypot(this.player.x - this.startPos.x, this.player.y - this.startPos.y) > 32) tutorialEvent('moved');
+      if (this.monsters.some((m) => m.alive && Math.hypot(m.x - this.player.x, m.y - this.player.y) < 72)) tutorialEvent('near_monster');
+    }
     const k = this.keys, t = this.touch.vec;
     let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);

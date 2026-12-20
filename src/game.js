@@ -2,7 +2,7 @@
 import { deriveStats } from '../rules/stats.js';
 import { writeSave } from './storage.js';
 
-export const G = { data: null, state: null };
+export const G = { data: null, state: null, bus: new Phaser.Events.EventEmitter() };
 
 export function setData(cache) {
   const arr = (k) => cache.json.get(k);

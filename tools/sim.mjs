@@ -1,0 +1,60 @@
+// Balance simulator / first play-test bot: plays auto-battles for every class.
+// Usage: node tools/sim.mjs   (prints a table)   — also imported by tests/balance.test.js
+import { readFileSync } from 'node:fs';
+import { createRng } from '../rules/rng.js';
+import { deriveStats, emptyAlloc } from '../rules/stats.js';
+import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
+import { unlockedSkills } from '../rules/skills.js';
+
+const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
+export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json') };
+const SK = Object.fromEntries(DATA.skills.map((s) => [s.id, s]));
+
+export function hero(cls, level) {
+  const alloc = emptyAlloc();
+  for (const m of cls.mainStats) alloc[m] += level - 1;
+  const stats = deriveStats(cls, level, alloc);
+  return { id: 'hero', name: cls.name, side: 'player', level, stats, hp: stats.maxHp, mp: stats.maxMp,
+    skills: unlockedSkills(cls, level, SK).map((s) => s.id) };
+}
+
+export function enemy(monsterId, i) {
+  const def = DATA.monsters.find((m) => m.id === monsterId);
+  const stats = deriveStats(def, def.level);
+  return { id: `e${i}`, name: def.name, side: 'enemy', level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
+}
+
+export function fight(classId, level, pack, seed) {
+  const cls = DATA.classes.find((c) => c.id === classId);
+  const rng = createRng(seed);
+  const b = createBattle({ player: hero(cls, level), enemies: pack.map(enemy), rng, skills: DATA.skills });
+  let heroTurns = 0;
+  for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {
+    if (!startTurn(b).canAct) continue;
+    const a = currentActor(b);
+    if (a.side === 'player') {
+      heroTurns++;
+      const act = chooseAutoAction(b);
+      performAction(b, act, act.type === 'skill' && SK[act.skillId]?.timed ? 1.15 : 1);
+    } else {
+      const act = chooseEnemyAction(b, rng);
+      performAction(b, act, act.type === 'flee' ? 1 : 0.85); // auto-mode block average
+    }
+  }
+  return { result: battleResult(b), heroTurns, hpLeft: b.combatants[0].hp / b.combatants[0].stats.maxHp };
+}
+
+export function winRate(classId, level, pack, n = 200) {
+  let wins = 0, turns = 0;
+  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919); if (r.result === 'won') wins++; turns += r.heroTurns; }
+  return { win: wins / n, avgTurns: turns / n };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const cases = [['L1 vs 2 rats', 1, ['field_rat', 'field_rat']], ['L1 vs 3 rats', 1, ['field_rat', 'field_rat', 'field_rat']],
+    ['L2 vs 2 slimes', 2, ['meadow_slime', 'meadow_slime']], ['L3 vs spider', 3, ['thicket_spider']],
+    ['L4 vs 2 bandits', 4, ['bandit_scout', 'bandit_scout']], ['L6 vs 2 bandits', 6, ['bandit_scout', 'bandit_scout']]];
+  for (const c of DATA.classes) {
+    console.log(c.id.padEnd(8), cases.map(([name, lv, pack]) => { const r = winRate(c.id, lv, pack); return `${name}: ${(r.win * 100).toFixed(0)}% ${r.avgTurns.toFixed(1)}t`; }).join(' | '));
+  }
+}

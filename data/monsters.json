@@ -56,7 +56,9 @@
       4,
       9
     ],
-    "skills": [],
+    "skills": [
+      "web_spit"
+    ],
     "sprite": "mon_spider"
   },
   {
@@ -76,7 +78,9 @@
       8,
       16
     ],
-    "skills": [],
+    "skills": [
+      "dirty_blade"
+    ],
     "sprite": "mon_bandit"
   }
 ]

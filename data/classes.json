@@ -1,14 +1,161 @@
 [
-  { "id": "warrior", "name": "Warrior", "role": "Front-line damage and toughness", "mainStats": ["STR", "VIT"],
-    "base": { "STR": 8, "DEX": 5, "INT": 4, "WIS": 5, "VIT": 8 }, "skills": ["power_strike"], "sprite": "hero_warrior", "enabled": true },
-  { "id": "ranger", "name": "Ranger", "role": "Ranged damage and tracking", "mainStats": ["DEX", "WIS"],
-    "base": { "STR": 5, "DEX": 8, "INT": 4, "WIS": 8, "VIT": 5 }, "skills": [], "sprite": "hero_ranger", "enabled": false },
-  { "id": "mage", "name": "Mage", "role": "Spell damage and elements", "mainStats": ["INT", "WIS"],
-    "base": { "STR": 4, "DEX": 5, "INT": 8, "WIS": 8, "VIT": 5 }, "skills": [], "sprite": "hero_mage", "enabled": false },
-  { "id": "cleric", "name": "Cleric", "role": "Healing, holy damage and shields", "mainStats": ["WIS", "VIT"],
-    "base": { "STR": 5, "DEX": 4, "INT": 5, "WIS": 8, "VIT": 8 }, "skills": [], "sprite": "hero_cleric", "enabled": false },
-  { "id": "rogue", "name": "Rogue", "role": "Speed, crits and poison", "mainStats": ["DEX", "STR"],
-    "base": { "STR": 8, "DEX": 8, "INT": 5, "WIS": 4, "VIT": 5 }, "skills": [], "sprite": "hero_rogue", "enabled": false },
-  { "id": "warden", "name": "Warden", "role": "Nature magic and staying power", "mainStats": ["VIT", "WIS"],
-    "base": { "STR": 5, "DEX": 4, "INT": 5, "WIS": 8, "VIT": 8 }, "skills": [], "sprite": "hero_warden", "enabled": false }
+  {
+    "id": "warrior",
+    "name": "Warrior",
+    "role": "Front-line damage and toughness",
+    "mainStats": [
+      "STR",
+      "VIT"
+    ],
+    "base": {
+      "STR": 8,
+      "DEX": 5,
+      "INT": 4,
+      "WIS": 5,
+      "VIT": 8
+    },
+    "skills": [
+      "power_strike",
+      "shield_wall",
+      "cleave",
+      "rending_blow",
+      "battle_cry",
+      "earthshaker"
+    ],
+    "sprite": "hero_warrior",
+    "enabled": true
+  },
+  {
+    "id": "ranger",
+    "name": "Ranger",
+    "role": "Ranged damage and tracking",
+    "mainStats": [
+      "DEX",
+      "WIS"
+    ],
+    "base": {
+      "STR": 5,
+      "DEX": 8,
+      "INT": 4,
+      "WIS": 8,
+      "VIT": 5
+    },
+    "skills": [
+      "aimed_shot",
+      "poison_arrow",
+      "hunters_mark",
+      "quick_draw",
+      "volley",
+      "piercing_shot"
+    ],
+    "sprite": "hero_ranger",
+    "enabled": true,
+    "attackStat": "DEX"
+  },
+  {
+    "id": "mage",
+    "name": "Mage",
+    "role": "Spell damage and elements",
+    "mainStats": [
+      "INT",
+      "WIS"
+    ],
+    "base": {
+      "STR": 4,
+      "DEX": 5,
+      "INT": 8,
+      "WIS": 8,
+      "VIT": 5
+    },
+    "skills": [
+      "firebolt",
+      "frost_lance",
+      "arcane_shield",
+      "lightning",
+      "arcane_mend",
+      "meteor"
+    ],
+    "sprite": "hero_mage",
+    "enabled": true
+  },
+  {
+    "id": "cleric",
+    "name": "Cleric",
+    "role": "Healing, holy damage and shields",
+    "mainStats": [
+      "WIS",
+      "VIT"
+    ],
+    "base": {
+      "STR": 5,
+      "DEX": 4,
+      "INT": 5,
+      "WIS": 8,
+      "VIT": 8
+    },
+    "skills": [
+      "smite",
+      "heal",
+      "bless",
+      "holy_light",
+      "renew",
+      "judgment"
+    ],
+    "sprite": "hero_cleric",
+    "enabled": true,
+    "magicStat": "WIS"
+  },
+  {
+    "id": "rogue",
+    "name": "Rogue",
+    "role": "Speed, crits and poison",
+    "mainStats": [
+      "DEX",
+      "STR"
+    ],
+    "base": {
+      "STR": 8,
+      "DEX": 8,
+      "INT": 5,
+      "WIS": 4,
+      "VIT": 5
+    },
+    "skills": [
+      "backstab",
+      "poison_blade",
+      "evade",
+      "hamstring",
+      "shadow_strike",
+      "death_mark"
+    ],
+    "sprite": "hero_rogue",
+    "enabled": true
+  },
+  {
+    "id": "warden",
+    "name": "Warden",
+    "role": "Nature magic and staying power",
+    "mainStats": [
+      "VIT",
+      "WIS"
+    ],
+    "base": {
+      "STR": 5,
+      "DEX": 4,
+      "INT": 5,
+      "WIS": 8,
+      "VIT": 8
+    },
+    "skills": [
+      "thorn_lash",
+      "bark_skin",
+      "entangle",
+      "wild_growth",
+      "stone_fist",
+      "storm_call"
+    ],
+    "sprite": "hero_warden",
+    "enabled": true,
+    "magicStat": "WIS"
+  }
 ]

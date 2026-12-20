@@ -68,3 +68,28 @@ test('older v1 saves without unspent points load with 0', () => {
   const old = fresh(); delete old.unspent;
   assert.equal(deserialize(JSON.stringify(old)).unspent, 0);
 });
+
+test('tutorial step is saved, defaulted and checked', async () => {
+  const { newGameState, serialize, deserialize } = await import('../rules/save.js');
+  const s = newGameState({ name: 'Ann', classId: 'warrior', seed: 1 });
+  assert.equal(s.tutorialStep, 'move');
+  s.tutorial = 'active'; s.tutorialStep = 'rest';
+  assert.equal(deserialize(serialize(s)).tutorialStep, 'rest');
+  const old = JSON.parse(serialize(s)); delete old.tutorialStep;
+  assert.equal(deserialize(JSON.stringify(old)).tutorialStep, 'move');
+  old.tutorial = 'done';
+  assert.equal(deserialize(JSON.stringify(old)).tutorialStep, 'done');
+  const bad = JSON.parse(serialize(s)); bad.tutorialStep = 'banana';
+  assert.throws(() => deserialize(JSON.stringify(bad)));
+});
+
+test('bad skill ranks are rejected', async () => {
+  const { newGameState, serialize, deserialize } = await import('../rules/save.js');
+  const s = newGameState({ name: 'Ann', classId: 'warrior', seed: 1 });
+  for (const r of ['x', 0, 4, 1.5]) {
+    const o = JSON.parse(serialize(s)); o.skillRanks = { power_strike: r };
+    assert.throws(() => deserialize(JSON.stringify(o)), String(r));
+  }
+  const ok = JSON.parse(serialize(s)); ok.skillRanks = { power_strike: 3 };
+  assert.equal(deserialize(JSON.stringify(ok)).skillRanks.power_strike, 3);
+});

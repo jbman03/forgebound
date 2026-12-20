@@ -17,7 +17,7 @@ test('six starting classes with spec main stats', () => {
     assert.equal(sum, 30, c.id);
     for (const m of c.mainStats) assert.equal(c.base[m], 8, `${c.id} ${m}`);
   }
-  assert.deepEqual(classes.filter((c) => c.enabled).map((c) => c.id), ['warrior']);
+  assert.equal(classes.filter((c) => c.enabled).length, 6);
 });
 
 test('warrior level 1 stats', () => {
@@ -39,4 +39,13 @@ test('alloc adds onto base stats', () => {
 test('crit is capped at 0.5', () => {
   const s = deriveStats(warrior, 1, { STR: 0, DEX: 500, INT: 0, WIS: 0, VIT: 0 });
   assert.equal(s.crit, 0.5);
+});
+
+test('classes can attack with DEX and cast with WIS instead of STR/INT', () => {
+  const ranger = classes.find((c) => c.id === 'ranger'), cleric = classes.find((c) => c.id === 'cleric');
+  assert.equal(ranger.attackStat, 'DEX');
+  assert.equal(deriveStats(ranger, 1).atk, 8 * 2 + 1);
+  assert.equal(cleric.magicStat, 'WIS');
+  assert.equal(deriveStats(cleric, 1).matk, 8 * 2 + 1);
+  assert.equal(deriveStats(warrior, 1).atk, 17, 'defaults stay STR/INT');
 });

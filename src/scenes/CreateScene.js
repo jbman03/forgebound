@@ -2,7 +2,7 @@
 import { G, font, frame, save } from '../game.js';
 import { newGameState } from '../../rules/save.js';
 import { cleanName } from '../../rules/names.js';
-import { domPrompt } from '../ui/dom.js';
+import { domPrompt, domConfirm } from '../ui/dom.js';
 import { button } from '../ui/button.js';
 
 export class CreateScene extends Phaser.Scene {
@@ -49,7 +49,10 @@ export class CreateScene extends Phaser.Scene {
   begin() {
     if (!this.name) { this.err.setText('Choose a name first.'); return this.askName(); }
     G.state = newGameState({ name: this.name, classId: this.classId, seed: (Math.random() * 2 ** 32) >>> 0 });
-    save();
-    this.scene.start('World');
+    domConfirm('Play the short tutorial? It takes about 3 minutes and you can skip it any time.', 'Yes, show me', { cancelText: 'No thanks' })
+      .then((yes) => {
+        G.state.tutorial = yes ? 'active' : 'done'; G.state.tutorialStep = yes ? 'move' : 'done';
+        save(); this.scene.start('World');
+      });
   }
 }
