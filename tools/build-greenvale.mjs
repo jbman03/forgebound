@@ -63,8 +63,8 @@ const zone = {
     { packId: 'rats_south', monsterIds: ['field_rat'], area: { x: 21, y: 31, w: 7, h: 6 }, size: [2, 3], max: 3 },
     { packId: 'slimes_river', monsterIds: ['meadow_slime'], area: { x: 35, y: 4, w: 8, h: 8 }, size: [1, 2], max: 2 },
     { packId: 'slimes_ford', monsterIds: ['meadow_slime', 'field_rat'], area: { x: 35, y: 31, w: 8, h: 6 }, size: [1, 2], max: 2 },
-    { packId: 'boar_glade', monsterIds: ['thornback_boar'], area: { x: 40, y: 16, w: 8, h: 8 }, size: [1, 1], max: 1 },
-    { packId: 'boar_ridge', monsterIds: ['thornback_boar'], area: { x: 50, y: 6, w: 8, h: 8 }, size: [1, 1], max: 1 },
+    { packId: 'spider_glade', monsterIds: ['thicket_spider'], area: { x: 40, y: 16, w: 8, h: 8 }, size: [1, 1], max: 1 },
+    { packId: 'spider_ridge', monsterIds: ['thicket_spider'], area: { x: 50, y: 6, w: 8, h: 8 }, size: [1, 1], max: 1 },
     { packId: 'bandit_camp', monsterIds: ['bandit_scout'], area: { x: 51, y: 29, w: 9, h: 6 }, size: [2, 2], max: 2 },
   ],
 };

@@ -40,8 +40,8 @@
     "sprite": "mon_slime"
   },
   {
-    "id": "thornback_boar",
-    "name": "Thornback Boar",
+    "id": "thicket_spider",
+    "name": "Thicket Spider",
     "family": "beast",
     "level": 4,
     "base": {
@@ -57,7 +57,7 @@
       9
     ],
     "skills": [],
-    "sprite": "mon_boar"
+    "sprite": "mon_spider"
   },
   {
     "id": "bandit_scout",

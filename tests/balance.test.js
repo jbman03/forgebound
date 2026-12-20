@@ -13,7 +13,7 @@ const hitOn = (mon, level) => {
 };
 
 test('Greenvale monsters hit a level 1 warrior (110 HP) fairly', () => {
-  const cap = { field_rat: 6, meadow_slime: 8, thornback_boar: 14, bandit_scout: 16 };
+  const cap = { field_rat: 6, meadow_slime: 8, thicket_spider: 14, bandit_scout: 16 };
   for (const m of monsters) assert.ok(hitOn(m, 1) <= cap[m.id], `${m.id} hits for ${hitOn(m, 1)}`);
 });
 

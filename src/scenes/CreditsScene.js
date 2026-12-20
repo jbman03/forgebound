@@ -5,7 +5,8 @@ const LINES = [
   'Forgebound', '',
   'Design & development: John Bayer with Claude', '',
   'Engine: Phaser 3.90.0 (MIT License), phaser.io',
-  'Art: original pixel art made for Forgebound (CC0)', '',
+  'Art: Tiny Town and Tiny Dungeon by Kenney (kenney.nl), CC0',
+  'Water, bridge, tent and campfire: original art (CC0)', '',
   'All names, places and characters are original.',
 ];
 

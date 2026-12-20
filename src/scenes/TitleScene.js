@@ -27,7 +27,7 @@ export class TitleScene extends Phaser.Scene {
       const msg = loaded.error === 'too_new' ? 'Your save is from a newer version of the game.' : "Your save couldn't be read.";
       this.add.text(W / 2, 258, `${msg}${loaded.backupKey ? ' A backup was kept.' : ''}`, font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
     }
-    this.add.text(W - 6, 262, 'v0.1 M1.2', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
+    this.add.text(W - 6, 262, 'v0.1 M1.3', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
   }
 
   drawBackdrop() {
