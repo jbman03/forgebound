@@ -260,11 +260,11 @@ export class BattleScene extends Phaser.Scene {
     panel.add(this.add.rectangle(0, 0, 240, 84, 0x10131c, 0.95).setStrokeStyle(2, 0xd8b45a));
     panel.add(this.add.text(0, -22, title, font({ fontSize: '16px', color: '#f2c94c' })).setOrigin(0.5));
     panel.add(this.add.text(0, 2, body, font({ fontSize: '10px', align: 'center', wordWrap: { width: 220 } })).setOrigin(0.5));
-    panel.add(this.add.text(0, 28, 'Tap to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
+    panel.add(this.add.text(0, 28, 'Tap or press Enter to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
     this.time.delayedCall(400, () => {
       const go = () => { this.scene.stop(); this.scene.resume('World', { result }); };
       this.input.once('pointerdown', go);
-      this.input.keyboard.once('keydown', go);
+      this.input.keyboard.once('keydown-ENTER', go); // not Space: it is the world's attack key
     });
   }
 }

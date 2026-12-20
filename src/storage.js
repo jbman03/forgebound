@@ -16,11 +16,11 @@ export function backupRaw(raw) {
 }
 
 // -> {state} | {error, backupKey} | null (no save)
-export function loadSave() {
+export function loadSave(opts) {
   const s = ls(); if (!s) return null;
   let raw; try { raw = s.getItem(SAVE_KEY); } catch { return null; }
   if (raw == null) return null;
-  try { return { state: deserialize(raw) }; } catch (e) {
+  try { return { state: deserialize(raw, opts) }; } catch (e) {
     const reason = e instanceof SaveError ? e.reason : 'corrupt';
     return { error: reason, backupKey: backupRaw(raw) };
   }

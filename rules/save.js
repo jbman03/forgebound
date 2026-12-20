@@ -20,24 +20,42 @@ export function newGameState({ name, classId, seed, now = Date.now() }) {
   };
 }
 
-export function migrate(obj) {
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || typeof obj.version !== 'number') {
-    throw new SaveError('corrupt', 'not a save');
-  }
+const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+const isNum = (v, min = -Infinity) => typeof v === 'number' && Number.isFinite(v) && v >= min;
+const isSpot = (p) => isObj(p) && typeof p.zone === 'string' && (p.x === null || isNum(p.x)) && (p.y === null || isNum(p.y));
+
+// Every field the game reads is checked here, so a damaged save goes to the "couldn't be read" path
+// instead of crashing later. `classIds` (optional) is the list of known classes.
+function validate(o, classIds) {
+  const bad = (why) => { throw new SaveError('corrupt', why); };
+  if (!Number.isInteger(o.version) || o.version < 1) bad('version');
+  if (typeof o.name !== 'string' || !o.name) bad('name');
+  if (typeof o.classId !== 'string' || (classIds && !classIds.includes(o.classId))) bad('classId');
+  if (!Number.isInteger(o.level) || o.level < 1) bad('level');
+  if (!isNum(o.xp, 0) || !isNum(o.gold, 0)) bad('xp/gold');
+  if (!isObj(o.alloc) || !['STR', 'DEX', 'INT', 'WIS', 'VIT'].every((k) => isNum(o.alloc[k], 0))) bad('alloc');
+  if (!(o.hp === null || isNum(o.hp, 0)) || !(o.mp === null || isNum(o.mp, 0))) bad('hp/mp');
+  if (!isSpot(o.pos) || !isSpot(o.respawn)) bad('pos');
+  if (!isObj(o.settings) || !['on', 'off'].includes(o.settings.timedTaps)) bad('settings');
+  if (!isNum(o.rngState, 0)) bad('rngState');
+  const p = o.path;
+  if (!isObj(p) || !isObj(p.kills) || !isObj(p.weapons) || !isNum(p.damageTaken, 0) || !isNum(p.damageAvoided, 0)) bad('path');
+}
+
+export function migrate(obj, { classIds } = {}) {
+  if (!isObj(obj) || typeof obj.version !== 'number') throw new SaveError('corrupt', 'not a save');
   if (obj.version > SAVE_VERSION) throw new SaveError('too_new', 'save is from a newer version');
   // future: step obj.version up to SAVE_VERSION here
-  for (const k of ['name', 'classId', 'level', 'pos', 'settings', 'path']) {
-    if (obj[k] == null) throw new SaveError('corrupt', `missing ${k}`);
-  }
+  validate(obj, classIds);
   return obj;
 }
 
 export const serialize = (state) => JSON.stringify(state);
 
-export function deserialize(text) {
+export function deserialize(text, opts) {
   let obj;
   try { obj = JSON.parse(text); } catch { throw new SaveError('corrupt', 'unreadable save'); }
-  return migrate(obj);
+  return migrate(obj, opts);
 }
 
 function checksum(str) {
@@ -58,12 +76,12 @@ export function exportCode(state) {
   return body + checksum(body);
 }
 
-export function importCode(code) {
+export function importCode(code, opts) {
   const c = String(code || '').trim();
   if (c.length < 9) throw new SaveError('corrupt', 'code too short');
   const body = c.slice(0, -8), sum = c.slice(-8);
   if (checksum(body) !== sum) throw new SaveError('corrupt', 'code damaged');
   let text;
   try { text = fromB64(body); } catch { throw new SaveError('corrupt', 'code damaged'); }
-  return deserialize(text);
+  return deserialize(text, opts);
 }

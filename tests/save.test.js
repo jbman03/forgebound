@@ -40,3 +40,26 @@ test('one changed character in a code is caught', () => {
   assert.throws(() => importCode(bad), (e) => e.reason === 'corrupt');
   assert.throws(() => importCode('  '), (e) => e.reason === 'corrupt');
 });
+
+test('incomplete or wrong-typed saves are rejected as corrupt (never crash later)', () => {
+  const good = fresh();
+  const bad = [
+    { ...good, classId: 'paladin' },
+    { ...good, path: {} },
+    { ...good, gold: 'lots' },
+    { ...good, level: 0 },
+    { ...good, alloc: { STR: 'x' } },
+    { ...good, pos: { x: 1 } },
+    { ...good, settings: { timedTaps: 'maybe' } },
+    { ...good, version: 0 },
+  ];
+  for (const b of bad) {
+    assert.throws(() => deserialize(JSON.stringify(b), { classIds: ['warrior'] }), (e) => e instanceof SaveError && e.reason === 'corrupt', JSON.stringify(b).slice(0, 80));
+  }
+  assert.deepEqual(deserialize(serialize(good), { classIds: ['warrior'] }), good);
+});
+
+test('import codes get the same checks', () => {
+  const code = exportCode({ ...fresh(), classId: 'paladin' });
+  assert.throws(() => importCode(code, { classIds: ['warrior'] }), (e) => e.reason === 'corrupt');
+});

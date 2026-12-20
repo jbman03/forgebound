@@ -13,7 +13,8 @@ export class TitleScene extends Phaser.Scene {
     this.add.text(W / 2, 46, 'FORGEBOUND', font({ fontSize: '28px', color: '#f2c94c', stroke: '#3a2a10', strokeThickness: 4 })).setOrigin(0.5);
     this.add.text(W / 2, 74, 'Earn your class. Forge your legend.', font({ fontSize: '10px', color: '#d8cfb0' })).setOrigin(0.5);
 
-    const loaded = loadSave();
+    const classIds = G.data.classes.map((c) => c.id);
+    const loaded = loadSave({ classIds });
     this.saved = loaded?.state || null;
     let y = 104;
     const add = (label, fn, enabled = true) => { button(this, W / 2, y, 230, 24, label, fn, { enabled }); y += 30; };
@@ -24,7 +25,7 @@ export class TitleScene extends Phaser.Scene {
     add('Credits', () => this.scene.start('Credits'));
     if (loaded?.error) {
       const msg = loaded.error === 'too_new' ? 'Your save is from a newer version of the game.' : "Your save couldn't be read.";
-      this.add.text(W / 2, 258, `${msg} A backup was kept.`, font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
+      this.add.text(W / 2, 258, `${msg}${loaded.backupKey ? ' A backup was kept.' : ''}`, font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
     }
     this.add.text(W - 6, 262, 'v0.1 M1', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
   }
@@ -57,7 +58,7 @@ export class TitleScene extends Phaser.Scene {
     const code = await domPrompt({ title: 'Paste a save code', multiline: true, placeholder: 'Save code', okText: 'Import' });
     if (code == null) return;
     try {
-      G.state = importCode(code); save();
+      G.state = importCode(code, { classIds: G.data.classes.map((c) => c.id) }); save();
       this.scene.restart();
     } catch {
       await domPrompt({ title: "That code didn't work. Check it was copied completely.", readonly: true, cancelText: '', okText: 'OK' });

@@ -3,6 +3,7 @@ import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
 import { classifyEncounter, gatherPack } from '../world/encounter.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
+import { restAtInn } from '../../rules/inn.js';
 
 const SPEED = 80, MON_SPEED = 32, CHASE_SPEED = 52, CHASE_RANGE = 48, RESPAWN_MS = 30000;
 const BLOCKING = [3, 4, 5, 6, 8, 9, 11, 12, 14];
@@ -54,8 +55,14 @@ export class WorldScene extends Phaser.Scene {
 
     this.buildHud();
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    this.events.on('shutdown', () => this.autosave());
-    this.events.on('resume', (_s, data) => this.onBattleEnd(data));
+    const onResume = (_s, data) => this.onBattleEnd(data);
+    this.events.on('resume', onResume);
+    this.events.once('shutdown', () => {
+      this.autosave();
+      this.events.off('resume', onResume);
+      this.input.keyboard.removeAllKeys(true);
+      this.touch.destroy();
+    });
     this.zoneBanner(zone.name);
   }
 
@@ -118,8 +125,8 @@ export class WorldScene extends Phaser.Scene {
     this.hudGold.setText(`${G.state.gold}g`);
   }
 
-  zoneBanner(text) {
-    const t = this.add.text(this.scale.gameSize.width / 2, 40, text, font({ fontSize: '14px', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }))
+  zoneBanner(text, y = 40) {
+    const t = this.add.text(this.scale.gameSize.width / 2, y, text, font({ fontSize: '14px', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }))
       .setOrigin(0.5).setScrollFactor(0).setDepth(210);
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 700, onComplete: () => t.destroy() });
   }
@@ -132,7 +139,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   attack() {
-    if (!this.scene.isActive()) return;
+    if (!this.scene.isActive() || this.inBattle || this.time.now < this.safeUntil) return;
     this.lastAttackAt = this.time.now;
     const dir = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[this.facing];
     const sx = this.player.x + dir[0] * 10, sy = this.player.y + dir[1] * 10;
@@ -201,8 +208,20 @@ export class WorldScene extends Phaser.Scene {
     save();
   }
 
+  checkInn() {
+    const inn = { x: this.zone.inn.x * 16 + 8, y: this.zone.inn.y * 16 + 8 };
+    const near = Math.hypot(this.player.x - inn.x, this.player.y - inn.y) < 10;
+    if (near && !this.atInn) {
+      Object.assign(G.state, restAtInn(G.state, { zone: this.zone.id, x: inn.x, y: inn.y }));
+      this.refreshHud(); this.autosave();
+      this.zoneBanner('You rest at the inn. HP and MP restored.', 66);
+    }
+    this.atInn = near;
+  }
+
   update(time) {
     if (this.inBattle) return;
+    this.checkInn();
     const k = this.keys, t = this.touch.vec;
     let vx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
     let vy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
