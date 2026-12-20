@@ -1,0 +1,270 @@
+// Turn-based battle screen: side view, commands, timed taps, auto-battle, results.
+import { G, classOf, playerStats, playerHp, frame, save, font } from '../game.js';
+import { deriveStats } from '../../rules/stats.js';
+import { createRng } from '../../rules/rng.js';
+import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult } from '../../rules/combat.js';
+import { attackMult, blockFraction } from '../../rules/timing.js';
+import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
+import { timingRing } from '../ui/TimingRing.js';
+
+const W = 480, H = 270, SCALE = 3;
+const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace', rogue: 'dagger', warden: 'spear' };
+
+export class BattleScene extends Phaser.Scene {
+  constructor() { super('Battle'); }
+
+  init(data) { this.enemyDefs = data.enemies; this.opener = data.opener || null; }
+
+  create() {
+    this.rng = createRng((G.state.rngState ^ Math.floor(this.time.now)) >>> 0);
+    this.auto = false; this.busy = false; this.ended = false;
+    this.drawBackdrop();
+
+    const cls = classOf(), stats = playerStats(), h = playerHp();
+    const counts = {};
+    const enemies = this.enemyDefs.map((def, i) => {
+      counts[def.id] = (counts[def.id] || 0) + 1;
+      const st = deriveStats(def, def.level);
+      return { id: `e${i}`, name: def.name, side: 'enemy', level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
+    });
+    for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
+    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: cls.skills };
+    this.battle = createBattle({ player, enemies, opener: this.opener, rng: this.rng, skills: G.data.skills });
+
+    // sprites
+    this.views = {};
+    const ex = [130, 80, 175], ey = [140, 110, 110];
+    enemies.forEach((e, i) => {
+      const s = this.add.sprite(ex[i], ey[i] + (enemies.length === 1 ? 10 : 0), 'sprites', frame(e.def.sprite)).setScale(SCALE).setInteractive({ useHandCursor: true });
+      s.on('pointerdown', () => this.setTarget(e.id));
+      this.views[e.id] = { sprite: s, ...this.makeBar(s.x, s.y - 34, e.name) };
+    });
+    const ps = this.add.sprite(360, 140, 'sprites', frame(`hero_${cls.id}_side0`)).setScale(SCALE).setFlipX(true);
+    this.views.hero = { sprite: ps, ...this.makeBar(360, 106, G.state.name, true) };
+    this.targetMark = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 6, 0xf2c94c).setDepth(50);
+    this.setTarget(enemies[0].id);
+
+    this.log = this.add.text(W / 2, 14, '', font({ fontSize: '10px', align: 'center', backgroundColor: '#00000088', padding: { x: 6, y: 3 }, wordWrap: { width: 380 } })).setOrigin(0.5, 0);
+    this.buildMenu();
+    this.refresh();
+
+    const intro = this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
+    this.say(intro);
+    this.time.delayedCall(700, () => this.step());
+  }
+
+  drawBackdrop() {
+    const g = this.add.graphics();
+    g.fillGradientStyle(0x6fa8dc, 0x6fa8dc, 0xbcd9f0, 0xbcd9f0, 1).fillRect(0, 0, W, 120);
+    g.fillStyle(0x4e8a34).fillRect(0, 120, W, 80);
+    g.fillStyle(0x3f7a2a);
+    for (let i = 0; i < 40; i++) g.fillRect((i * 53) % W, 125 + ((i * 29) % 70), 3, 2);
+    g.fillStyle(0x2e6b2a); for (let x = 0; x < W; x += 24) g.fillCircle(x + 12, 118, 14);
+    g.fillStyle(0x10131c, 1).fillRect(0, 198, W, 72);
+    g.lineStyle(1, 0xd8b45a, 0.6).lineBetween(0, 198, W, 198);
+  }
+
+  makeBar(x, y, name, isPlayer = false) {
+    const label = this.add.text(x, y - 10, name, font({ fontSize: '9px' })).setOrigin(0.5);
+    const track = this.add.rectangle(x - 22, y, 44, 4, 0x3a0d0d).setOrigin(0, 0.5);
+    const hp = this.add.rectangle(x - 22, y, 44, 4, 0xd84a3a).setOrigin(0, 0.5);
+    let mp = null;
+    if (isPlayer) { this.add.rectangle(x - 22, y + 5, 44, 3, 0x0d1a3a).setOrigin(0, 0.5); mp = this.add.rectangle(x - 22, y + 5, 44, 3, 0x4a8ce6).setOrigin(0, 0.5); }
+    const num = isPlayer ? this.add.text(x + 26, y + 1, '', font({ fontSize: '8px' })).setOrigin(0, 0.5) : null;
+    return { label, hp, mp, num, track };
+  }
+
+  buildMenu() {
+    this.menu = this.add.container(0, 0);
+    const mk = (i, text, fn) => {
+      const x = 14 + i * 116, y = 212;
+      const bg = this.add.rectangle(x, y, 106, 44, 0x2a2f45).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + 53, y + 22, text, font({ fontSize: '12px' })).setOrigin(0.5);
+      bg.on('pointerdown', () => { if (!this.busy && !this.auto) fn(); });
+      bg.on('pointerover', () => bg.setFillStyle(0x3a4160)); bg.on('pointerout', () => bg.setFillStyle(0x2a2f45));
+      this.menu.add([bg, t]);
+      return { bg, t };
+    };
+    this.cmd = {
+      attack: mk(0, 'Attack', () => this.playerAct({ type: 'attack' })),
+      skills: mk(1, 'Skills', () => this.openSkills()),
+      defend: mk(2, 'Defend', () => this.playerAct({ type: 'defend' })),
+      flee: mk(3, 'Flee', () => this.playerAct({ type: 'flee' })),
+    };
+    this.skillMenu = this.add.container(0, 0).setVisible(false);
+    const autoBg = this.add.rectangle(W - 8, 8, 58, 18, 0x2a2f45).setOrigin(1, 0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+    this.autoTxt = this.add.text(W - 37, 17, 'AUTO: OFF', font({ fontSize: '8px' })).setOrigin(0.5);
+    autoBg.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.auto = !this.auto; this.autoTxt.setText(`AUTO: ${this.auto ? 'ON' : 'OFF'}`); if (this.auto && !this.busy) this.step(); });
+    this.input.keyboard.on('keydown-ONE', () => !this.busy && !this.auto && this.playerAct({ type: 'attack' }));
+    this.input.keyboard.on('keydown-TWO', () => !this.busy && !this.auto && this.openSkills());
+    this.input.keyboard.on('keydown-THREE', () => !this.busy && !this.auto && this.playerAct({ type: 'defend' }));
+    this.input.keyboard.on('keydown-FOUR', () => !this.busy && !this.auto && this.playerAct({ type: 'flee' }));
+  }
+
+  openSkills() {
+    const hero = this.c('hero');
+    this.skillMenu.removeAll(true);
+    const list = hero.skills.map((id) => G.data.skills.find((s) => s.id === id)).filter(Boolean);
+    const entries = [...list.map((s) => ({ text: `${s.name} (${s.mp} MP)`, ok: hero.mp >= s.mp, fn: () => this.playerAct({ type: 'skill', skillId: s.id }) })),
+      { text: 'Back', ok: true, fn: () => this.showMain() }];
+    entries.forEach((e, i) => {
+      const x = 14 + (i % 3) * 154, y = 212;
+      const bg = this.add.rectangle(x, y, 146, 44, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + 73, y + 22, e.text, font({ fontSize: '11px', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
+      bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
+      this.skillMenu.add([bg, t]);
+    });
+    this.menu.setVisible(false); this.skillMenu.setVisible(true);
+  }
+
+  showMain() { this.skillMenu.setVisible(false); this.menu.setVisible(true); }
+
+  c(id) { return this.battle.combatants.find((x) => x.id === id); }
+
+  setTarget(id) {
+    if (!this.c(id) || this.c(id).hp <= 0) return;
+    this.target = id;
+    const s = this.views[id].sprite;
+    this.targetMark.setPosition(s.x, s.y - 52);
+  }
+
+  say(t) { this.log.setText(t); }
+
+  refresh() {
+    for (const cb of this.battle.combatants) {
+      const v = this.views[cb.id];
+      v.hp.width = 44 * (cb.hp / cb.stats.maxHp);
+      if (v.mp) v.mp.width = 44 * (cb.mp / cb.stats.maxMp);
+      if (v.num) v.num.setText(`${cb.hp}/${cb.stats.maxHp}`);
+    }
+    const hero = this.c('hero');
+    const anySkill = hero.skills.some((id) => (G.data.skills.find((s) => s.id === id)?.mp ?? 99) <= hero.mp);
+    this.cmd.skills.t.setColor(anySkill ? '#f1e6c8' : '#6a6a70');
+    this.menu.setAlpha(this.busy || this.auto ? 0.45 : 1);
+  }
+
+  async step() {
+    if (this.ended) return;
+    if (battleResult(this.battle) !== 'ongoing') return this.finish();
+    const actor = currentActor(this.battle);
+    if (actor.side === 'player') {
+      this.busy = false; this.refresh();
+      if (this.auto) { this.busy = true; this.refresh(); this.time.delayedCall(350, () => this.resolve(chooseAutoAction(this.battle), 'average')); }
+      else this.say(this.log.text.includes('Your turn') ? this.log.text : `${this.log.text}  Your turn.`);
+    } else {
+      this.busy = true; this.refresh();
+      this.time.delayedCall(450, () => this.resolve(chooseEnemyAction(this.battle, this.rng)));
+    }
+  }
+
+  playerAct(action) {
+    if (this.busy || this.ended) return;
+    if (action.type === 'attack' || action.type === 'skill') {
+      if (!this.c(this.target) || this.c(this.target).hp <= 0) this.setTarget(this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0).id);
+      action.targetId = this.target;
+    }
+    this.busy = true; this.refresh();
+    this.resolve(action);
+  }
+
+  async resolve(action, forcedGrade) {
+    const actor = currentActor(this.battle);
+    const setting = G.state.settings.timedTaps;
+    let timing = 1;
+    const skill = action.type === 'skill' ? G.data.skills.find((s) => s.id === action.skillId) : null;
+    if (actor.side === 'player' && skill?.timed) {
+      const grade = forcedGrade || await timingRing(this, this.views[action.targetId].sprite.x, this.views[action.targetId].sprite.y, { setting, label: 'TAP when the ring closes' });
+      timing = attackMult(grade);
+    } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'skill')) {
+      this.say(`${actor.name} attacks!`);
+      const grade = this.auto ? 'average' : await timingRing(this, 360, 140, { setting, color: 0x7ab8ff, label: 'TAP to block' });
+      timing = 1 - blockFraction(grade);
+      this.blocked = blockFraction(grade);
+    }
+    if (actor.side === 'player') this.lunge(this.views.hero.sprite, -18);
+    else this.lunge(this.views[actor.id].sprite, 18);
+
+    const { events } = performAction(this.battle, action, timing);
+    this.trackPath(actor, action, events);
+    this.showEvents(actor, action, events);
+    this.refresh();
+    this.time.delayedCall(650, () => this.step());
+  }
+
+  lunge(sprite, dx) { this.tweens.add({ targets: sprite, x: sprite.x + dx, duration: 90, yoyo: true }); }
+
+  showEvents(actor, action, events) {
+    const lines = [];
+    for (const e of events) {
+      if (e.kind === 'damage') {
+        const v = this.views[e.targetId];
+        this.floatText(v.sprite.x, v.sprite.y - 20, `${e.amount}`, e.targetId === 'hero' ? '#ff7a6a' : '#ffffff');
+        v.sprite.setTintFill(0xffffff); this.time.delayedCall(90, () => v.sprite.clearTint());
+        const what = action.type === 'skill' ? G.data.skills.find((s) => s.id === action.skillId).name : 'hits';
+        lines.push(`${actor.name} ${action.type === 'skill' ? 'uses ' + what + ' on' : 'hits'} ${this.c(e.targetId).name} for ${e.amount}.`);
+      } else if (e.kind === 'defeated') {
+        const v = this.views[e.targetId];
+        this.tweens.add({ targets: [v.sprite, v.label, v.hp, v.track], alpha: 0, duration: 400 });
+        lines.push(`${this.c(e.targetId).name} falls!`);
+        if (e.targetId === this.target) { const next = this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0); if (next) this.setTarget(next.id); else this.targetMark.setVisible(false); }
+      } else if (e.kind === 'defend') lines.push(`${actor.name} braces for the next hit.`);
+      else if (e.kind === 'flee_ok') lines.push('You got away!');
+      else if (e.kind === 'flee_fail') lines.push(this.battle.combatants.some((x) => x.boss) ? "You can't run from this fight!" : "Couldn't get away!");
+    }
+    this.say(lines.join(' '));
+  }
+
+  floatText(x, y, text, color) {
+    const t = this.add.text(x, y, text, font({ fontSize: '14px', color, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(200);
+    this.tweens.add({ targets: t, y: y - 18, alpha: 0, duration: 800, onComplete: () => t.destroy() });
+  }
+
+  trackPath(actor, action, events) {
+    const p = G.state.path;
+    if (actor.side === 'player' && (action.type === 'attack' || action.type === 'skill')) {
+      const w = WEAPON[G.state.classId] || 'unarmed'; p.weapons[w] = (p.weapons[w] || 0) + 1;
+    }
+    for (const e of events) {
+      if (e.kind === 'damage' && e.targetId === 'hero') {
+        p.damageTaken += e.amount;
+        if (this.blocked) p.damageAvoided += Math.round(e.amount / (1 - this.blocked) - e.amount);
+      }
+      if (e.kind === 'defeated' && e.targetId !== 'hero') {
+        const fam = this.c(e.targetId).def.family; p.kills[fam] = (p.kills[fam] || 0) + 1;
+      }
+    }
+    this.blocked = 0;
+  }
+
+  finish() {
+    if (this.ended) return;
+    this.ended = true; this.busy = true; this.refresh();
+    const result = battleResult(this.battle), hero = this.c('hero');
+    let title, body;
+    if (result === 'won') {
+      const xp = this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0);
+      const gold = this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0);
+      G.state.xp += xp; G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
+      title = 'Victory!'; body = `+${xp} XP   +${gold} gold`;
+    } else if (result === 'lost') {
+      const lost = defeatPenalty(G.state.gold);
+      G.state.gold -= lost; G.state.hp = null; G.state.mp = null;
+      title = 'Defeated'; body = `You wake at the Millbrook inn.${lost ? ` Lost ${lost} gold.` : ''}`;
+    } else {
+      G.state.hp = hero.hp; G.state.mp = hero.mp;
+      title = 'Escaped'; body = 'You got away.';
+    }
+    G.state.rngState = this.rng.state();
+    save();
+    const panel = this.add.container(W / 2, 110).setDepth(400);
+    panel.add(this.add.rectangle(0, 0, 240, 84, 0x10131c, 0.95).setStrokeStyle(2, 0xd8b45a));
+    panel.add(this.add.text(0, -22, title, font({ fontSize: '16px', color: '#f2c94c' })).setOrigin(0.5));
+    panel.add(this.add.text(0, 2, body, font({ fontSize: '10px', align: 'center', wordWrap: { width: 220 } })).setOrigin(0.5));
+    panel.add(this.add.text(0, 28, 'Tap to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
+    this.time.delayedCall(400, () => {
+      const go = () => { this.scene.stop(); this.scene.resume('World', { result }); };
+      this.input.once('pointerdown', go);
+      this.input.keyboard.once('keydown', go);
+    });
+  }
+}
