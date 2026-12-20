@@ -27,13 +27,13 @@ rect(5, 22, 4, 2, 6); rect(5, 24, 4, 1, 5);                                   //
 rect(13, 22, 5, 2, 6); rect(13, 24, 5, 1, 5);                                 // smithy
 for (let x = 3; x <= 19; x++) { if (x !== 11 && x !== 12) { set(x, 10, 8); set(x, 28, 8); } }
 // roads east to the bridges
-rect(19, 18, 11, 2, 2);
+rect(19, 18, 11, 2, 2); for (let x = 33; x < 40; x++) { set(x, 18, 2); set(x, 19, 2); }
 for (let x = 20; x < 30; x++) { set(x, 10, 2); set(x, 11, 2); }
 rect(19, 10, 2, 9, 2);
 
 // river with two bridges
 for (let y = 0; y < H; y++) { const wob = Math.round(Math.sin(y / 5) * 1.5); rect(30 + wob, y, 3, 1, 3); }
-for (const by of [10, 28]) { for (let x = 27; x < 36; x++) if (get(x, by) === 3) { set(x, by, 7); set(x, by + 1, 7); } }
+for (const by of [10, 18, 28]) { for (let x = 27; x < 36; x++) if (get(x, by) === 3) { set(x, by, 7); set(x, by + 1, 7); } }
 rect(19, 28, 11, 2, 2); rect(19, 18, 2, 12, 2);
 for (let x = 33; x < 50; x++) { if (get(x, 28) !== 7) set(x, 28, 2); if (get(x, 29) !== 7) set(x, 29, 2); }
 
