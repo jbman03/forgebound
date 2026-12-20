@@ -68,3 +68,17 @@ test('older v1 saves without unspent points load with 0', () => {
   const old = fresh(); delete old.unspent;
   assert.equal(deserialize(JSON.stringify(old)).unspent, 0);
 });
+
+test('tutorial step is saved, defaulted and checked', async () => {
+  const { newGameState, serialize, deserialize } = await import('../rules/save.js');
+  const s = newGameState({ name: 'Ann', classId: 'warrior', seed: 1 });
+  assert.equal(s.tutorialStep, 'move');
+  s.tutorial = 'active'; s.tutorialStep = 'rest';
+  assert.equal(deserialize(serialize(s)).tutorialStep, 'rest');
+  const old = JSON.parse(serialize(s)); delete old.tutorialStep;
+  assert.equal(deserialize(JSON.stringify(old)).tutorialStep, 'move');
+  old.tutorial = 'done';
+  assert.equal(deserialize(JSON.stringify(old)).tutorialStep, 'done');
+  const bad = JSON.parse(serialize(s)); bad.tutorialStep = 'banana';
+  assert.throws(() => deserialize(JSON.stringify(bad)));
+});

@@ -1,3 +1,4 @@
+import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
 
@@ -9,7 +10,7 @@ export class SaveError extends Error {
 
 export function newGameState({ name, classId, seed, now = Date.now() }) {
   return {
-    version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(), unspent: 0, skillPoints: 0, skillRanks: {}, tutorial: 'new',
+    version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(), unspent: 0, skillPoints: 0, skillRanks: {}, tutorial: 'new', tutorialStep: 'move',
     hp: null, mp: null, // null = full
     pos: { zone: 'greenvale', x: null, y: null }, // null = zone's playerStart
     respawn: { zone: 'greenvale', x: null, y: null }, // null = zone's inn
@@ -37,6 +38,7 @@ function validate(o, classIds) {
   if (!Number.isInteger(o.unspent) || o.unspent < 0) bad('unspent');
   if (!Number.isInteger(o.skillPoints) || o.skillPoints < 0 || !isObj(o.skillRanks)) bad('skills');
   if (!['new', 'active', 'done'].includes(o.tutorial)) bad('tutorial');
+  if (!TUTORIAL_STEPS.includes(o.tutorialStep)) bad('tutorialStep');
   if (!(o.hp === null || isNum(o.hp, 0)) || !(o.mp === null || isNum(o.mp, 0))) bad('hp/mp');
   if (!isSpot(o.pos) || !isSpot(o.respawn)) bad('pos');
   if (!isObj(o.settings) || !['on', 'off'].includes(o.settings.timedTaps)) bad('settings');
@@ -53,6 +55,7 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.skillPoints === undefined && Number.isInteger(obj.level)) obj.skillPoints = obj.level - 1; // M2
   if (obj.skillRanks === undefined) obj.skillRanks = {};
   if (obj.tutorial === undefined) obj.tutorial = 'done'; // existing players skip the new tutorial
+  if (obj.tutorialStep === undefined) obj.tutorialStep = obj.tutorial === 'active' ? 'move' : 'done';
   validate(obj, classIds);
   return obj;
 }
