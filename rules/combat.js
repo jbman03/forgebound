@@ -208,12 +208,24 @@ export function chooseEnemyAction(state, rng) {
   return { type: 'attack', targetId: pickTarget(state, actor).id };
 }
 
+// Auto-battle (spec): heal under 40% HP if a heal is ready; otherwise the affordable skill with the best
+// expected damage (all-enemy skills count every target); otherwise a basic attack.
 export function chooseAutoAction(state) {
   const actor = currentActor(state);
   const foes = living(state, 'enemy').sort((a, b) => a.hp - b.hp);
-  const targetId = foes[0].id;
-  const usable = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp && s.mult > 0 && s.kind !== 'heal')
-    .sort((a, b) => b.mult - a.mult);
-  if (usable.length) return { type: 'skill', skillId: usable[0].id, targetId };
-  return { type: 'attack', targetId };
+  const target = foes[0];
+  const usable = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp);
+  const heal = usable.find((s) => s.kind === 'heal');
+  if (heal && actor.hp < actor.stats.maxHp * 0.4) return { type: 'skill', skillId: heal.id };
+  const expected = (s) => {
+    const magic = s.kind === 'magic';
+    const per = Math.max(1, (magic ? actor.stats.matk : actor.stats.atk) * s.mult * rankMult(state.ranks[s.id])
+      - (magic ? target.stats.mdef : target.stats.def) * 0.5);
+    return per * (s.target === 'all_enemies' ? foes.length : 1);
+  };
+  const basic = Math.max(1, actor.stats.atk - target.stats.def * 0.5);
+  const best = usable.filter((s) => s.mult > 0 && s.kind !== 'heal' && s.target !== 'self')
+    .map((s) => ({ s, d: expected(s) })).sort((a, b) => b.d - a.d)[0];
+  if (best && best.d >= basic) return { type: 'skill', skillId: best.s.id, targetId: target.id };
+  return { type: 'attack', targetId: target.id };
 }

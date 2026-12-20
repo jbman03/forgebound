@@ -104,3 +104,20 @@ test('re-applying a status refreshes its duration instead of stacking', () => {
   performAction(b, { type: 'skill', skillId: 'venom', targetId: 'rat' });
   assert.equal(b.combatants[1].statuses.poison.turns, 3);
 });
+
+import { chooseAutoAction } from '../rules/combat.js';
+test('auto heals under 40% HP when a heal is affordable', () => {
+  const b = mk({ player: { hp: 35, mp: 10 } });
+  assert.deepEqual(chooseAutoAction(b), { type: 'skill', skillId: 'mend' });
+});
+test('auto does not heal above 40% HP; picks the best damage skill by expected damage', () => {
+  const b = mk({ player: { hp: 60 }, enemy: { stats: { def: 10, mdef: 40 } } });
+  const a = chooseAutoAction(b);
+  // physical 1x atk 20 vs def 10 -> 15 beats magic 1x matk 30 vs mdef 40 -> 10
+  assert.equal(a.type, 'skill'); assert.notEqual(a.skillId, 'mend'); assert.notEqual(a.skillId, 'bolt');
+});
+test('auto skips a skill the hero has not unlocked (not in its skill list)', () => {
+  const b = mk({ player: { skills: ['bolt'] } });
+  b.combatants[0].skills = []; // nothing usable
+  assert.equal(chooseAutoAction(b).type, 'attack');
+});
