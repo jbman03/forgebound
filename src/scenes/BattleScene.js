@@ -9,6 +9,7 @@ import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp } from '../../rules/leveling.js';
 import { timingBar } from '../ui/TimingBar.js';
 import { tutorialEvent } from '../tutorial.js';
+import { recordPath } from '../../rules/path.js';
 
 const W = 480, H = 270, SCALE = 3;
 const STATUS_TAG = { poison: 'PSN', burn: 'BRN', bleed: 'BLD', stun: 'STN', slow: 'SLW', shield: 'SHD', regen: 'RGN' };
@@ -159,7 +160,7 @@ export class BattleScene extends Phaser.Scene {
     if (battleResult(this.battle) !== 'ongoing') return this.finish();
     const actor = currentActor(this.battle);
     const start = startTurn(this.battle);
-    if (start.events.length) { this.showEvents(actor, { type: 'start' }, start.events); this.refresh(); }
+    if (start.events.length) { this.trackPath(actor, { type: 'start' }, start.events); this.showEvents(actor, { type: 'start' }, start.events); this.refresh(); }
     if (!start.canAct || battleResult(this.battle) !== 'ongoing') { this.busy = true; this.time.delayedCall(700, () => this.step()); return; }
     if (actor.side === 'player') {
       this.busy = false; this.refresh();
@@ -254,15 +255,7 @@ export class BattleScene extends Phaser.Scene {
     if (actor.side === 'player' && (action.type === 'attack' || action.type === 'skill')) {
       const w = WEAPON[G.state.classId] || 'unarmed'; p.weapons[w] = (p.weapons[w] || 0) + 1;
     }
-    for (const e of events) {
-      if (e.kind === 'damage' && e.targetId === 'hero') {
-        p.damageTaken += e.amount;
-        if (this.blocked) p.damageAvoided += Math.round(e.amount / (1 - this.blocked) - e.amount);
-      }
-      if (e.kind === 'defeated' && e.targetId !== 'hero') {
-        const fam = this.c(e.targetId).def.family; p.kills[fam] = (p.kills[fam] || 0) + 1;
-      }
-    }
+    recordPath(p, events, { blocked: this.blocked, familyOf: (id) => this.c(id).def.family });
     this.blocked = 0;
   }
 

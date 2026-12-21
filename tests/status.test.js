@@ -13,7 +13,7 @@ const SK = [
   { id: 'sweep', kind: 'physical', mult: 1, mp: 0, target: 'all_enemies' },
 ];
 const unit = (id, side, o = {}) => ({
-  id, name: id, side, level: 1, hp: o.hp ?? 100, mp: o.mp ?? 20, skills: o.skills ?? SK.map((s) => s.id),
+  id, name: id, side, level: 1, hp: o.hp ?? 100, mp: o.mp ?? 20, skills: o.skills ?? SK.map((s) => s.id), boss: o.boss ?? false,
   stats: { maxHp: 100, maxMp: 20, atk: 20, matk: 30, def: 10, mdef: 40, speed: 5, crit: 0, ...(o.stats || {}) },
 });
 const mk = (o = {}) => createBattle({ player: unit('hero', 'player', o.player), enemies: o.enemies ?? [unit('rat', 'enemy', o.enemy)],
@@ -126,4 +126,23 @@ test('auto raises a shield below 60% HP when none is active, but not when shield
   assert.deepEqual(chooseAutoAction(b), { type: 'skill', skillId: 'ward' });
   b.combatants[0].statuses.shield = { turns: 2, power: 10 };
   assert.notEqual(chooseAutoAction(b).skillId, 'ward');
+});
+
+test('a boss stunned on its turn cannot be stunned again before it acts (fix m2)', () => {
+  const b = mk({ enemy: { hp: 500, boss: true } });
+  performAction(b, { type: 'skill', skillId: 'bash', targetId: 'rat' });
+  assert.equal(startTurn(b).canAct, false, 'first stun skips the boss turn');
+  performAction(b, { type: 'skill', skillId: 'bash', targetId: 'rat' });
+  assert.equal(b.combatants.find((c) => c.id === 'rat').statuses.stun, undefined, 'immune while skipped');
+  performAction(b, { type: 'defend' }); // rat acts now
+  performAction(b, { type: 'skill', skillId: 'bash', targetId: 'rat' });
+  assert.ok(b.combatants.find((c) => c.id === 'rat').statuses.stun, 'stunnable again after acting');
+});
+
+test('an ordinary monster can be stunned on consecutive turns (regression guard)', () => {
+  const b = mk({ enemy: { hp: 500, boss: false } });
+  performAction(b, { type: 'skill', skillId: 'bash', targetId: 'rat' });
+  assert.equal(startTurn(b).canAct, false);
+  performAction(b, { type: 'skill', skillId: 'bash', targetId: 'rat' });
+  assert.ok(b.combatants.find((c) => c.id === 'rat').statuses.stun);
 });

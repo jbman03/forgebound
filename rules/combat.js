@@ -94,10 +94,12 @@ export function startTurn(state) {
   }
   if (st.stun) {
     delete st.stun;
+    if (actor.boss) actor.stunImmune = true; // a boss must act once before it can be stunned again
     events.push({ kind: 'stunned', actorId: actor.id, targetId: actor.id });
     advance(state, events, actor.id);
     return { events, canAct: false };
   }
+  actor.stunImmune = false;
   return { events, canAct: true };
 }
 
@@ -116,6 +118,7 @@ function pickTarget(state, actor, targetId) {
 
 function applyStatus(state, caster, target, status, rank, events) {
   if (!status || !alive(target)) return;
+  if (status.id === 'stun' && target.stunImmune) return;
   if (status.chance < 1 && !state.rng.chance(status.chance)) return;
   const turns = status.turns + ((rank || 1) - 1);
   const power = status.id === 'shield' ? Math.round(caster.stats.maxHp * status.power * rankMult(rank)) : status.power;
