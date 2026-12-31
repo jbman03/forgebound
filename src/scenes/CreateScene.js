@@ -2,7 +2,7 @@
 import { VIEW } from '../view.js';
 import { G, font, frame, save } from '../game.js';
 import { newGameState } from '../../rules/save.js';
-import { cleanName } from '../../rules/names.js';
+import { cleanName, randomName } from '../../rules/names.js';
 import { domPrompt, domConfirm } from '../ui/dom.js';
 import { button } from '../ui/button.js';
 
@@ -14,7 +14,8 @@ export class CreateScene extends Phaser.Scene {
     this.add.text(W / 2, 14, 'Create your hero', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
     this.name = '';
     this.classId = 'warrior';
-    this.nameBtn = button(this, W / 2, 38, 200, 20, 'Tap to choose a name', () => this.askName());
+    this.nameBtn = button(this, W / 2 - 52, 38, 196, 20, 'Tap to type a name', () => this.askName());
+    button(this, W / 2 + 104, 38, 100, 20, 'Random name', () => this.setName(randomName(this.name)), { size: '9px' });
 
     this.cards = [];
     G.data.classes.forEach((c, i) => {
@@ -43,8 +44,12 @@ export class CreateScene extends Phaser.Scene {
     if (v == null) return;
     const r = cleanName(v);
     if (!r.ok) { this.err.setText(r.error); return; }
-    this.name = r.value; this.err.setText('');
-    this.nameBtn.setLabel(this.name);
+    this.setName(r.value);
+  }
+
+  setName(name) {
+    this.name = name; this.err.setText('');
+    this.nameBtn.setLabel(name);
   }
 
   begin() {
