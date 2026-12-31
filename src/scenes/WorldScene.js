@@ -4,6 +4,7 @@ import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
 import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
 import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
+import { diffOf } from '../../rules/difficulty.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -19,6 +20,9 @@ export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
 
   create() {
+    // The scene object is reused each time the map opens: drop anything left from the last visit.
+    this.qText = this.arrow = this.boardMark = this.nodeTip = this.banner = this.nearNode = this.atPlace = this.readySeen = this.pendingPack = null;
+    this.inBattle = false; this.atInn = false;
     if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: 'greenvale', x: null, y: null }; }
     const zone = this.zone = G.data.zones[G.state.pos.zone] || G.data.zones.greenvale;
     this.rng = createRng(G.state.rngState);
@@ -137,6 +141,7 @@ export class WorldScene extends Phaser.Scene {
     hud.add(this.add.rectangle(4, 4, 184, 54, 0x000000, 0.55).setOrigin(0));
     this.hudLevel = this.add.text(8, 4, '', font({ fontSize: '14px', color: '#f2c94c' })); hud.add(this.hudLevel);
     this.hudName = this.add.text(56, 7, '', font()); hud.add(this.hudName);
+    this.hudDiff = this.add.text(184, 18, '', font({ fontSize: '7px' })).setOrigin(1, 0); hud.add(this.hudDiff);
     this.hudGold = this.add.text(184, 8, '', font({ fontSize: '8px', color: '#f2c94c' })).setOrigin(1, 0); hud.add(this.hudGold);
     const bar = (y, h, back, color, label) => {
       hud.add(this.add.text(8, y - 2, label, font({ fontSize: '7px', color: '#a8a8b0' })));
@@ -164,6 +169,7 @@ export class WorldScene extends Phaser.Scene {
     this.hudName.setText(G.state.name);
     this.hudLevel.setText(`Lv ${G.state.level}`);
     this.pts?.setText(G.state.skillPoints ? `HERO (${G.state.skillPoints})` : 'HERO');
+    this.hudDiff.setText(diffOf(G.state).name).setColor(diffOf(G.state).color);
     this.hudGold.setText(`${G.state.gold}g`);
     this.hpBar.r.width = Math.max(0, 80 * (h.hp / h.maxHp)); this.hpBar.t.setText(`${h.hp}/${h.maxHp}`);
     this.mpBar.r.width = Math.max(0, 80 * (h.mp / h.maxMp)); this.mpBar.t.setText(`${h.mp}/${h.maxMp}`);

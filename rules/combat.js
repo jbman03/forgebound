@@ -87,6 +87,7 @@ export function startTurn(state) {
     s.turns -= 1;
     if (s.turns <= 0) { delete st[id]; events.push({ kind: 'status_off', targetId: actor.id, status: id }); }
   }
+  secondWind(actor, events);
   if (!alive(actor)) {
     events.push({ kind: 'defeated', actorId: actor.id, targetId: actor.id });
     advance(state, events, actor.id);
@@ -132,8 +133,16 @@ function applyStatus(state, caster, target, status, rank, events) {
 }
 
 // Returns false when the attack misses. edge: { sure, critBonus, noCrit } from timed taps.
+const has = (c, effect) => !!c.effects?.includes(effect);
+// Unique armor: the first killing blow of a battle leaves you standing.
+function secondWind(c, events) {
+  if (c.hp > 0 || c.windUsed || !has(c, 'second_wind')) return;
+  c.windUsed = true; c.hp = Math.max(1, Math.round(c.stats.maxHp * 0.25));
+  events.push({ kind: 'second_wind', targetId: c.id, amount: c.hp });
+}
+
 function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, events, edge = {}) {
-  if (!edge.sure && state.rng.chance(1 - hitChance(actor, target))) {
+  if (!edge.sure && !has(actor, 'true_sight') && state.rng.chance(1 - hitChance(actor, target))) {
     events.push({ kind: 'miss', actorId: actor.id, targetId: target.id });
     return false;
   }
@@ -155,6 +164,17 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
   }
   target.hp = Math.max(0, target.hp - amount);
   events.push({ kind: 'damage', actorId: actor.id, targetId: target.id, amount, crit });
+  secondWind(target, events);
+  if (has(actor, 'life_steal') && amount > 0) {
+    const heal = Math.min(actor.stats.maxHp - actor.hp, Math.max(1, Math.round(amount * 0.15)));
+    if (heal > 0) { actor.hp += heal; events.push({ kind: 'life_steal', targetId: actor.id, amount: heal }); }
+  }
+  if (has(target, 'thorns') && amount > 0) {
+    const back = Math.max(1, Math.round(amount * 0.25));
+    actor.hp = Math.max(0, actor.hp - back);
+    events.push({ kind: 'thorns', actorId: target.id, targetId: actor.id, amount: back });
+    if (actor.hp === 0) events.push({ kind: 'defeated', actorId: target.id, targetId: actor.id });
+  }
   if (target.hp === 0) events.push({ kind: 'defeated', actorId: actor.id, targetId: target.id });
   return true;
 }

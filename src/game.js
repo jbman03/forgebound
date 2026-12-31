@@ -3,7 +3,7 @@ import { deriveStats } from '../rules/stats.js';
 import { gearTotals } from '../rules/crafting.js';
 import { writeSave } from './storage.js';
 
-export const G = { data: null, state: null, bus: new Phaser.Events.EventEmitter() };
+export const G = { data: null, state: null, slot: 1, bus: new Phaser.Events.EventEmitter() };
 
 export function setData(cache) {
   const arr = (k) => cache.json.get(k);
@@ -27,8 +27,8 @@ export function playerHp() {
   return { hp: G.state.hp, mp: G.state.mp, maxHp: s.maxHp, maxMp: s.maxMp };
 }
 
-export const GRADE_COLOR = ['#d8d8e0', '#7cdb7c', '#6fb4ff', '#c98aff'];
-export const save = () => G.state && writeSave(G.state);
+export const GRADE_COLOR = ['#d8d8e0', '#7cdb7c', '#6fb4ff', '#c98aff', '#ffa53c', '#ff6a8c'];
+export const save = () => G.state && writeSave(G.state, G.slot);
 
 export const frame = (name) => G.data.manifest.frames[name];
 

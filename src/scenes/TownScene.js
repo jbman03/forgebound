@@ -6,6 +6,7 @@ import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import * as Q from '../../rules/quests.js';
+import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
@@ -99,7 +100,8 @@ export class TownScene extends Phaser.Scene {
     this.t(14, 156, next ? `Next skill: ${next.name} at level ${next.unlock}.` : 'All skills learned.', { fontSize: '8px', color: '#9ad08a' });
     this.t(14, 176, `Gathering level ${C.profLevel(s.professions.gathering)}: better quality finds`, { fontSize: '8px' });
     this.t(14, 189, `Smithing level ${C.profLevel(s.professions.smithing)}: better forging odds`, { fontSize: '8px' });
-    this.btn(74, 226, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
+    this.t(14, 204, `Difficulty: ${diffOf(s).name}   (change it in the Menu)`, { fontSize: '8px', color: diffOf(s).color });
+    this.btn(74, 230, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
     this.t(300, 60, 'Stats', { color: '#f2c94c' }); this.t(466, 60, 'from gear', { fontSize: '8px', color: DIM }).setOrigin(1, 0);
     const rows = [['Max HP', 'maxHp'], ['Max MP', 'maxMp'], ['Attack', 'atk'], ['Magic', 'matk'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'speed'], ['Crit', 'crit']];
     rows.forEach(([label, k], i) => {
@@ -158,7 +160,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   drawForge() {
-    const mine = G.data.recipes.filter((r) => !r.classId || r.classId === G.state.classId).sort((a, b) => a.tier - b.tier);
+    const mine = G.data.recipes.filter((r) => !r.unique).filter((r) => !r.classId || r.classId === G.state.classId).sort((a, b) => a.tier - b.tier);
     const id = this.list(mine.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: C.craftProblem(G.state, r, this.prefer) ? '#8a8a92' : '#f1e6c8' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
@@ -168,9 +170,9 @@ export class TownScene extends Phaser.Scene {
     this.btn(RX + 78, y + 14, 156, `Use: ${this.prefer === 'best' ? 'best quality first' : 'lowest quality first'}`, () => { this.prefer = this.prefer === 'best' ? 'lowest' : 'best'; this.draw(); });
     const pick = C.pickMaterials(G.state, r.needs, this.prefer), problem = C.craftProblem(G.state, r, this.prefer);
     if (pick) {
-      const ch = C.gradeChances({ avg: pick.avg, smithing: C.profLevel(G.state.professions.smithing) });
+      const ch = C.gradeChances({ avg: pick.avg, smithing: C.profLevel(G.state.professions.smithing), cap: diffOf(G.state).forgeMax }).slice(0, diffOf(G.state).forgeMax + 1), w = 256 / ch.length;
       this.t(RX, y + 29, 'Odds with average hammering:', { fontSize: '8px', color: DIM });
-      ch.forEach((p, i) => this.t(RX + i * 64, y + 41, `${C.GRADES[i]}\n${Math.round(p * 100)}%`, { fontSize: '8px', color: GRADE_COLOR[i] }));
+      ch.forEach((p, i) => this.t(RX + i * w, y + 41, `${C.GRADES[i]}\n${p > 0 && p < 0.01 ? '<1' : Math.round(p * 100)}%`, { fontSize: ch.length > 4 ? '7px' : '8px', color: GRADE_COLOR[i] }));
     }
     this.btn(RX + 126, 228, 252, problem || 'Forge it', () => this.forge(r), !problem);
   }
@@ -203,16 +205,17 @@ export class TownScene extends Phaser.Scene {
 
   drawGear() {
     const selling = this.tab === 'Sell', byId = G.data.recipesById;
-    const items = G.state.items.filter((i) => byId[i.recipe] && !(selling && C.isEquipped(G.state, i.id)))
+    const items = G.state.items.filter((i) => byId[i.recipe] && !(selling && (byId[i.recipe].unique || C.isEquipped(G.state, i.id))))
       .sort((a, b) => C.isEquipped(G.state, b.id) - C.isEquipped(G.state, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot) || b.id - a.id);
     const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(G.state, i.id) ? '  (worn)' : ''}`, color: GRADE_COLOR[i.grade] })),
-      selling ? 'Nothing to sell. Gear you are wearing is not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in Millbrook.');
+      selling ? 'Nothing to sell. Unique items and gear you are wearing are not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in Millbrook.');
     if (id == null) return;
     const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
     this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot}, level ${r.level}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(C.itemStats(item, r)), { wordWrap: { width: 252 } });
-    this.wornLine(r.slot, 112, id);
+    if (r.unique) this.t(RX, 104, `UNIQUE: ${r.effectText}`, { fontSize: '8px', color: '#ffa53c', wordWrap: { width: 252 } });
+    this.wornLine(r.slot, r.unique ? 124 : 112, id);
     if (selling) {
       this.confirmBtn(RX + 126, 228, 252, 'sell', `Sell for ${S.sellPrice(item, r)} gold`, () => { G.state = S.sell(G.state, id, byId); });
       return;
@@ -220,8 +223,8 @@ export class TownScene extends Phaser.Scene {
     const low = G.state.level < r.level;
     this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${r.level}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
     if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
-    if (!on) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
-    if (item.plus >= C.MAX_PLUS) { this.t(RX, 172, 'Fully upgraded (+5).', { color: '#f2c94c' }); return; }
+    if (!on && !r.unique) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
+    if (item.plus >= diffOf(G.state).plusMax) { this.t(RX, 172, `Fully upgraded for ${diffOf(G.state).name} (+${item.plus}).`, { color: '#f2c94c' }); return; }
     const cost = C.upgradeCost(item, r), problem = C.upgradeProblem(G.state, id, byId);
     this.t(RX, 168, `Upgrade to +${item.plus + 1}:  ${statText(C.itemStats({ ...item, plus: item.plus + 1 }, r))}`, { fontSize: '8px', wordWrap: { width: 252 } });
     this.t(RX, 192, `Cost: ${cost.gold} gold`, { color: G.state.gold >= cost.gold ? '#9ad08a' : '#ff9a8a' }); this.needsText(cost.needs, RX + 110, 192);
@@ -235,16 +238,17 @@ export class TownScene extends Phaser.Scene {
 
   drawBuyGear() {
     const rows = S.shopRecipes(G.data.recipes, G.state.classId).sort((a, b) => a.tier - b.tier);
-    const id = this.list(rows.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: G.state.gold >= S.gearPrice(r, 0) ? '#f1e6c8' : '#8a8a92' })), '');
+    const id = this.list(rows.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: G.state.gold >= S.gearPrice(r, 0, diffOf(G.state)) ? '#f1e6c8' : '#8a8a92' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
     this.t(RX, 74, `${r.slot}, needs level ${r.level}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(r.stats));
     this.wornLine(r.slot, 104);
-    this.t(RX, 134, 'Uncommon gear is stronger and has 1 bonus stat.\nOnly the forge can make Rare and Epic gear.', { fontSize: '8px', color: DIM });
-    [0, 1].forEach((g) => {
+    const diff = diffOf(G.state);
+    this.t(RX, 126, `Each grade is stronger and adds a bonus stat.\nThe forge can reach ${C.GRADES[diff.forgeMax]} on ${diff.name}.`, { fontSize: '8px', color: DIM, wordWrap: { width: 256 } });
+    C.GRADES.slice(0, diff.shopMax + 1).forEach((_, g) => {
       const why = S.buyGearProblem(G.state, r, g);
-      this.btn(RX + 126, 178 + g * 28, 252, `${C.GRADES[g]}: ${S.gearPrice(r, g)} gold${why ? ` (${why.toLowerCase()})` : ''}`, () => this.act(() => {
+      this.btn(RX + 126, 164 + g * 23, 252, `${C.GRADES[g]}: ${S.gearPrice(r, g, diff)} gold${why ? ` (${why.toLowerCase()})` : ''}`, () => this.act(() => {
         const x = S.buyGear(G.state, r, g, this.rng); G.state = x.state; this.result = G.state.level >= r.level ? x.item : null; this.msg = `Bought ${r.name}.`;
       }), !why);
     });
@@ -256,7 +260,7 @@ export class TownScene extends Phaser.Scene {
       const y = 84 + i * 24;
       this.t(LX, y, m.name).setOrigin(0, 0.5); this.t(150, y, `${C.haveMaterial(G.state, m.id)}`).setOrigin(0.5);
       S.SHOP_QUALITIES.forEach((q, k) => {
-        const p = S.materialPrice(m, q);
+        const p = S.materialPrice(m, q, diffOf(G.state));
         this.btn(248 + k * 138, y, 130, `${C.QUALITIES[q]}: ${p} gold`, () => this.act(() => { G.state = S.buyMaterial(G.state, m, q); this.msg = `Bought 1 ${C.QUALITIES[q]} ${m.name}.`; }), G.state.gold >= p);
       });
     });

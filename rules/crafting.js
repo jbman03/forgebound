@@ -1,11 +1,12 @@
 // Materials, forging, gear, upgrades and professions. Pure rules: no Phaser, no DOM.
 import { STAT_KEYS } from './stats.js';
+import { diffOf } from './difficulty.js';
 
 export const QUALITIES = ['Crude', 'Standard', 'Fine', 'Pristine'];
-export const GRADES = ['Common', 'Uncommon', 'Rare', 'Epic']; // Legendary and Mythic come later
+export const GRADES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic']; // how high you can go depends on difficulty
 export const SLOTS = ['weapon', 'head', 'body', 'feet', 'charm'];
-export const GRADE_MULT = [1, 1.15, 1.3, 1.5];
-export const MAX_PLUS = 5;
+export const GRADE_MULT = [1, 1.15, 1.3, 1.5, 1.75, 2.05];
+export const MAX_PLUS = 10; // the most any difficulty allows
 export const BAG_LIMIT = 40;
 export const PROF_CAP = 15, PROF_XP = 100;
 export const NODE_RESPAWN_MS = 90000;
@@ -75,13 +76,15 @@ function spend(state, picks) {
 
 // ---- forging
 // Better materials, a higher smithing level and cleaner anvil taps (0-30) all raise the odds.
-export function gradeChances({ avg, smithing, anvil = 15 }) {
+export function gradeChances({ avg, smithing, anvil = 15, cap = 3 }) {
   const score = avg * 12 + smithing * 2 + anvil;
   const clamp = (v, hi) => Math.min(hi, Math.max(0, v));
-  const epic = clamp((score - 50) / 150, 0.25);
-  const rare = clamp((score - 25) / 120, 0.45);
-  const uncommon = Math.min(1 - epic - rare, clamp(0.15 + score / 120, 0.6));
-  return [Math.max(0, 1 - epic - rare - uncommon), uncommon, rare, epic];
+  const mythic = cap >= 5 ? clamp((score - 60) / 450, 0.08) : 0;
+  const legendary = cap >= 4 ? clamp((score - 50) / 300, 0.14) : 0;
+  const epicRoll = clamp((score - 50) / 150, 0.25), epic = cap >= 3 ? epicRoll : 0;
+  const rare = clamp((score - 25) / 120, 0.45) + (cap < 3 ? epicRoll : 0);
+  const uncommon = Math.min(1 - mythic - legendary - epic - rare, clamp(0.15 + score / 120, 0.6));
+  return [Math.max(0, 1 - mythic - legendary - epic - rare - uncommon), uncommon, rare, epic, legendary, mythic];
 }
 const AFFIX_FLAT = [{ stat: 'hp', per: 6 }, { stat: 'crit', per: 0.01 }];
 export function rollAffixes(count, level, rng) {
@@ -93,6 +96,7 @@ export function rollAffixes(count, level, rng) {
   return out;
 }
 export function craftProblem(state, recipe, prefer) {
+  if (recipe.unique) return 'Cannot be forged';
   if (recipe.classId && recipe.classId !== state.classId) return 'Not for your class';
   if (state.level < recipe.level) return `Needs level ${recipe.level}`;
   if (state.items.length >= BAG_LIMIT) return 'Bag is full';
@@ -103,9 +107,9 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
   const problem = craftProblem(state, recipe, prefer);
   if (problem) throw new Error(problem);
   const { picks, avg } = pickMaterials(state, recipe.needs, prefer);
-  const chances = gradeChances({ avg, smithing: profLevel(state.professions.smithing), anvil });
+  const chances = gradeChances({ avg, smithing: profLevel(state.professions.smithing), anvil, cap: diffOf(state).forgeMax });
   let r = rng.next(), grade = 0;
-  for (let g = 3; g > 0; g--) { if (r < chances[g]) { grade = g; break; } r -= chances[g]; }
+  for (let g = 5; g > 0; g--) { if (r < chances[g]) { grade = g; break; } r -= chances[g]; }
   const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng) };
   const s = spend(state, picks);
   s.items = [...s.items, item]; s.nextItemId += 1;
@@ -133,6 +137,8 @@ export function gearTotals(state, recipesById) {
   }
   return t;
 }
+export const gearEffects = (state, recipesById) =>
+  SLOTS.map((s) => recipesById[state.items.find((i) => i.id === state.equipped[s])?.recipe]?.effect).filter(Boolean);
 const findItem = (state, id) => {
   const item = state.items.find((i) => i.id === id);
   if (!item) throw new Error('no such item');
@@ -149,11 +155,11 @@ export const isEquipped = (state, id) => Object.values(state.equipped).includes(
 
 export function upgradeCost(item, recipe) {
   const n = item.plus + 1;
-  return { gold: 10 * n * recipe.tier, needs: { [Object.keys(recipe.needs)[0]]: n } };
+  return { gold: 10 * n * recipe.tier, needs: { [Object.keys(recipe.needs)[0]]: Math.min(5, n) } };
 }
 export function upgradeProblem(state, id, recipesById) {
   const item = findItem(state, id);
-  if (item.plus >= MAX_PLUS) return 'Fully upgraded';
+  if (item.plus >= diffOf(state).plusMax) return 'Fully upgraded';
   const cost = upgradeCost(item, recipesById[item.recipe]);
   if (state.gold < cost.gold) return 'Not enough gold';
   if (!pickMaterials(state, cost.needs, 'lowest')) return 'Not enough materials';
@@ -171,6 +177,7 @@ export function upgrade(state, id, recipesById) {
 // Salvage returns half of each material (rounded down, at least 1 of the main one), better grade = better quality.
 export function salvage(state, id, recipesById) {
   const item = findItem(state, id);
+  if (recipesById[item.recipe].unique) throw new Error('Unique items cannot be salvaged');
   if (isEquipped(state, id)) throw new Error('Take it off first');
   const finds = Object.entries(recipesById[item.recipe].needs)
     .map(([mid, n], i) => ({ id: mid, quality: Math.min(2, item.grade), qty: Math.max(i === 0 ? 1 : 0, Math.floor(n / 2)) })).filter((f) => f.qty);

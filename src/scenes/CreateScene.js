@@ -4,6 +4,7 @@ import { G, font, frame, save } from '../game.js';
 import { newGameState } from '../../rules/save.js';
 import { cleanName, randomName } from '../../rules/names.js';
 import { domPrompt, domConfirm } from '../ui/dom.js';
+import { DIFFICULTIES } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 
 export class CreateScene extends Phaser.Scene {
@@ -34,8 +35,14 @@ export class CreateScene extends Phaser.Scene {
       this.cards.push({ id: c.id, bg });
     });
     this.pick('warrior');
-    this.err = this.add.text(W / 2, 218, '', font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
-    button(this, W / 2 - 70, 246, 120, 26, 'Back', () => this.scene.start('Title'));
+    this.difficulty = 'normal';
+    const diffLabel = () => `Difficulty: ${DIFFICULTIES[this.difficulty].name}  (change)`;
+    const diffBtn = button(this, W / 2, 212, 230, 20, diffLabel(), () => {
+      this.scene.pause();
+      this.scene.launch('Difficulty', { from: 'Create', current: this.difficulty, onPick: (id) => { this.difficulty = id; diffBtn.setLabel(diffLabel()); diffBtn.t.setColor(DIFFICULTIES[id].color); } });
+    }, { size: '10px' });
+    this.err = this.add.text(W / 2, 229, '', font({ fontSize: '9px', color: '#ff9a8a' })).setOrigin(0.5);
+    button(this, W / 2 - 70, 246, 120, 26, 'Back', () => this.scene.start('Slots'));
     button(this, W / 2 + 70, 246, 120, 26, 'Begin', () => this.begin());
   }
 
@@ -59,7 +66,7 @@ export class CreateScene extends Phaser.Scene {
 
   begin() {
     if (!this.name) { this.err.setText('Choose a name first.'); return this.askName(); }
-    G.state = newGameState({ name: this.name, classId: this.classId, seed: (Math.random() * 2 ** 32) >>> 0 });
+    G.state = newGameState({ name: this.name, classId: this.classId, difficulty: this.difficulty, seed: (Math.random() * 2 ** 32) >>> 0 });
     domConfirm('Play the short tutorial? It takes about 3 minutes and you can skip it any time.', 'Yes, show me', { cancelText: 'No thanks' })
       .then((yes) => {
         G.state.tutorial = yes ? 'active' : 'done'; G.state.tutorialStep = yes ? 'move' : 'done';

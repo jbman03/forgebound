@@ -2,6 +2,7 @@ import { MAX_RANK } from './skills.js';
 import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
+import { DIFFICULTY_IDS } from './difficulty.js';
 import { emptyQuests, questsProblem } from './quests.js';
 import { emptyCraftState, craftStateProblem } from './crafting.js';
 
@@ -11,7 +12,7 @@ export class SaveError extends Error {
   constructor(reason, message) { super(message || reason); this.name = 'SaveError'; this.reason = reason; }
 }
 
-export function newGameState({ name, classId, seed, now = Date.now() }) {
+export function newGameState({ name, classId, seed, difficulty = 'normal', now = Date.now() }) {
   return {
     version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(), unspent: 0, skillPoints: 0, skillRanks: {}, tutorial: 'new', tutorialStep: 'move',
     hp: null, mp: null, // null = full
@@ -20,7 +21,7 @@ export function newGameState({ name, classId, seed, now = Date.now() }) {
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(),
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [],
     createdAt: now, updatedAt: now,
   };
 }
@@ -53,6 +54,8 @@ function validate(o, classIds) {
     || !isObj(p.crafts) || !isNum(p.gathered, 0)) bad('path');
   const craftBad = craftStateProblem(o); if (craftBad) bad(craftBad);
   if (questsProblem(o.quests)) bad('quests');
+  if (!DIFFICULTY_IDS.includes(o.difficulty)) bad('difficulty');
+  if (!Array.isArray(o.uniques) || !o.uniques.every((u) => typeof u === 'string')) bad('uniques');
 }
 
 export function migrate(obj, { classIds } = {}) {
@@ -66,6 +69,8 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.tutorialStep === undefined) obj.tutorialStep = obj.tutorial === 'active' ? 'move' : 'done';
   for (const [k, v] of Object.entries(emptyCraftState())) if (obj[k] === undefined) obj[k] = v; // M3
   if (obj.quests === undefined) obj.quests = emptyQuests(); // M4
+  if (obj.difficulty === undefined) obj.difficulty = 'normal';
+  if (obj.uniques === undefined) obj.uniques = [];
   if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};
   if (isObj(obj.path) && obj.path.gathered === undefined) obj.path.gathered = 0;
   validate(obj, classIds);

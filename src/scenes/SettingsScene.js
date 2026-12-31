@@ -3,6 +3,7 @@ import { VIEW } from '../view.js';
 import { G, font, save } from '../game.js';
 import { exportCode } from '../../rules/save.js';
 import { domPrompt, copyText } from '../ui/dom.js';
+import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { startTutorial } from '../tutorial.js';
 
@@ -15,14 +16,18 @@ export class SettingsScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, 220, 262, 0x10131c).setStrokeStyle(2, 0xd8b45a);
     this.add.text(W / 2, 18, 'Menu', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
     const s = G.state.settings;
-    let y = 38;
-    const add = (label, fn) => { const b = button(this, W / 2, y, 180, 22, label, () => fn(b)); y += 27; return b; };
+    let y = 36;
+    const add = (label, fn) => { const b = button(this, W / 2, y, 180, 20, label, () => fn(b)); y += 25; return b; };
     add('Resume', () => this.close());
     add('Hero, gear & materials', () => { this.scene.stop(); this.scene.launch('Town', { mode: 'hero' }); });
     add(`Skills${G.state.skillPoints ? ` (${G.state.skillPoints} pt)` : ''}`, () => { this.scene.stop(); this.scene.launch('Skills', { from: this.from }); });
     add(`Timed taps: ${s.timedTaps === 'on' ? 'On' : 'Off'}`, (b) => {
       s.timedTaps = s.timedTaps === 'on' ? 'off' : 'on'; save();
       b.setLabel(`Timed taps: ${s.timedTaps === 'on' ? 'On' : 'Off'}`);
+    });
+    add(`Difficulty: ${diffOf(G.state).name}`, () => {
+      this.scene.stop();
+      this.scene.launch('Difficulty', { from: this.from, current: G.state.difficulty, owned: G.state.uniques, onPick: (id) => { G.state.difficulty = id; save(); } });
     });
     add('Save game', (b) => { b.setLabel(save() ? 'Saved' : "Couldn't save on this device"); });
     add('Export save code', async () => {

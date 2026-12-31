@@ -334,5 +334,88 @@
     },
     "icon": "charm",
     "notSold": true
+  },
+  {
+    "id": "maren_coat",
+    "name": "Maren's Quilted Coat",
+    "slot": "body",
+    "tier": 2,
+    "level": 5,
+    "stats": {
+      "hp": 34,
+      "def": 6,
+      "mdef": 5
+    },
+    "needs": {
+      "scrap_iron": 4
+    },
+    "icon": "body",
+    "notSold": true,
+    "unique": true,
+    "grade": 2,
+    "effect": "second_wind",
+    "effectText": "Once per battle, a killing blow leaves you at 25% HP instead."
+  },
+  {
+    "id": "grask_eye",
+    "name": "Grask's Eye",
+    "slot": "charm",
+    "tier": 2,
+    "level": 6,
+    "stats": {
+      "power": 5,
+      "hp": 16,
+      "crit": 0.05
+    },
+    "needs": {
+      "scrap_iron": 4
+    },
+    "icon": "charm",
+    "notSold": true,
+    "unique": true,
+    "grade": 3,
+    "effect": "true_sight",
+    "effectText": "Your attacks never miss."
+  },
+  {
+    "id": "ogrehide_plate",
+    "name": "Ogrehide Plate",
+    "slot": "body",
+    "tier": 2,
+    "level": 7,
+    "stats": {
+      "def": 9,
+      "hp": 34,
+      "mdef": 6
+    },
+    "needs": {
+      "scrap_iron": 4
+    },
+    "icon": "body",
+    "notSold": true,
+    "unique": true,
+    "grade": 4,
+    "effect": "thorns",
+    "effectText": "Attackers take back 25% of the damage they deal."
+  },
+  {
+    "id": "first_hammer",
+    "name": "The First Hammer",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 8,
+    "stats": {
+      "power": 13,
+      "hp": 20
+    },
+    "needs": {
+      "scrap_iron": 4
+    },
+    "icon": "mace",
+    "notSold": true,
+    "unique": true,
+    "grade": 5,
+    "effect": "life_steal",
+    "effectText": "Your hits heal you for 15% of the damage."
   }
 ]

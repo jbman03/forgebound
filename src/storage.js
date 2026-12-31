@@ -1,7 +1,9 @@
 // Browser storage for saves. Rules stay pure; this file is the only one touching localStorage.
 import { serialize, deserialize, SaveError } from '../rules/save.js';
 
-export const SAVE_KEY = 'forgebound.save.v1';
+export const SAVE_KEY = 'forgebound.save.v1'; // slot 1 keeps the original key, so older saves appear there
+export const SLOTS = [1, 2, 3];
+const keyOf = (slot = 1) => (slot === 1 ? SAVE_KEY : `${SAVE_KEY}.slot${slot}`);
 
 const ls = () => { try { return window.localStorage; } catch { return null; } };
 
@@ -16,9 +18,9 @@ export function backupRaw(raw) {
 }
 
 // -> {state} | {error, backupKey} | null (no save)
-export function loadSave(opts) {
+export function loadSave(opts, slot = 1) {
   const s = ls(); if (!s) return null;
-  let raw; try { raw = s.getItem(SAVE_KEY); } catch { return null; }
+  let raw; try { raw = s.getItem(keyOf(slot)); } catch { return null; }
   if (raw == null) return null;
   try { return { state: deserialize(raw, opts) }; } catch (e) {
     const reason = e instanceof SaveError ? e.reason : 'corrupt';
@@ -26,16 +28,15 @@ export function loadSave(opts) {
   }
 }
 
-export function writeSave(state) {
+export function writeSave(state, slot = 1) {
   const s = ls(); if (!s) return false;
   state.updatedAt = Date.now();
-  try { s.setItem(SAVE_KEY, serialize(state)); return true; } catch { return false; }
+  try { s.setItem(keyOf(slot), serialize(state)); return true; } catch { return false; }
 }
 
-export function clearSave() { const s = ls(); try { s && s.removeItem(SAVE_KEY); } catch { /* ignore */ } }
 
 // Start over: keep one backup copy of the current save, then remove it.
-export function eraseSave() {
+export function eraseSave(slot = 1) {
   const s = ls(); if (!s) return;
-  try { backupRaw(s.getItem(SAVE_KEY)); s.removeItem(SAVE_KEY); } catch { /* ignore */ }
+  try { backupRaw(s.getItem(keyOf(slot))); s.removeItem(keyOf(slot)); } catch { /* ignore */ }
 }

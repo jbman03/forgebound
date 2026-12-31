@@ -1,5 +1,5 @@
 // Turn-based battle screen: side view, commands, timed taps, auto-battle, results.
-import { G, classOf, playerStats, playerHp, frame, save, font } from '../game.js';
+import { G, classOf, playerStats, playerHp, frame, save, font, GRADE_COLOR } from '../game.js';
 import { deriveStats } from '../../rules/stats.js';
 import { createRng } from '../../rules/rng.js';
 import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult, startTurn } from '../../rules/combat.js';
@@ -8,7 +8,8 @@ import { attackMult, blockFraction, attackEdge, blockEdge } from '../../rules/ti
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
-import { rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
+import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
+import { gearEffects, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
 import { tutorialEvent } from '../tutorial.js';
 import { recordPath } from '../../rules/path.js';
@@ -32,13 +33,13 @@ export class BattleScene extends Phaser.Scene {
     const counts = {};
     const enemies = this.enemyDefs.map((def, i) => {
       counts[def.id] = (counts[def.id] || 0) + 1;
-      const st = deriveStats(def, def.level);
+      const st = scaleEnemy(deriveStats(def, def.level), diffOf(G.state));
       return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
     });
     for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
     this.skillsById = Object.fromEntries(G.data.skills.map((x) => [x.id, x]));
     const known = unlockedSkills(cls, G.state.level, this.skillsById).map((x) => x.id);
-    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: known };
+    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: known, effects: gearEffects(G.state, G.data.recipesById) };
     this.battle = createBattle({ player, enemies, opener: this.opener, rng: this.rng, skills: G.data.skills, ranks: G.state.skillRanks || {} });
 
     // sprites
@@ -233,6 +234,14 @@ export class BattleScene extends Phaser.Scene {
       } else if (e.kind === 'heal') {
         this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
         lines.push(`${name(e.targetId)} recovers ${e.amount} HP.`);
+      } else if (e.kind === 'life_steal') {
+        this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
+      } else if (e.kind === 'thorns') {
+        this.floatText(v.sprite.x, v.sprite.y - 4, `${e.amount}`, '#ffa53c');
+        lines.push(`${name(e.targetId)} takes ${e.amount} from the thorns.`);
+      } else if (e.kind === 'second_wind') {
+        this.floatText(v.sprite.x, v.sprite.y - 36, 'SECOND WIND!', '#7cff8a');
+        lines.push(`${name(e.targetId)} refuses to fall!`);
       } else if (e.kind === 'absorbed') {
         this.floatText(v.sprite.x, v.sprite.y + 6, `${e.amount} blocked`, '#9ad0ff');
       } else if (e.kind === 'status_on') {
@@ -272,13 +281,16 @@ export class BattleScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true; this.busy = true; this.refresh();
     const result = battleResult(this.battle), hero = this.c('hero');
-    let title, body, xpFrom = null, loot = [], ups = 0;
+    let title, body, xpFrom = null, loot = [], ups = 0, unique = null;
+    const diff = diffOf(G.state);
     if (result === 'won') {
-      const xp = this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0);
-      const gold = this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0);
+      const xp = Math.round(diff.xp * this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0));
+      const gold = Math.round(diff.gold * this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0));
       G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
       loot = rollLoot(this.enemyDefs, this.rng);
       G.state = questKills(addMaterials(G.state, loot), G.data.quests, this.enemyDefs.map((d) => d.id));
+      const won = claimUnique(G.state, this.enemyDefs.map((d) => d.id), G.data.recipesById);
+      G.state = won.state; unique = won.item && G.data.recipesById[won.item.recipe];
       xpFrom = G.state.xp;
       const r = applyXp(G.state, classOf(), xp);
       G.state = r.state; ups = r.levelsGained;
@@ -299,7 +311,7 @@ export class BattleScene extends Phaser.Scene {
     this.log.setVisible(false);
     const won = result === 'won';
     panel.add(this.add.rectangle(0, 0, 290, won ? 156 : 104, 0x10131c, 0.96).setStrokeStyle(2, 0xd8b45a));
-    if (won) this.addWinDetails(panel, xpFrom, ups, loot);
+    if (won) this.addWinDetails(panel, xpFrom, ups, loot, unique);
     panel.add(this.add.text(0, won ? -62 : -34, title, font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5));
     panel.add(this.add.text(0, won ? -37 : 0, body, font({ fontSize: '10px', align: 'center', lineSpacing: 3, wordWrap: { width: 250 } })).setOrigin(0.5));
     panel.add(this.add.text(0, won ? 67 : 38, 'Tap or press Enter to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
@@ -311,7 +323,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   // XP bar that fills in front of you, plus what dropped.
-  addWinDetails(panel, from, ups, loot) {
+  addWinDetails(panel, from, ups, loot, unique) {
     const max = G.state.level >= LEVEL_CAP, w = 220;
     panel.add(this.add.rectangle(-w / 2, -8, w, 9, 0x2a2410).setOrigin(0, 0.5).setStrokeStyle(1, 0x8a7a4a));
     const bar = this.add.rectangle(-w / 2, -8, w * (from / XP_PER_LEVEL), 9, 0xf2c94c).setOrigin(0, 0.5); panel.add(bar);
@@ -326,6 +338,7 @@ export class BattleScene extends Phaser.Scene {
     fill(ups);
     const byId = G.data.materialsById;
     const text = loot.length ? `Found: ${loot.map((l) => `${l.qty} ${QUALITIES[l.quality]} ${byId[l.id].name}`).join(', ')}` : 'No materials dropped.';
-    panel.add(this.add.text(0, 34, text, font({ fontSize: '9px', align: 'center', color: '#9ad08a', wordWrap: { width: 266 } })).setOrigin(0.5));
+    if (unique) panel.add(this.add.text(0, 52, `UNIQUE: ${unique.name}! Press G to wear it.`, font({ fontSize: '10px', color: GRADE_COLOR[unique.grade] })).setOrigin(0.5));
+    panel.add(this.add.text(0, unique ? 27 : 34, text, font({ fontSize: '9px', align: 'center', color: '#9ad08a', wordWrap: { width: 266 } })).setOrigin(0.5));
   }
 }

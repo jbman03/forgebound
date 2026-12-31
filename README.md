@@ -26,6 +26,10 @@ Single-player, plays on phone (turned sideways) and PC.
 - A five-part story quest starts by itself and leads from the first rats to Grask One-Eye. A gold arrow points to your next goal.
 - Take side quests at the **QUESTS** board in Millbrook and collect rewards there. Some raise a stat for good.
 
+## Save slots and difficulty
+- Three save slots: play, export, import or delete heroes from **Heroes and save slots** on the title screen.
+- Easy, Normal, Hard and **Sundered**. Each changes enemies, rewards, what the store sells, how good forged gear can get, and which unique item Grask drops. Change it any time in the Menu.
+
 ## Controls
 | | PC | Phone |
 | --- | --- | --- |

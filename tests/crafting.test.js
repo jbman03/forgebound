@@ -79,16 +79,16 @@ test('worn gear raises stats; taking it off restores them', () => {
 test('every upgrade of every item raises its main stat, costs gold, and stops at the cap', () => {
   for (const r of recipes) {
     let s = rich({ items: [{ id: 0, recipe: r.id, grade: 0, plus: 0, affixes: [] }], nextItemId: 1 }), main = Object.keys(r.stats)[0], last = r.stats[main];
-    for (let p = 1; p <= C.MAX_PLUS; p++) {
+    for (let p = 1; p <= 5; p++) {
       const g = s.gold; s = C.upgrade(s, 0, R); const v = C.itemStats(s.items[0], r)[main];
       assert.ok(v > last, `${r.id} +${p}`); assert.ok(s.gold < g); last = v;
     }
-    assert.match(C.upgradeProblem(s, 0, R), /Fully/);
+    assert.match(C.upgradeProblem(s, 0, R), /Fully/); assert.doesNotMatch(C.upgradeProblem({ ...s, difficulty: 'hard' }, 0, R) || '', /Fully/);
   }
 });
 
 test('salvage never returns more than was spent', () => {
-  for (const r of recipes) {
+  for (const r of recipes.filter((x) => !x.unique)) {
     const { state: s, finds } = C.salvage(rich({ items: [{ id: 0, recipe: r.id, grade: 1, plus: 0, affixes: [] }], nextItemId: 1 }), 0, R);
     assert.equal(s.items.length, 0); assert.ok(finds.length); for (const f of finds) assert.ok(f.qty <= r.needs[f.id]);
   }
