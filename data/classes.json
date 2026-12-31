@@ -26,7 +26,8 @@
       "founders_blow"
     ],
     "sprite": "hero_warrior",
-    "enabled": true
+    "enabled": true,
+    "finisher": "Anvilfall"
   },
   {
     "id": "ranger",
@@ -56,7 +57,8 @@
     ],
     "sprite": "hero_ranger",
     "enabled": true,
-    "attackStat": "DEX"
+    "attackStat": "DEX",
+    "finisher": "Skyfall Shot"
   },
   {
     "id": "mage",
@@ -85,7 +87,8 @@
       "starfall"
     ],
     "sprite": "hero_mage",
-    "enabled": true
+    "enabled": true,
+    "finisher": "Ley Burst"
   },
   {
     "id": "cleric",
@@ -115,7 +118,8 @@
     ],
     "sprite": "hero_cleric",
     "enabled": true,
-    "magicStat": "WIS"
+    "magicStat": "WIS",
+    "finisher": "Hour of Dawn"
   },
   {
     "id": "rogue",
@@ -144,7 +148,8 @@
       "final_cut"
     ],
     "sprite": "hero_rogue",
-    "enabled": true
+    "enabled": true,
+    "finisher": "Thousand Cuts"
   },
   {
     "id": "warden",
@@ -174,6 +179,7 @@
     ],
     "sprite": "hero_warden",
     "enabled": true,
-    "magicStat": "WIS"
+    "magicStat": "WIS",
+    "finisher": "Rootquake"
   }
 ]

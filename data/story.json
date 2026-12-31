@@ -1,0 +1,81 @@
+{
+  "npcs": [
+    { "id": "maren", "name": "Elder Maren", "sprite": "npc_maren", "x": 12, "y": 21, "lines": [
+      { "when": "done:m5", "text": ["Grask is gone, and people are singing in the street. I should be singing too.", "But iron doesn't stamp itself. Somebody gave that ogre his armor, and whoever it was is still out there.", "When the road to Ashwood is safe, I'll need someone to walk it. You know who I'm going to ask."] },
+      { "when": "active:m5", "text": ["He came through the first rift that opened near us. My brother went out to meet him with a pitchfork.", "Don't be brave like my brother. Be ready."] },
+      { "when": "active:m4", "text": ["Bandits I understand. Hungry people do hungry things.", "These ones aren't hungry. They have new boots and good knives. Someone is paying them."] },
+      { "when": "done:c1", "text": ["The barley's safe. You have no idea what that means to a village in autumn.", "The river road next. Corrin says something is sitting in it."] },
+      { "when": "done:m2", "text": ["I heard the anvil from my kitchen. I had to sit down for a minute.", "Halden used to start before dawn. We all complained about the noise. I'd give a lot to complain again."] },
+      { "text": ["You're new. Good. The old ones have stopped volunteering.", "I'm Maren. I'm the elder here because everyone wiser left. Check the QUESTS board when you want to be useful."] } ] },
+    { "id": "tess", "name": "Tess", "sprite": "npc_tess", "x": 17, "y": 26, "lines": [
+      { "when": "done:m5", "text": ["I've looked at that mark a hundred times. A broken anvil, struck clean, no wobble.", "My father taught me that strike. Nobody else holds a stamp that way.", "...Don't tell Maren. Not until I'm sure."] },
+      { "when": "done:s5", "text": ["Three folds. He'd have turned it over twice, grunted, and given it back.", "That was the best thing he ever said to anyone."] },
+      { "when": "done:m2", "text": ["You used his anvil. It's all right. It's better than watching it rust.", "Better ore and cleaner strikes, that's all smithing is. That, and being too stubborn to stop."] },
+      { "when": "active:m2", "text": ["You want to use the forge? It's my father's. Halden. He walked out the night the rifts opened and didn't take his coat.", "...Go on, then. Strike when the marker's in the green. He'd hate it being cold."] },
+      { "text": ["If you're looking for the smith, get in line. I've been looking for two years.", "I'm Tess. I keep the coals. That's all I can do on my own."] } ] },
+    { "id": "pip", "name": "Pip", "sprite": "npc_pip", "x": 5, "y": 19, "scale": 0.8, "lines": [
+      { "when": "secret:3", "text": ["Three times! I'm making a map of everywhere the bush has been.", "It looks like a circle. Bushes don't make circles. Something is walking around under there."] },
+      { "when": "secret:1", "text": ["A chest with TEETH? And you punched it? You're my favorite person.", "It moves after, you know. Pink berries. That's how I tell."] },
+      { "when": "done:m5", "text": ["When I grow up I'm going to be a rift scout. Mother says that's not a job.", "It'll be a job when I do it."] },
+      { "text": ["One of the bushes past the gate shakes when there's no wind.", "Everybody says I made it up. I DIDN'T make it up."] } ] },
+    { "id": "oda", "name": "Oda the Healer", "sprite": "npc_oda", "x": 10, "y": 25, "lines": [
+      { "when": "depth:1", "text": ["You've been inside the rift. Hold out your hands. Cold, aren't they?", "I had four patients with cold hands last winter. I still have one.", "If you find anything growing down there, anything at all, bring it to me."] },
+      { "when": "done:s2", "text": ["Your flax is holding half this village together. Literally, in Corrin's case.", "Carry potions. Heroes who say they don't need them are why I'm tired."] },
+      { "text": ["Sit down if you're bleeding. If you're not bleeding, buy something so I can afford bandages.", "The red one is for pain. The blue one is for wizards. Please don't mix them."] } ] },
+    { "id": "corrin", "name": "Corrin the Ferryman", "sprite": "npc_corrin", "x": 26, "y": 21, "lines": [
+      { "when": "done:m5", "text": ["I had a brother on the last ferry, the day the sky tore. The boat came back. He didn't.", "There are boats at Saltmarsh, they say. Big ones, that sail near rifts on purpose.", "If you ever get that far, take me with you. I can row."] },
+      { "when": "done:c2", "text": ["Road's open! I've gone across four times today just because I can.", "Fell in once. Force of habit."] },
+      { "when": "done:s1", "text": ["Dry boots, day six. I'm not saying I've named them. I'm not saying I haven't."] },
+      { "text": ["Used to run the ferry. Then the river filled up with slime, and now I run a towel.", "Everything through that gate goes left to right and gets worse as you go. That's true of most things."] } ] }
+  ],
+  "scenes": [
+    { "id": "start", "title": "The Quiet Anvil", "lines": [
+      { "who": "maren", "text": "Long ago the greatest smiths in the world made one hammer together. The Founders' Maul. It could shape anything." },
+      { "who": "maren", "text": "Nobody knows what they were trying to make with the last blow. We only know what it broke." },
+      { "who": "maren", "text": "The sky tore. The forges went cold. We call it the Sundering, as if naming it helps." },
+      { "who": "maren", "text": "Millbrook got by. Then, two years ago, the rifts started opening again. Our smith vanished the same night." },
+      { "who": "maren", "text": "So. We have rats in the barley and nobody to make a decent sword. Do you see the problem?" } ] },
+    { "id": "m1", "when": "done:m1", "title": "Bare Hands", "lines": [
+      { "who": "maren", "text": "You did that with your bare hands? No, don't show me." },
+      { "who": "maren", "text": "Take these. Copper, wood, what we have. Tess keeps the forge. She'll say no the first time you ask." } ] },
+    { "id": "m2", "when": "done:m2", "title": "The Anvil Rings", "lines": [
+      { "who": "tess", "text": "That sound. I thought I'd be angry." },
+      { "who": "tess", "text": "My father said an anvil remembers every blow. If that's true, it just had its first good day in two years." },
+      { "who": "maren", "text": "Half the village came out of their houses. I told them it was only a sword. Nobody believed me." } ] },
+    { "id": "m3", "when": "done:m3", "title": "Somebody to Worry About", "lines": [
+      { "who": "maren", "text": "Now you look like someone who expects to come back." },
+      { "who": "corrin", "text": "The rats follow a big one, out at the end of the fields. Wears straw on its head. I'm not joking." },
+      { "who": "pip", "text": "The Barley King! I named him!" } ] },
+    { "id": "c1", "when": "done:c1", "title": "A Crown of Straw", "lines": [
+      { "who": "pip", "text": "Did you bring the crown? You didn't bring the crown." },
+      { "who": "maren", "text": "Rats don't crown themselves. Something has been stirring them up, the way a storm does before it lands." },
+      { "who": "maren", "text": "The river is next. Be careful. It used to be such an ordinary river." } ] },
+    { "id": "c2", "when": "done:c2", "title": "The River Road", "lines": [
+      { "who": "corrin", "text": "I poled that river thirty years. That thing wasn't born in it." },
+      { "who": "corrin", "text": "It was sitting on something. I went back with a hook and pulled it up. Look." },
+      { "who": "tess", "text": "That's an ingot. Good iron, from a big forge. There isn't a big forge anymore." } ] },
+    { "id": "m4", "when": "done:m4", "title": "New Boots", "lines": [
+      { "who": "maren", "text": "One of them talked. He's a boy, really. He cried when I gave him soup." },
+      { "who": "maren", "text": "Hooded people bring iron through the pass. The bandits carry it to the ogre. In return, nobody eats the bandits." },
+      { "who": "maren", "text": "He doesn't know who the hoods are. He says they never give an order twice." } ] },
+    { "id": "m5", "when": "done:m5", "title": "The Broken Anvil", "lines": [
+      { "who": "tess", "text": "Let me see his armor. Turn it over." },
+      { "who": "tess", "text": "There. A stamp. An anvil, split down the middle." },
+      { "who": "maren", "text": "I've seen that once before, in a book older than this village. The Order of the Broken Anvil. They were supposed to have died with the founders." },
+      { "who": "tess", "text": "Somebody is making weapons for monsters. Somebody who learned from a very good smith." },
+      { "who": "maren", "text": "Tess? You've gone white." },
+      { "who": "tess", "text": "It's nothing. The road goes to Ashwood. That's where the charcoal comes from. If there's a forge that size, it has to be buying charcoal." } ] },
+    { "id": "rift1", "when": "depth:1", "title": "Something Below", "lines": [
+      { "who": "vorl", "text": "Again. You people always come again." },
+      { "who": "vorl", "text": "I had a name before I had a gate to keep. I had... there was a dog. I think there was a dog." },
+      { "who": "vorl", "text": "Go deeper, if you must. She is so tired. She would like to see a face." } ] },
+    { "id": "rift5", "when": "depth:5", "title": "What the Keeper Remembers", "lines": [
+      { "who": "vorl", "text": "Five gates down, and still warm. You are stubborn. So was she." },
+      { "who": "vorl", "text": "One hand on the wound in the world, all this time. If she lets go, it all comes through." },
+      { "who": "vorl", "text": "Someone above is hammering. She can feel every blow. Tell them to stop." } ] },
+    { "id": "rift10", "when": "depth:10", "title": "The Last Founder", "lines": [
+      { "who": "vorl", "text": "I remembered the dog's name. Biscuit. Thank you. I think it was the hitting." },
+      { "who": "vorl", "text": "There were seven founders. Six ran when the sky tore. One walked in and closed the door behind her." },
+      { "who": "vorl", "text": "When you find the hall with no crown in it, be kind. Nobody has been, for a very long time." } ] }
+  ]
+}

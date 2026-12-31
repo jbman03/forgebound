@@ -40,6 +40,13 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
+## 0.3 — Story release
+- **People and story:** talk to five people in Millbrook. Story scenes play after each main quest, and the **Story** tab lets you read them again.
+- **Guardians** wind up before a heavy blow: defend, block, parry, or stun them to cancel it.
+- **Momentum:** good taps fill a meter. When it's full, use your class's finisher (F). AUTO never builds it.
+- **Elites:** rare glowing enemies with better rewards.
+- **Handy buttons:** quick heal (H), wear best, reforge all, bulk salvage, battle speed, return to town, full screen, sound on or off.
+
 ## Save slots and difficulty
 - Three save slots: play, export, import or delete heroes from **Heroes and save slots** on the title screen.
 - Easy, Normal, Hard and **Sundered**. Each changes enemies, rewards, what the store sells, how good forged gear can get, and which unique item Grask drops. Change it any time in the Menu.

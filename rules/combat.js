@@ -96,6 +96,7 @@ export function startTurn(state) {
   if (st.stun) {
     delete st.stun;
     delete state.defending[actor.id];
+    if (actor.charged) { actor.charged = false; events.push({ kind: 'interrupted', actorId: actor.id, targetId: actor.id }); }
     if (actor.boss) actor.stunImmune = true; // a boss must act once before it can be stunned again
     events.push({ kind: 'stunned', actorId: actor.id, targetId: actor.id });
     advance(state, events, actor.id);
@@ -133,6 +134,7 @@ function applyStatus(state, caster, target, status, rank, events) {
 }
 
 // Returns false when the attack misses. edge: { sure, critBonus, noCrit } from timed taps.
+export const HEAVY_MULT = 2.1;
 const has = (c, effect) => !!c.effects?.includes(effect);
 // Unique armor: the first killing blow of a battle leaves you standing.
 function secondWind(c, events) {
@@ -194,6 +196,7 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
   const actor = currentActor(state);
   const events = [...start.events];
   delete state.defending[actor.id];
+  actor.acts = (actor.acts || 0) + 1;
   switch (action.type) {
     case 'attack':
       strike(state, actor, pickTarget(state, actor, action.targetId), { mult: 1 }, timingMult, events, edge);
@@ -222,6 +225,19 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
       }
       if (actor.side === 'player') state.openerUsed = true;
       events.push({ kind: 'skill', actorId: actor.id, skillId: skill.id });
+      break;
+    }
+    case 'windup': // a guardian gathers itself: the next blow is a big one. Stun it, defend, block or parry.
+      actor.charged = true;
+      events.push({ kind: 'windup', actorId: actor.id, targetId: actor.id });
+      break;
+    case 'heavy':
+      actor.charged = false;
+      strike(state, actor, pickTarget(state, actor, action.targetId), { mult: HEAVY_MULT }, timingMult, events, edge);
+      break;
+    case 'finisher': { // uses the better of attack or magic, and never misses
+      const t = pickTarget(state, actor, action.targetId), magic = actor.stats.matk > actor.stats.atk;
+      if (strike(state, actor, t, { mult: action.mult, kind: magic ? 'magic' : 'physical' }, 1, events, { sure: true })) state.openerUsed = true;
       break;
     }
     case 'item': {
@@ -256,6 +272,8 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
 
 export function chooseEnemyAction(state, rng) {
   const actor = currentActor(state);
+  if (actor.charged) return { type: 'heavy', targetId: pickTarget(state, actor).id };
+  if (actor.boss && (actor.acts || 0) % 4 === 2) return { type: 'windup' };
   const usable = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp);
   if (usable.length && rng.chance(0.3)) return { type: 'skill', skillId: rng.pick(usable).id, targetId: pickTarget(state, actor).id };
   return { type: 'attack', targetId: pickTarget(state, actor).id };

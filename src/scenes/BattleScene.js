@@ -12,6 +12,8 @@ import { restock } from '../../rules/shelf.js';
 import { clearDepth } from '../../rules/depths.js';
 import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
 import { potionCount, spendPotion } from '../../rules/potions.js';
+import { addMomentum, MOMENTUM_MAX, FINISHER_MULT } from '../../rules/momentum.js';
+import { play, buzz } from '../sound.js';
 import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
 import { gearEffects, gearTotals, blockBonus, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
@@ -32,6 +34,8 @@ export class BattleScene extends Phaser.Scene {
     this.rng = createRng((G.state.rngState ^ Math.floor(this.time.now)) >>> 0);
     this.auto = false; this.ended = false;
     this.busy = true; // nobody can act until the first turn is handed out
+    this.time.timeScale = this.tweens.timeScale = G.state.settings.speed === 2 ? 1.9 : 1;
+    this.momentum = 0;
     this.pending = null; this.resolving = false; this.openedAt = 0;
     this.drawBackdrop();
 
@@ -54,6 +58,7 @@ export class BattleScene extends Phaser.Scene {
     enemies.forEach((e, i) => {
       const s = this.add.sprite(ex[i], ey[i] + (enemies.length === 1 ? 10 : 0), 'sprites', frame(e.def.sprite)).setScale(e.boss ? SCALE * 1.5 : SCALE).setDepth(e.boss ? 1 : 0).setInteractive({ useHandCursor: true });
       s.on('pointerdown', () => this.setTarget(e.id));
+      if (e.def.elite) s.setTint(e.def.eliteColor);
       this.views[e.id] = { sprite: s, ...this.makeBar(s.x, s.y - (e.boss ? 46 : 34), e.name) };
     });
     const ps = this.add.sprite(360, 140, 'sprites', frame(`hero_${cls.id}_side0`)).setScale(SCALE).setFlipX(true);
@@ -71,7 +76,7 @@ export class BattleScene extends Phaser.Scene {
     this.targetMark = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 6, 0xf2c94c).setDepth(50);
     this.setTarget(enemies[0].id);
 
-    this.log = this.add.text(W / 2, 14, '', font({ fontSize: '10px', align: 'center', backgroundColor: '#00000088', padding: { x: 6, y: 3 }, wordWrap: { width: 380 } })).setOrigin(0.5, 0);
+    this.log = this.add.text(W / 2, 14, '', font({ fontSize: '10px', align: 'center', backgroundColor: '#00000088', padding: { x: 6, y: 3 }, wordWrap: { width: 310 } })).setOrigin(0.5, 0);
     this.buildMenu();
     this.refresh();
 
@@ -127,6 +132,13 @@ export class BattleScene extends Phaser.Scene {
       defend: mk(3, 'Defend', () => this.playerAct({ type: 'defend' })),
       flee: mk(4, 'Flee', () => this.playerAct({ type: 'flee' })),
     };
+    // momentum: fill it with good taps, then spend it all on one finisher
+    this.moBack = this.add.rectangle(10, 188, 120, 9, 0x10131c, 0.8).setOrigin(0, 0.5).setStrokeStyle(1, 0xd8b45a, 0.6).setDepth(6);
+    this.moBar = this.add.rectangle(11, 188, 0, 7, 0xf2c94c).setOrigin(0, 0.5).setDepth(6);
+    this.moText = this.add.text(12, 178, 'Momentum', font({ fontSize: '7px', stroke: '#10131c', strokeThickness: 2 })).setOrigin(0, 0.5).setDepth(6);
+    this.finBg = this.add.rectangle(200, 186, 128, 20, 0x5a3a12).setStrokeStyle(2, 0xf2c94c).setDepth(7).setVisible(false).setInteractive({ useHandCursor: true });
+    this.finText = this.add.text(200, 186, `${classOf().finisher}!`, font({ fontSize: '10px', color: '#ffe9a8' })).setOrigin(0.5).setDepth(7).setVisible(false);
+    this.finBg.on('pointerdown', () => this.useFinisher()); this.input.keyboard.on('keydown-F', () => this.useFinisher());
     this.skillMenu = this.add.container(0, 0).setVisible(false);
     const autoBg = this.add.rectangle(W - 8, 8, 58, 18, 0x2a2f45).setOrigin(1, 0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
     this.autoTxt = this.add.text(W - 37, 17, 'AUTO: OFF', font({ fontSize: '8px' })).setOrigin(0.5);
@@ -136,6 +148,21 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-THREE', () => this.canAct() && this.openItems());
     this.input.keyboard.on('keydown-FOUR', () => this.canAct() && this.playerAct({ type: 'defend' }));
     this.input.keyboard.on('keydown-FIVE', () => this.canAct() && this.playerAct({ type: 'flee' }));
+  }
+
+  eliteTint(def) { return def.eliteColor; }
+
+  gain(grade) {
+    if (this.auto) return;
+    this.momentum = addMomentum(this.momentum, grade);
+    this.moBar.width = 118 * (this.momentum / MOMENTUM_MAX);
+  }
+
+  useFinisher() {
+    if (this.momentum < MOMENTUM_MAX || !this.canAct()) return;
+    this.showMain();
+    this.playerAct({ type: 'finisher', mult: FINISHER_MULT });
+    this.momentum = 0; this.moBar.width = 0;
   }
 
   openSkills() {
@@ -200,6 +227,8 @@ export class BattleScene extends Phaser.Scene {
     const anySkill = hero.skills.some((id) => (this.skillsById[id]?.mp ?? 99) <= hero.mp);
     this.cmd.skills.t.setColor(anySkill ? '#f1e6c8' : '#6a6a70');
     this.menu.setAlpha(this.busy || this.auto ? 0.45 : 1);
+    const ready = this.momentum >= MOMENTUM_MAX && !this.busy && !this.auto;
+    this.finBg.setVisible(ready); this.finText.setVisible(ready);
   }
 
   // There is only ever one next step. Queuing another replaces it, so turns can never run on top of each other.
@@ -234,7 +263,7 @@ export class BattleScene extends Phaser.Scene {
   playerAct(action) {
     if (!this.canAct()) return;
     const sk = action.type === 'skill' ? this.skillsById[action.skillId] : null;
-    if (action.type === 'attack' || (sk && sk.target === 'enemy')) {
+    if (action.type === 'attack' || action.type === 'finisher' || (sk && sk.target === 'enemy')) {
       if (!this.c(this.target) || this.c(this.target).hp <= 0) this.setTarget(this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0).id);
       action.targetId = this.target;
     }
@@ -258,12 +287,14 @@ export class BattleScene extends Phaser.Scene {
     const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
     if (actor.side === 'player' && (skill?.timed || action.type === 'attack')) {
       const grade = forcedGrade || await timingBar(this, { setting, label: 'GREEN hits harder, GOLD never misses', color: 0xf2c94c });
-      timing = attackMult(grade); edge = attackEdge(grade);
+      timing = attackMult(grade); edge = attackEdge(grade); this.gain(grade);
       if (!this.auto) tutorialEvent('timing_used');
-    } else if (actor.side === 'enemy' && (action.type === 'attack' || (skill && skill.mult > 0))) {
-      this.say(skill ? `${actor.name} uses ${skill.name}!` : `${actor.name} attacks!`);
+    } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'heavy' || (skill && skill.mult > 0))) {
+      this.say(action.type === 'heavy' ? `${actor.name} brings it down!` : skill ? `${actor.name} uses ${skill.name}!` : `${actor.name} attacks!`);
+      if (action.type === 'heavy') this.views[actor.id].sprite.clearTint();
       const grade = this.auto ? 'auto' : await timingBar(this, { setting, label: 'GREEN blocks, WHITE parries', color: 0x7ab8ff, parryMs: PARRY_MS + this.guard.parryMs });
       // a shield adds to every block you time well; AUTO and missed taps still block nothing
+      this.gain(grade);
       const cut = blockFraction(grade) > 0 ? Math.min(1, blockFraction(grade) + this.guard.block) : 0;
       timing = 1 - cut; edge = blockEdge(grade);
       this.blocked = edge.parry ? 0 : cut;
@@ -290,24 +321,37 @@ export class BattleScene extends Phaser.Scene {
     for (const e of events) {
       const v = e.targetId ? this.views[e.targetId] : null;
       if (e.kind === 'damage') {
+        const mine = e.targetId !== 'hero';
+        play(action.type === 'finisher' && !e.counter ? 'finisher' : e.crit ? 'crit' : mine ? 'hit' : this.blocked ? 'block' : 'hurt');
+        if (!mine) buzz(e.crit ? 60 : 25);
         if (e.crit) { this.floatText(v.sprite.x, v.sprite.y - 36, 'CRITICAL!', '#f2c94c'); this.cameras.main.shake(140, 0.006); lines.push('Critical hit!'); }
         this.floatText(v.sprite.x, v.sprite.y - 20, `${e.amount}`, e.crit ? '#f2c94c' : e.targetId === 'hero' ? '#ff7a6a' : '#ffffff');
-        v.sprite.setTintFill(0xffffff); this.time.delayedCall(90, () => v.sprite.clearTint());
+        v.sprite.setTintFill(0xffffff); this.time.delayedCall(90, () => { if (!this.scene.isActive()) return; v.sprite.clearTint(); const c = this.c(e.targetId); if (c.charged) v.sprite.setTint(0xff8a5c); else if (c.def?.elite) v.sprite.setTint(this.eliteTint(c.def)); });
         if (e.counter) lines.push(`${name(e.actorId)} strikes back for ${e.amount}!`);
+        else if (action.type === 'finisher') lines.push(`${classOf().finisher}! ${name(e.targetId)} takes ${e.amount}!`);
         else lines.push(skill ? `${actor.name} uses ${skill.name} on ${name(e.targetId)} for ${e.amount}.` : `${actor.name} hits ${name(e.targetId)} for ${e.amount}.`);
       } else if (e.kind === 'miss') {
-        this.floatText(v.sprite.x, v.sprite.y - 20, 'MISS', '#a8b4c8');
+        this.floatText(v.sprite.x, v.sprite.y - 20, 'MISS', '#a8b4c8'); play('miss');
         this.tweens.add({ targets: v.sprite, x: v.sprite.x + (e.targetId === 'hero' ? 14 : -14), duration: 110, yoyo: true });
         lines.push(`${actor.name} misses ${name(e.targetId)}!`);
       } else if (e.kind === 'heal') {
         this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
         lines.push(`${name(e.targetId)} recovers ${e.amount} HP.`);
+      } else if (e.kind === 'windup') {
+        v.sprite.setTint(0xff8a5c); this.floatText(v.sprite.x, v.sprite.y - 44, 'GATHERING STRENGTH', '#ff9a5c'); play('windup');
+        this.tweens.add({ targets: v.sprite, y: v.sprite.y - 6, duration: 260, yoyo: true });
+        lines.push(`${name(e.targetId)} winds up a huge blow! Defend, block, parry or stun it.`);
+      } else if (e.kind === 'interrupted') {
+        v.sprite.clearTint(); this.floatText(v.sprite.x, v.sprite.y - 44, 'INTERRUPTED!', '#7cff8a');
+        lines.push(`${name(e.targetId)} loses its grip!`);
       } else if (e.kind === 'item') {
+        play('potion');
         lines.push(`${actor.name} uses ${G.data.potions.find((p) => p.id === e.potionId).name}.`);
       } else if (e.kind === 'mana') {
         this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount} MP`, '#7ab8ff');
         lines.push(`${name(e.targetId)} recovers ${e.amount} MP.`);
       } else if (e.kind === 'parry') {
+        play('parry'); buzz(15);
         const me = this.views[e.actorId].sprite;
         this.floatText(me.x, me.y - 36, 'PARRY!', '#9ad0ff'); this.lunge(me, -22); this.cameras.main.flash(90, 154, 208, 255);
         lines.push(`${name(e.actorId)} parries!`);
@@ -393,6 +437,7 @@ export class BattleScene extends Phaser.Scene {
       G.state.hp = hero.hp; G.state.mp = hero.mp;
       title = 'Escaped'; body = 'You got away.';
     }
+    if (ups) play('level');
     G.state.rngState = this.rng.state();
     save();
     const panel = this.add.container(W / 2, 110).setDepth(400);

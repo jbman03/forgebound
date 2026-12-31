@@ -20,7 +20,7 @@ export class TitleScene extends Phaser.Scene {
     if (last) add(`Continue  (${last.state.name}, Lv ${last.state.level})`, () => { G.slot = last.slot; G.state = last.state; this.scene.start('World'); });
     add(last ? 'Heroes and save slots' : 'Start: choose a save slot', () => this.scene.start('Slots'));
     add('Credits', () => this.scene.start('Credits'));
-    this.add.text(W - 6, 262, 'v0.2.8 World 1', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
+    this.add.text(W - 6, 262, 'v0.3 World 1', font({ fontSize: '8px', color: '#6a6a70' })).setOrigin(1, 1);
   }
 
   drawBackdrop() {

@@ -165,7 +165,7 @@
       "monster": "meadow_slime",
       "n": 5
     },
-    "text": "The ferryman: Slimes have coated the river banks in area 1-2. I have fallen in twice. Clear five of them.",
+    "text": "Corrin: Slimes have coated the river banks in area 1-2. I have fallen in twice. Clear five of them.",
     "reward": {
       "xp": 300,
       "gold": 25,
@@ -173,7 +173,7 @@
         "VIT": 1
       }
     },
-    "after": "The ferryman: Dry boots at last!"
+    "after": "Corrin: Dry boots at last!"
   },
   {
     "id": "s2",
@@ -184,7 +184,7 @@
       "material": "flax",
       "n": 6
     },
-    "text": "The healer: I am down to my last roll of cloth. Bring me six flax. The blue-flowered plants grow around the village and in the areas past the gate.",
+    "text": "Oda: I am down to my last roll of cloth. Bring me six flax. The blue-flowered plants grow around the village and in the areas past the gate.",
     "reward": {
       "xp": 250,
       "gold": 20,
@@ -196,7 +196,7 @@
         "cure": 1
       }
     },
-    "after": "The healer: These will be put to good use. Perhaps on you."
+    "after": "Oda: These will be put to good use. Perhaps on you."
   },
   {
     "id": "s3",
@@ -226,12 +226,12 @@
       "grade": 1,
       "n": 1
     },
-    "text": "The old smith's daughter: Anyone can bend copper. Forge me something Uncommon or better and I will teach you what he taught me.",
+    "text": "Tess: Anyone can bend copper. Forge me something Uncommon or better and I will teach you what he taught me.",
     "reward": {
       "xp": 300,
       "skillPoints": 1
     },
-    "after": "The smith's daughter: He would have grunted at that. It means he liked it."
+    "after": "Tess: He would have grunted at that. It means he liked it."
   },
   {
     "id": "s5",
@@ -242,7 +242,7 @@
       "plus": 3,
       "n": 1
     },
-    "text": "The old smith's daughter: Good gear is made once. Great gear is worked again and again. Bring any piece to +3 at the FORGE.",
+    "text": "Tess: Good gear is made once. Great gear is worked again and again. Bring any piece to +3 at the FORGE.",
     "reward": {
       "xp": 400,
       "gold": 40,
@@ -250,7 +250,7 @@
         "STR": 1
       }
     },
-    "after": "The smith's daughter: Three folds. It will hold when you need it to."
+    "after": "Tess: Three folds. It will hold when you need it to."
   },
   {
     "id": "s6",
@@ -260,12 +260,12 @@
       "type": "secret",
       "n": 1
     },
-    "text": "A village child: One of the bushes past the gate shakes when there isn't any wind. Nobody believes me. Will you go and look behind it?",
+    "text": "Pip: One of the bushes past the gate shakes when there isn't any wind. Nobody believes me. Will you go and look behind it?",
     "reward": {
       "xp": 400,
       "gold": 40,
       "skillPoints": 1
     },
-    "after": "The village child: I KNEW it! They say it moves around, you know. There might be another."
+    "after": "Pip: I KNEW it! They say it moves around, you know. There might be another."
   }
 ]

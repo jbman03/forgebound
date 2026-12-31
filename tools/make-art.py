@@ -154,13 +154,31 @@ def hue(im):  # red potion -> orange
     return out
 
 
+def recolor(im, pairs):  # swap close colours: [(match test, new colour maker)]
+    out = im.copy(); px = out.load()
+    for y in range(T):
+        for x in range(T):
+            r, g, b, a = px[x, y]
+            for test, make in pairs:
+                if a and test(r, g, b): px[x, y] = make(r, g, b) + (a,); break
+    return out
+
+
+purple = lambda r, g, b: b > g + 25 and r > g
+brown = lambda r, g, b: r > g + 40 and g > b + 10 and r < 215
+NPCS = {
+    'npc_maren': recolor(kt(DUN, 100), [(brown, lambda r, g, b: (int(r * .45), int(g * .7), min(255, int(r * .95))))]),
+    'npc_tess': recolor(kt(DUN, 99), [(purple, lambda r, g, b: (min(255, int(r * 1.0)), int(b * .5), 40))]),
+    'npc_oda': recolor(kt(DUN, 99), [(purple, lambda r, g, b: (int(r * .35), min(255, int(b * .95)), int(b * .6)))]),
+    'npc_pip': kt(DUN, 85), 'npc_corrin': kt(DUN, 86),
+}
 secret = shade(kt(TOWN, 5), 0.92); px = secret.load()
 for x, y in [(4, 5), (9, 4), (11, 8), (6, 9)]:  # a few pale berries: the one bush that is different
     px[x, y] = hexc('#ffd1e8'); px[x + 1, y] = hexc('#e86a9a')
 for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
-                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': secret, 'cauldron': kt(DUN, 82),
+                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, **NPCS, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': secret, 'cauldron': kt(DUN, 82),
                  'icon_shield1': kt(DUN, 101), 'icon_shield2': kt(DUN, 102), 'icon_parry': kt(DUN, 105), 'icon_quiver': kt(TOWN, 119), 'icon_book': book,
                  'icon_hp1': kt(DUN, 127), 'icon_mp1': kt(DUN, 128), 'icon_cure': kt(DUN, 126), 'icon_smoke': kt(TOWN, 105), 'icon_stone': kt(DUN, 113),
                  'icon_troll': kt(DUN, 114), 'icon_might': hue(kt(DUN, 115)), 'icon_hp2': kt(DUN, 115), 'icon_mp2': kt(DUN, 116)}.items(): add(name, im)

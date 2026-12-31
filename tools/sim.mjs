@@ -7,6 +7,7 @@ import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnem
 import { attackMult, blockFraction, attackEdge, blockEdge } from '../rules/timing.js';
 import { DIFFICULTIES, scaleEnemy } from '../rules/difficulty.js';
 import { atDepth, toLevel } from '../rules/depths.js';
+import { addMomentum, MOMENTUM_MAX, FINISHER_MULT } from '../rules/momentum.js';
 import { gearTotals } from '../rules/crafting.js';
 import { unlockedSkills } from '../rules/skills.js';
 
@@ -43,18 +44,21 @@ export function fight(classId, level, pack, seed, gear, style = 'auto', diff = D
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
   const b = createBattle({ player: hero(cls, level, gear), enemies: pack.map((id, i) => enemy(id, i, diff)), rng, skills: DATA.skills });
-  let heroTurns = 0;
+  let heroTurns = 0, mo = 0;
   for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {
     if (!startTurn(b).canAct) continue;
     const a = currentActor(b);
     if (a.side === 'player') {
       heroTurns++;
+      if (mo >= MOMENTUM_MAX) { mo = 0; performAction(b, { type: 'finisher', mult: FINISHER_MULT, targetId: b.combatants.find((c) => c.side === 'enemy' && c.hp > 0).id }); continue; }
       const act = chooseAutoAction(b);
-      const timed = act.type === 'attack' || SK[act.skillId]?.timed, g = tap();
+      const timed = act.type === 'attack' || SK[act.skillId]?.timed, g = tap(); if (timed) mo = addMomentum(mo, g);
       performAction(b, act, timed ? attackMult(g) : 1, timed ? attackEdge(g) : {});
     } else {
       const act = chooseEnemyAction(b, rng);
+      if (act.type === 'windup') { performAction(b, act); continue; }
       let g = tap(); if (g === 'perfect' && tapRng.chance(0.35)) g = 'parry';
+      mo = addMomentum(mo, g);
       performAction(b, act, 1 - blockFraction(g), blockEdge(g));
     }
   }

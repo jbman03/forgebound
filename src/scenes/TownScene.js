@@ -9,13 +9,15 @@ import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
 import { depthLevels, recommendedDepth, paced } from '../../rules/depths.js';
 import { evolve, evolveProblem, nextEvolution, itemName } from '../../rules/evolve.js';
 import { shelfItems, buyShelf, payRestock, restockCost } from '../../rules/shelf.js';
+import { wearBest, wornBehind, reforgeAll, reforgeAllCost, junk, salvageJunk } from '../../rules/tidy.js';
+import { play } from '../sound.js';
 import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests', 'Story'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
 const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?', rift: 'Rift Gate' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
@@ -67,7 +69,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), Story: () => this.drawStory(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, this.tab === 'Gear' && this.mode === 'forge' ? 211 : 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -75,10 +77,11 @@ export class TownScene extends Phaser.Scene {
 
   // Left-hand list. rows: [{ key, icon, text, color }]
   list(rows, empty) {
+    const per = this.tab === 'Gear' ? 6 : PAGE; // the Gear tab keeps room for its one-tap buttons
     if (!rows.length) { this.t(LX, 60, empty, { color: DIM, wordWrap: { width: 185 } }); return null; }
     if (!rows.some((r) => r.key === this.sel)) this.sel = rows[0].key;
-    const pages = Math.ceil(rows.length / PAGE); this.page = Math.min(this.page, pages - 1);
-    rows.slice(this.page * PAGE, (this.page + 1) * PAGE).forEach((r, i) => {
+    const pages = Math.ceil(rows.length / per); this.page = Math.min(this.page, pages - 1);
+    rows.slice(this.page * per, (this.page + 1) * per).forEach((r, i) => {
       const y = 62 + i * 20, on = r.key === this.sel;
       const bg = this.add.rectangle(LX, y, 190, 19, on ? 0x3a4160 : 0x1a1d29).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
       if (on) bg.setStrokeStyle(1, 0xf2c94c);
@@ -140,10 +143,23 @@ export class TownScene extends Phaser.Scene {
     if (mode === 'bag') this.t(RX, 122, 'Healing and mana potions work here too. In battle, open Items; using one takes your turn.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
     const label = { buy: `Buy: ${P.potionPrice(p, diff)} gold`, brew: 'Brew', bag: 'Drink' }[mode];
     this.btn(RX + 126, 228, 252, problem ? `${label} (${problem.toLowerCase()})` : label, () => this.act(() => {
+      play(mode === 'buy' ? 'coin' : 'potion');
       if (mode === 'buy') { G.state = P.buyPotion(G.state, p); this.msg = `Bought 1 ${p.name}.`; }
       if (mode === 'brew') { const x = P.brew(G.state, p, this.rng); G.state = x.state; this.msg = x.made > 1 ? `Lucky! Made 2 of ${p.name}.` : `Made 1 ${p.name}.`; }
       if (mode === 'bag') { G.state = P.drink(G.state, p, stats); this.msg = 'You feel better.'; }
     }), !problem);
+  }
+
+  // Every scene you have seen, to read again.
+  drawStory() {
+    const seen = G.data.story.scenes.filter((x) => G.state.scenesSeen.includes(x.id));
+    const id = this.list(seen.map((x) => ({ key: x.id, text: x.title, color: '#f1e6c8' })), 'The story starts in Millbrook.');
+    if (id == null) return;
+    const sc = seen.find((x) => x.id === id);
+    this.t(RX, 58, sc.title, { fontSize: '12px', color: '#f2c94c' });
+    this.t(RX, 78, sc.lines[0].text, { wordWrap: { width: 252 }, lineSpacing: 2, color: '#c8c8d0' });
+    this.t(RX, 190, 'Talk to people in Millbrook too. They have new things to say as the story moves.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
+    this.btn(RX + 126, 228, 252, 'Watch again', () => { this.scene.pause(); this.scene.launch('Talk', { from: 'Town', title: sc.title, lines: sc.lines }); });
   }
 
   drawEvolve() {
@@ -162,7 +178,7 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 150, `Upgraded to +${e.plus}: ${item.plus >= e.plus ? 'yes' : `not yet (+${item.plus})`}`, { fontSize: '8px', color: item.plus >= e.plus ? '#9ad08a' : '#ff9a8a' });
     this.t(RX, 163, `Cost: ${e.gold} gold`, { color: s.gold >= e.gold ? '#9ad08a' : '#ff9a8a' }); this.needsText(e.needs, RX + 110, 163);
     this.t(RX, 204, 'It keeps its upgrades, level and bonus stats.', { fontSize: '8px', color: DIM });
-    this.btn(RX + 126, 228, 252, problem || 'Evolve', () => this.act(() => { G.state = evolve(G.state, id, byId, this.rng); this.result = { ...G.state.items.find((i) => i.id === id), evolved: true }; }), !problem);
+    this.btn(RX + 126, 228, 252, problem || 'Evolve', () => this.act(() => { play('level'); G.state = evolve(G.state, id, byId, this.rng); this.result = { ...G.state.items.find((i) => i.id === id), evolved: true }; }), !problem);
   }
 
   drawShelf() {
@@ -285,7 +301,7 @@ export class TownScene extends Phaser.Scene {
     const setting = G.state.settings.timedTaps, taps = [];
     try {
       for (let i = 1; i <= 3; i++) {
-        taps.push(await timingBar(this, { setting, label: `Hammer strike ${i} of 3: tap in the GREEN`, color: 0xff9a3c }));
+        taps.push(await timingBar(this, { setting, label: `Hammer strike ${i} of 3: tap in the GREEN`, color: 0xff9a3c })); play('hammer');
         if (setting !== 'off') await new Promise((ok) => this.time.delayedCall(650, ok));
       }
       const { state, item } = C.craft(G.state, recipe, { prefer: this.prefer, anvil: C.anvilScore(taps), rng: this.rng });
@@ -312,6 +328,12 @@ export class TownScene extends Phaser.Scene {
       .sort((a, b) => C.isEquipped(G.state, b.id) - C.isEquipped(G.state, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot) || b.id - a.id);
     const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(G.state, i.id) ? '  (worn)' : ''}`, color: GRADE_COLOR[i.grade] })),
       selling ? 'Nothing to sell. Unique items and gear you are wearing are not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in Millbrook.');
+    if (!selling && items.length) { // one-tap helpers under the list
+      const low = this.mode === 'forge' ? wornBehind(G.state, byId).length : 0, trash = junk(G.state, byId).length;
+      this.btn(LX + 95, 184, 190, 'Wear my best gear', () => this.act(() => { const x = wearBest(G.state, byId); G.state = x.state; this.msg = x.changed ? `Changed ${x.changed} item${x.changed > 1 ? 's' : ''}.` : 'You already wear your best.'; }));
+      if (low) this.btn(LX + 95, 206, 190, `Reforge all worn: ${reforgeAllCost(G.state, byId)} gold`, () => this.act(() => { const x = reforgeAll(G.state, byId); G.state = x.state; this.msg = `Reforged ${x.done}.${x.left ? ` ${x.left} need more gold or materials.` : ''}`; }));
+      if (this.mode === 'forge' && trash) this.confirmBtn(LX + 95, 228, 190, 'junk', `Salvage ${trash} spare Common/Uncommon`, () => { G.state = salvageJunk(G.state, byId); this.msg = `Salvaged ${trash}.`; });
+    }
     if (id == null) return;
     const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
