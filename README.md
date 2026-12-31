@@ -21,6 +21,7 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Gathering:** walk up to copper rocks, logs and flax and press Space (or TAKE). Monsters drop materials too.
 - **FORGE:** make weapons, armor and charms. Better materials, smithing level and hammer taps give better odds of Uncommon, Rare and Epic gear. Upgrade gear to +5 with gold and materials, or salvage it.
 - **STORE:** spend gold on ready-made gear and materials, or sell gear you don't need.
+- **APOTHECARY:** buy potions, or brew them from materials. Carry up to 5 of each. In battle, **Items** uses one and takes your turn. AUTO never spends them.
 - **Grask One-Eye:** a level 8 boss north of the bandit camp. Forge good gear first.
 
 ## Milestone 4, part 1 — Quests
@@ -42,10 +43,10 @@ Single-player, plays on phone (turned sideways) and PC.
 | --- | --- | --- |
 | Move | WASD or arrow keys | Drag on the left half of the screen |
 | Attack on the map | Space or J | HIT button |
-| Battle commands | Click, or keys 1-4 | Tap |
+| Battle commands | Click, or keys 1-5 | Tap |
 | Timed tap | Space or click | Tap anywhere |
 | Gather | Space or J | TAKE button |
-| Hero / gear / skills / quests | C / G / K / Q | HERO button |
+| Hero / gear / skills / quests / potions | C / G / K / Q / P | HERO button |
 | Menu | Esc | MENU (top right) |
 
 ## Feedback

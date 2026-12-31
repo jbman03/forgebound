@@ -23,7 +23,7 @@ test('every data/*.json file parses', () => {
 test('every place in Millbrook can be walked to', () => {
   const z = JSON.parse(readFileSync('data/zones/millbrook.json', 'utf8')), seen = reachable(z, z.playerStart);
   assert.equal(z.layers.ground.length, z.width * z.height);
-  for (const p of [z.inn, z.forge, z.shop, z.board, z.travel, ...z.nodes]) assert.ok(seen.has(p.y * z.width + p.x), JSON.stringify(p));
+  for (const p of [z.inn, z.forge, z.shop, z.board, z.travel, z.apothecary, ...z.nodes]) assert.ok(seen.has(p.y * z.width + p.x), JSON.stringify(p));
 });
 
 test('every sprite used in data exists in the art manifest', () => {

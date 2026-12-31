@@ -80,7 +80,11 @@
     "text": "Elder Maren: The rats follow one of their own, a brute the farmers call the Barley King. He sits at the far end of area 1-1. Beat him and the gate to the river opens.",
     "reward": {
       "xp": 600,
-      "gold": 60
+      "gold": 60,
+      "potions": {
+        "hp1": 1,
+        "mp1": 1
+      }
     },
     "after": "Elder Maren: He wore a crown? Straw or not, I am glad it's off."
   },
@@ -101,6 +105,10 @@
       "materials": {
         "scrap_iron": 3,
         "spider_silk": 2
+      },
+      "potions": {
+        "hp1": 2,
+        "stone": 1
       }
     },
     "after": "Elder Maren: That thing was as big as a barn? Then the road ahead must be worse."
@@ -122,6 +130,10 @@
       "materials": {
         "scrap_iron": 5,
         "spider_silk": 2
+      },
+      "potions": {
+        "hp2": 1,
+        "might": 1
       }
     },
     "after": "Elder Maren: One scout talked. They pay tribute to something with one eye, at the far end of their road."
@@ -178,6 +190,10 @@
       "gold": 20,
       "stat": {
         "WIS": 1
+      },
+      "potions": {
+        "hp1": 2,
+        "cure": 1
       }
     },
     "after": "The healer: These will be put to good use. Perhaps on you."

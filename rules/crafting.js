@@ -187,7 +187,7 @@ export function salvage(state, id, recipesById) {
 }
 
 export const emptyCraftState = () => ({
-  materials: {}, items: [], equipped: emptyEquip(), nextItemId: 1, professions: { gathering: 0, smithing: 0 }, nodes: {},
+  materials: {}, items: [], equipped: emptyEquip(), nextItemId: 1, professions: { gathering: 0, smithing: 0, alchemy: 0 }, nodes: {},
 });
 // Used by the save checker: returns a reason when any crafting field is damaged.
 export function craftStateProblem(o) {
@@ -202,7 +202,7 @@ export function craftStateProblem(o) {
     ids.add(i.id);
   }
   if (!obj(o.equipped) || !SLOTS.every((s) => o.equipped[s] === null || ids.has(o.equipped[s]))) return 'equipped';
-  if (!obj(o.professions) || !whole(o.professions.gathering) || !whole(o.professions.smithing)) return 'professions';
+  if (!obj(o.professions) || !whole(o.professions.gathering) || !whole(o.professions.smithing) || !whole(o.professions.alchemy)) return 'professions';
   if (!obj(o.nodes) || !Object.values(o.nodes).every(Number.isFinite)) return 'nodes';
   return null;
 }

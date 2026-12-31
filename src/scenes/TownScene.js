@@ -6,13 +6,14 @@ import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
+import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Materials', 'Quests'], board: ['Quests'], travel: ['World 1'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
-const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', board: 'Millbrook Quest Board', travel: 'East Gate: where to?' };
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
@@ -57,11 +58,12 @@ export class TownScene extends Phaser.Scene {
     this.t(LX, 9, TITLE[this.mode], { fontSize: '12px', color: '#f2c94c' });
     this.t(400, 11, `${G.state.gold} gold`, { color: '#f2c94c' }).setOrigin(1, 0);
     this.btn(438, 16, 56, 'Close', () => this.close());
+    const tw = Math.min(98, 452 / TABS[this.mode].length);
     TABS[this.mode].forEach((name, i) => {
-      const b = this.btn(LX + 47 + i * 98, 38, 94, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
+      const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -100,7 +102,7 @@ export class TownScene extends Phaser.Scene {
     this.t(14, 132, max ? '' : `Next level: ${cls.mainStats.map((m) => `+1 ${m}`).join(', ')}, more HP, a full heal and 1 skill point.`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 270 } });
     this.t(14, 156, next ? `Next skill: ${next.name} at level ${next.unlock}.` : 'All skills learned.', { fontSize: '8px', color: '#9ad08a' });
     this.t(14, 176, `Gathering level ${C.profLevel(s.professions.gathering)}: better quality finds`, { fontSize: '8px' });
-    this.t(14, 189, `Smithing level ${C.profLevel(s.professions.smithing)}: better forging odds`, { fontSize: '8px' });
+    this.t(14, 189, `Smithing level ${C.profLevel(s.professions.smithing)}: better forging odds.  Alchemy level ${C.profLevel(s.professions.alchemy)}`, { fontSize: '8px' });
     this.t(14, 204, `Difficulty: ${diffOf(s).name}   (change it in the Menu)`, { fontSize: '8px', color: diffOf(s).color });
     this.btn(74, 230, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
     this.t(300, 60, 'Stats', { color: '#f2c94c' }); this.t(466, 60, 'from gear', { fontSize: '8px', color: DIM }).setOrigin(1, 0);
@@ -110,6 +112,30 @@ export class TownScene extends Phaser.Scene {
       this.t(300, y, label); this.t(412, y, pct(full[k])).setOrigin(1, 0);
       if (d > 0.0001) this.t(466, y, `+${pct(d)}`, { color: '#7cdb7c' }).setOrigin(1, 0);
     });
+  }
+
+  // One screen for buying, brewing and drinking.
+  drawPotions(mode) {
+    const s = G.state, stats = playerStats(), diff = diffOf(s);
+    const rows = G.data.potions.filter((p) => mode !== 'bag' || P.potionCount(s, p.id) > 0);
+    const why = (p) => (mode === 'buy' ? P.buyPotionProblem(s, p) : mode === 'brew' ? P.brewProblem(s, p) : P.drinkProblem(s, p, stats));
+    const id = this.list(rows.map((p) => ({ key: p.id, icon: p.icon, text: `${p.name}  x${P.potionCount(s, p.id)}`, color: why(p) ? '#8a8a92' : '#f1e6c8' })), 'No potions. Buy or brew some at the APOTHECARY, below the inn in Millbrook.');
+    if (id == null) return;
+    const p = G.data.potions.find((x) => x.id === id), problem = why(p);
+    this.t(RX, 58, p.name, { fontSize: '12px', color: '#f2c94c' });
+    this.t(RX, 76, p.text, { wordWrap: { width: 252 } });
+    this.t(RX, 102, `You have ${P.potionCount(s, p.id)} of ${P.CARRY}.${p.level > 1 ? `  Needs level ${p.level}.` : ''}`, { fontSize: '8px', color: DIM });
+    if (mode === 'brew') {
+      this.needsText(p.needs, RX, 122);
+      this.t(RX, 164, `Alchemy level ${C.profLevel(s.professions.alchemy)}: ${Math.round(P.doubleChance(s) * 100)}% chance to make two.\nUses your lowest quality materials.`, { fontSize: '8px', color: DIM });
+    }
+    if (mode === 'bag') this.t(RX, 122, 'Healing and mana potions work here too. In battle, open Items; using one takes your turn.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
+    const label = { buy: `Buy: ${P.potionPrice(p, diff)} gold`, brew: 'Brew', bag: 'Drink' }[mode];
+    this.btn(RX + 126, 228, 252, problem ? `${label} (${problem.toLowerCase()})` : label, () => this.act(() => {
+      if (mode === 'buy') { G.state = P.buyPotion(G.state, p); this.msg = `Bought 1 ${p.name}.`; }
+      if (mode === 'brew') { const x = P.brew(G.state, p, this.rng); G.state = x.state; this.msg = x.made > 1 ? `Lucky! Made 2 of ${p.name}.` : `Made 1 ${p.name}.`; }
+      if (mode === 'bag') { G.state = P.drink(G.state, p, stats); this.msg = 'You feel better.'; }
+    }), !problem);
   }
 
   drawTravel() {
@@ -145,7 +171,7 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 90, st === 'done' ? q.after : q.text, { wordWrap: { width: 252 }, lineSpacing: 2 });
     if (st === 'done') return;
     this.t(RX, 156, `Goal: ${goalText(q)}  (${Q.questProgress(s, q).n}/${q.goal.n})`, { color: st === 'ready' ? '#7cdb7c' : '#f1e6c8', wordWrap: { width: 252 } });
-    this.t(RX, 182, `Reward: ${Q.rewardText(q.reward, G.data.materialsById)}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 } });
+    this.t(RX, 182, `Reward: ${Q.rewardText(q.reward, G.data.materialsById, G.data.potions)}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 } });
     if (!atBoard) { this.t(RX, 226, st === 'ready' ? 'Finished! Collect your reward at the QUESTS board in Millbrook.' : 'New quests are on the QUESTS board in Millbrook.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } }); return; }
     if (st === 'new') this.btn(RX + 126, 228, 252, 'Accept quest', () => this.act(() => { G.state = Q.acceptQuest(G.state, q); this.msg = 'Quest accepted.'; }));
     else this.btn(RX + 126, 228, 252, st === 'ready' ? 'Collect reward' : 'Not finished yet', () => this.act(() => {

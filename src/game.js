@@ -10,7 +10,7 @@ export function setData(cache) {
   const arr = (k) => cache.json.get(k);
   G.data = {
     classes: arr('classes'), monsters: arr('monsters'), skills: arr('skills'),
-    materials: arr('materials'), recipes: arr('recipes'), quests: arr('quests'),
+    materials: arr('materials'), recipes: arr('recipes'), quests: arr('quests'), potions: arr('potions'),
     zones: { [TOWN]: arr('zone_millbrook') }, manifest: arr('manifest'),
   };
   G.data.recipesById = Object.fromEntries(G.data.recipes.map((r) => [r.id, r]));

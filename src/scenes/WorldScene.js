@@ -66,11 +66,12 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.monGroup, (_p, m) => this.onContact(m.getData('mon')));
 
     // input
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC,C,G,K,Q');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC,C,G,K,Q,P');
     this.keys.SPACE.on('down', () => this.attack());
     this.keys.J.on('down', () => this.attack());
     this.keys.C.on('down', () => this.openTown('hero'));
     this.keys.G.on('down', () => this.openTown('hero', 'Gear'));
+    this.keys.P.on('down', () => this.openTown('hero', 'Potions'));
     this.keys.Q.on('down', () => this.openTown('hero', 'Quests'));
     this.keys.K.on('down', () => this.openSkills());
     this.keys.ESC.on('down', () => this.openMenu());
@@ -164,7 +165,7 @@ export class WorldScene extends Phaser.Scene {
     this.pts = this.add.text(VIEW.width - 48, 6, 'HERO', font({ backgroundColor: '#00000088', color: '#f2c94c', padding: { x: 4, y: 2 } }))
       .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
     this.pts.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openTown('hero'); });
-    if (!this.sys.game.device.input.touch) this.add.text(VIEW.width - 6, 24, 'C hero  G gear  K skills  Q quests', font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
+    if (!this.sys.game.device.input.touch) this.add.text(VIEW.width - 6, 24, 'C hero  G gear  K skills  Q quests  P potions', font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
     this.refreshHud();
   }
 
@@ -260,8 +261,10 @@ export class WorldScene extends Phaser.Scene {
     this.add.sprite(at(z.boardPost).x, at(z.boardPost).y, 'sprites', frame('board')).setDepth(5);
     sign(z.board, 'QUESTS').setY(at(z.boardPost).y - 12);
     this.boardMark = this.add.text(at(z.boardPost).x, at(z.boardPost).y - 24, '!', font({ fontSize: '14px', stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(12);
+    this.add.sprite(at(z.cauldron).x, at(z.cauldron).y, 'sprites', frame('cauldron')).setDepth(5);
+    sign(z.apothecary, 'APOTHECARY');
     sign(z.forge, 'FORGE'); sign(z.shop, 'STORE'); sign(z.inn, 'INN');
-    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }, { mode: 'travel', ...at(z.travel) }];
+    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }, { mode: 'travel', ...at(z.travel) }, { mode: 'apothecary', ...at(z.apothecary) }];
   }
 
   checkPlaces() {

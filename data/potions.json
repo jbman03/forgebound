@@ -1,0 +1,11 @@
+[
+  { "id": "hp1", "name": "Healing Potion", "icon": "hp1", "level": 1, "price": 15, "hp": 0.4, "needs": { "flax": 2 }, "text": "Restores 40% of your HP." },
+  { "id": "mp1", "name": "Mana Potion", "icon": "mp1", "level": 1, "price": 15, "mp": 0.5, "needs": { "flax": 1, "slime_gel": 1 }, "text": "Restores 50% of your MP." },
+  { "id": "cure", "name": "Antidote", "icon": "cure", "level": 1, "price": 10, "cure": true, "needs": { "flax": 1 }, "text": "Cures poison, burn, bleed and slow." },
+  { "id": "smoke", "name": "Smoke Bomb", "icon": "smoke", "level": 1, "price": 20, "smoke": true, "needs": { "greenwood": 1, "slime_gel": 1 }, "text": "Escape any fight at once, except guardians." },
+  { "id": "stone", "name": "Stoneskin Draught", "icon": "stone", "level": 3, "price": 35, "status": { "id": "shield", "turns": 3, "power": 0.3, "chance": 1 }, "needs": { "copper_ore": 2, "flax": 1 }, "text": "A shield worth 30% of your HP for 3 turns." },
+  { "id": "troll", "name": "Troll's Brew", "icon": "troll", "level": 3, "price": 35, "status": { "id": "regen", "turns": 5, "power": 0.1, "chance": 1 }, "needs": { "slime_gel": 2, "rough_hide": 1 }, "text": "Heals 10% of your HP each turn for 5 turns." },
+  { "id": "might", "name": "Battle Tonic", "icon": "might", "level": 4, "price": 45, "status": { "id": "might", "turns": 4, "power": 0.3, "chance": 1 }, "needs": { "spider_silk": 1, "slime_gel": 1 }, "text": "You hit 30% harder for 4 turns." },
+  { "id": "hp2", "name": "Greater Healing Potion", "icon": "hp2", "level": 6, "price": 45, "hp": 0.8, "needs": { "flax": 3, "spider_silk": 1 }, "text": "Restores 80% of your HP." },
+  { "id": "mp2", "name": "Greater Mana Potion", "icon": "mp2", "level": 6, "price": 45, "mp": 1, "needs": { "slime_gel": 2, "spider_silk": 1 }, "text": "Restores all of your MP." }
+]

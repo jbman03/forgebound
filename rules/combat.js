@@ -156,11 +156,11 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
   }
   const crit = !edge.noCrit && state.rng.chance(actor.stats.crit + (edge.critBonus || 0));
   const openerBonus = state.opener === 'player' && actor.side === 'player' && !state.openerUsed ? 1.2 : 1;
-  const magic = kind === 'magic';
+  const magic = kind === 'magic', might = 1 + (actor.statuses.might?.power || 0);
   let amount = calcDamage({
     power: magic ? actor.stats.matk : actor.stats.atk, mult,
     targetDef: magic ? target.stats.mdef : target.stats.def,
-    rng: state.rng, timingMult: timingMult * (crit ? 1.5 : 1), openerBonus,
+    rng: state.rng, timingMult: timingMult * (crit ? 1.5 : 1) * might, openerBonus,
   });
   if (state.defending[target.id]) { amount = Math.max(1, Math.round(amount / 2)); delete state.defending[target.id]; }
   const shield = target.statuses.shield;
@@ -222,6 +222,16 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
       }
       if (actor.side === 'player') state.openerUsed = true;
       events.push({ kind: 'skill', actorId: actor.id, skillId: skill.id });
+      break;
+    }
+    case 'item': {
+      const p = action.potion;
+      events.push({ kind: 'item', actorId: actor.id, potionId: p.id });
+      if (p.hp) { const amount = Math.min(actor.stats.maxHp - actor.hp, Math.round(actor.stats.maxHp * p.hp)); actor.hp += amount; events.push({ kind: 'heal', actorId: actor.id, targetId: actor.id, amount }); }
+      if (p.mp) { const amount = Math.min(actor.stats.maxMp - actor.mp, Math.round(actor.stats.maxMp * p.mp)); actor.mp += amount; events.push({ kind: 'mana', actorId: actor.id, targetId: actor.id, amount }); }
+      if (p.cure) for (const id of [...DOTS, 'slow']) if (actor.statuses[id]) { delete actor.statuses[id]; events.push({ kind: 'status_off', targetId: actor.id, status: id }); }
+      if (p.status) applyStatus(state, actor, actor, p.status, 1, events);
+      if (p.smoke) { if (living(state, 'enemy').some((f) => f.boss)) throw new Error("Guardians won't lose sight of you"); state.fled = true; events.push({ kind: 'flee_ok', actorId: actor.id }); }
       break;
     }
     case 'defend':

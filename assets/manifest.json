@@ -123,6 +123,16 @@
   "gate_closed": 71,
   "gate_open": 72,
   "rift_gate": 73,
-  "secret_bush": 74
+  "secret_bush": 74,
+  "cauldron": 75,
+  "icon_hp1": 76,
+  "icon_mp1": 77,
+  "icon_cure": 78,
+  "icon_smoke": 79,
+  "icon_stone": 80,
+  "icon_troll": 81,
+  "icon_might": 82,
+  "icon_hp2": 83,
+  "icon_mp2": 84
  }
 }

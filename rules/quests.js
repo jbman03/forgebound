@@ -1,5 +1,6 @@
 // Quests: one main story chain (starts by itself) plus side quests taken from the board. Pure rules.
 import { addMaterials, haveMaterial, pickMaterials } from './crafting.js';
+import { givePotions } from './potions.js';
 import { applyXp } from './leveling.js';
 import { STAT_KEYS } from './stats.js';
 
@@ -46,6 +47,7 @@ export function turnIn(state, q, all, cls) {
   s.gold += r.gold || 0;
   for (const [k, v] of Object.entries(r.stat || {})) s.alloc[k] += v;
   if (r.materials) s = addMaterials(s, Object.entries(r.materials).map(([id, qty]) => ({ id, quality: 1, qty })));
+  s = givePotions(s, r.potions);
   const up = applyXp(s, cls, r.xp || 0);
   up.state.skillPoints += r.skillPoints || 0;
   return up; // { state, levelsGained }
@@ -57,7 +59,8 @@ export function questsProblem(q) {
   if (!Array.isArray(q.done) || !q.done.every((d) => typeof d === 'string')) return 'quests';
   return null;
 }
-export const rewardText = (r, materials = {}) => [
+export const rewardText = (r, materials = {}, potions = []) => [
   r.xp && `${r.xp} XP`, r.gold && `${r.gold} gold`, r.skillPoints && `${r.skillPoints} skill point${r.skillPoints > 1 ? 's' : ''}`,
   ...STAT_KEYS.filter((k) => r.stat?.[k]).map((k) => `+${r.stat[k]} ${k} for good`),
-  ...Object.entries(r.materials || {}).map(([id, n]) => `${n} ${materials[id]?.name || id}`)].filter(Boolean).join(', ');
+  ...Object.entries(r.materials || {}).map(([id, n]) => `${n} ${materials[id]?.name || id}`),
+  ...Object.entries(r.potions || {}).map(([id, n]) => `${n} ${potions.find((p) => p.id === id)?.name || id}${n > 1 ? 's' : ''}`)].filter(Boolean).join(', ');

@@ -4,6 +4,7 @@ import { TUTORIAL_STEPS } from './tutorial.js';
 import { emptyAlloc } from './stats.js';
 import { DIFFICULTY_IDS } from './difficulty.js';
 import { TOWN, migrateProgress, progressProblem } from './areas.js';
+import { potionsProblem } from './potions.js';
 import { emptyQuests, questsProblem } from './quests.js';
 import { emptyCraftState, craftStateProblem } from './crafting.js';
 
@@ -22,7 +23,7 @@ export function newGameState({ name, classId, seed, difficulty = 'normal', now =
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null,
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null, potions: { hp1: 2 },
     createdAt: now, updatedAt: now,
   };
 }
@@ -58,6 +59,7 @@ function validate(o, classIds) {
   if (!DIFFICULTY_IDS.includes(o.difficulty)) bad('difficulty');
   if (!Array.isArray(o.uniques) || !o.uniques.every((u) => typeof u === 'string')) bad('uniques');
   if (progressProblem(o)) bad('progress');
+  if (potionsProblem(o.potions)) bad('potions');
 }
 
 export function migrate(obj, { classIds } = {}) {
@@ -74,6 +76,8 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.difficulty === undefined) obj.difficulty = 'normal';
   if (obj.uniques === undefined) obj.uniques = [];
   migrateProgress(obj);
+  if (obj.potions === undefined) obj.potions = { hp1: 2 };
+  if (isObj(obj.professions) && obj.professions.alchemy === undefined) obj.professions.alchemy = 0;
   if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};
   if (isObj(obj.path) && obj.path.gathered === undefined) obj.path.gathered = 0;
   validate(obj, classIds);

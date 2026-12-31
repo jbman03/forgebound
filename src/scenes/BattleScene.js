@@ -9,6 +9,7 @@ import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
 import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
+import { potionCount, spendPotion } from '../../rules/potions.js';
 import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
 import { gearEffects, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
@@ -16,8 +17,8 @@ import { tutorialEvent } from '../tutorial.js';
 import { recordPath } from '../../rules/path.js';
 
 const W = 480, H = 270, SCALE = 3;
-const STATUS_TAG = { poison: 'PSN', burn: 'BRN', bleed: 'BLD', stun: 'STN', slow: 'SLW', shield: 'SHD', regen: 'RGN' };
-const STATUS_NAME = { poison: 'poisoned', burn: 'burning', bleed: 'bleeding', stun: 'stunned', slow: 'slowed', shield: 'shielded', regen: 'regenerating' };
+const STATUS_TAG = { poison: 'PSN', burn: 'BRN', bleed: 'BLD', stun: 'STN', slow: 'SLW', shield: 'SHD', regen: 'RGN', might: 'MGT' };
+const STATUS_NAME = { poison: 'poisoned', burn: 'burning', bleed: 'bleeding', stun: 'stunned', slow: 'slowed', shield: 'shielded', regen: 'regenerating', might: 'filled with strength' };
 const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace', rogue: 'dagger', warden: 'spear' };
 
 export class BattleScene extends Phaser.Scene {
@@ -99,9 +100,9 @@ export class BattleScene extends Phaser.Scene {
   buildMenu() {
     this.menu = this.add.container(0, 0);
     const mk = (i, text, fn) => {
-      const x = 14 + i * 116, y = 212;
-      const bg = this.add.rectangle(x, y, 106, 44, 0x2a2f45).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x + 53, y + 22, text, font({ fontSize: '12px' })).setOrigin(0.5);
+      const x = 10 + i * 93, y = 212;
+      const bg = this.add.rectangle(x, y, 88, 44, 0x2a2f45).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + 44, y + 22, text, font({ fontSize: '12px' })).setOrigin(0.5);
       bg.on('pointerdown', () => { if (!this.busy && !this.auto) fn(); });
       bg.on('pointerover', () => bg.setFillStyle(0x3a4160)); bg.on('pointerout', () => bg.setFillStyle(0x2a2f45));
       this.menu.add([bg, t]);
@@ -110,8 +111,9 @@ export class BattleScene extends Phaser.Scene {
     this.cmd = {
       attack: mk(0, 'Attack', () => this.playerAct({ type: 'attack' })),
       skills: mk(1, 'Skills', () => this.openSkills()),
-      defend: mk(2, 'Defend', () => this.playerAct({ type: 'defend' })),
-      flee: mk(3, 'Flee', () => this.playerAct({ type: 'flee' })),
+      items: mk(2, 'Items', () => this.openItems()),
+      defend: mk(3, 'Defend', () => this.playerAct({ type: 'defend' })),
+      flee: mk(4, 'Flee', () => this.playerAct({ type: 'flee' })),
     };
     this.skillMenu = this.add.container(0, 0).setVisible(false);
     const autoBg = this.add.rectangle(W - 8, 8, 58, 18, 0x2a2f45).setOrigin(1, 0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
@@ -119,8 +121,9 @@ export class BattleScene extends Phaser.Scene {
     autoBg.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.auto = !this.auto; this.autoTxt.setText(`AUTO: ${this.auto ? 'ON' : 'OFF'}`); if (this.auto && !this.busy) this.step(); });
     this.input.keyboard.on('keydown-ONE', () => !this.busy && !this.auto && this.playerAct({ type: 'attack' }));
     this.input.keyboard.on('keydown-TWO', () => !this.busy && !this.auto && this.openSkills());
-    this.input.keyboard.on('keydown-THREE', () => !this.busy && !this.auto && this.playerAct({ type: 'defend' }));
-    this.input.keyboard.on('keydown-FOUR', () => !this.busy && !this.auto && this.playerAct({ type: 'flee' }));
+    this.input.keyboard.on('keydown-THREE', () => !this.busy && !this.auto && this.openItems());
+    this.input.keyboard.on('keydown-FOUR', () => !this.busy && !this.auto && this.playerAct({ type: 'defend' }));
+    this.input.keyboard.on('keydown-FIVE', () => !this.busy && !this.auto && this.playerAct({ type: 'flee' }));
   }
 
   openSkills() {
@@ -136,6 +139,25 @@ export class BattleScene extends Phaser.Scene {
       const t = this.add.text(x + 55, y + 15, e.text, font({ fontSize: '8px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
       bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
       this.skillMenu.add([bg, t]);
+    });
+    this.menu.setVisible(false); this.skillMenu.setVisible(true);
+  }
+
+  // Using an item takes your turn. AUTO never spends your potions.
+  openItems() {
+    const hero = this.c('hero'), boss = this.battle.combatants.some((c) => c.boss);
+    this.skillMenu.removeAll(true);
+    const useful = (p) => (p.hp ? hero.hp < hero.stats.maxHp : p.mp ? hero.mp < hero.stats.maxMp : p.cure ? ['poison', 'burn', 'bleed', 'slow'].some((s) => hero.statuses[s]) : p.smoke ? !boss : !hero.statuses[p.status.id]);
+    const list = G.data.potions.filter((p) => potionCount(G.state, p.id) > 0);
+    const entries = [...list.map((p) => ({ p, text: `${p.name}\nx${potionCount(G.state, p.id)}`, ok: useful(p), fn: () => this.playerAct({ type: 'item', potion: p }) })), { text: 'Back', ok: true, fn: () => this.showMain() }];
+    if (!list.length) this.say('No items. Buy or brew potions at the APOTHECARY in Millbrook.');
+    entries.forEach((e, i) => {
+      const x = 5 + (i % 5) * 94, y = 203 + Math.floor(i / 5) * 33;
+      const bg = this.add.rectangle(x, y, 91, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + (e.p ? 54 : 45), y + 15, e.text, font({ fontSize: '7px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70', wordWrap: { width: 72 } })).setOrigin(0.5);
+      bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
+      this.skillMenu.add([bg, t]);
+      if (e.p) this.skillMenu.add(this.add.sprite(x + 10, y + 15, 'sprites', frame(`icon_${e.p.icon}`)).setAlpha(e.ok ? 1 : 0.4));
     });
     this.menu.setVisible(false); this.skillMenu.setVisible(true);
   }
@@ -211,7 +233,8 @@ export class BattleScene extends Phaser.Scene {
       timing = 1 - blockFraction(grade); edge = blockEdge(grade);
       this.blocked = edge.parry ? 0 : blockFraction(grade);
     }
-    if (actor.side === 'player') this.lunge(this.views.hero.sprite, -18);
+    if (action.type === 'item') { G.state = spendPotion(G.state, action.potion.id); }
+    if (actor.side === 'player') { if (action.type !== 'item') this.lunge(this.views.hero.sprite, -18); }
     else this.lunge(this.views[actor.id].sprite, 18);
 
     const { events } = performAction(this.battle, action, timing, edge);
@@ -243,6 +266,11 @@ export class BattleScene extends Phaser.Scene {
       } else if (e.kind === 'heal') {
         this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
         lines.push(`${name(e.targetId)} recovers ${e.amount} HP.`);
+      } else if (e.kind === 'item') {
+        lines.push(`${actor.name} uses ${G.data.potions.find((p) => p.id === e.potionId).name}.`);
+      } else if (e.kind === 'mana') {
+        this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount} MP`, '#7ab8ff');
+        lines.push(`${name(e.targetId)} recovers ${e.amount} MP.`);
       } else if (e.kind === 'parry') {
         const me = this.views[e.actorId].sprite;
         this.floatText(me.x, me.y - 36, 'PARRY!', '#9ad0ff'); this.lunge(me, -22); this.cameras.main.flash(90, 154, 208, 255);
