@@ -93,15 +93,16 @@
   "node_flax": 48,
   "anvil": 49,
   "crate": 50,
-  "icon_sword": 51,
-  "icon_bow": 52,
-  "icon_staff": 53,
-  "icon_mace": 54,
-  "icon_dagger": 55,
-  "icon_spear": 56,
-  "icon_head": 57,
-  "icon_body": 58,
-  "icon_feet": 59,
-  "icon_charm": 60
+  "board": 51,
+  "icon_sword": 52,
+  "icon_bow": 53,
+  "icon_staff": 54,
+  "icon_mace": 55,
+  "icon_dagger": 56,
+  "icon_spear": 57,
+  "icon_head": 58,
+  "icon_body": 59,
+  "icon_feet": 60,
+  "icon_charm": 61
  }
 }

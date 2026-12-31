@@ -55,6 +55,7 @@ test('every greenvale spawn and the inn can be walked to from the start', () => 
   }
   assert.ok(seen.has(z.inn.y * z.width + z.inn.x), 'inn unreachable');
   assert.ok(seen.has(z.forge.y * z.width + z.forge.x), 'forge unreachable');
+  assert.ok(seen.has(z.board.y * z.width + z.board.x), 'board unreachable');
   assert.ok(seen.has(z.shop.y * z.width + z.shop.x), 'shop unreachable');
   for (const n of z.nodes) assert.ok(seen.has(n.y * z.width + n.x), `${n.id} unreachable`);
   for (const s of z.spawns) {

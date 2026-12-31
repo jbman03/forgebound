@@ -7,6 +7,7 @@ import { unlockedSkills, rankOf } from '../../rules/skills.js';
 import { attackMult, blockFraction, attackEdge, blockEdge } from '../../rules/timing.js';
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
+import { questKills } from '../../rules/quests.js';
 import { rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
 import { tutorialEvent } from '../tutorial.js';
@@ -49,6 +50,8 @@ export class BattleScene extends Phaser.Scene {
       this.views[e.id] = { sprite: s, ...this.makeBar(s.x, s.y - 34, e.name) };
     });
     const ps = this.add.sprite(360, 140, 'sprites', frame(`hero_${cls.id}_side0`)).setScale(SCALE).setFlipX(true);
+    const worn = G.data.recipesById[G.state.items.find((i) => i.id === G.state.equipped.weapon)?.recipe];
+    if (worn) this.add.sprite(331, 146, 'sprites', frame(`icon_${worn.icon}`)).setScale(2).setAngle(-35); // the weapon you forged
     this.views.hero = { sprite: ps, ...this.makeBar(360, 106, G.state.name, true) };
     this.targetMark = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 6, 0xf2c94c).setDepth(50);
     this.setTarget(enemies[0].id);
@@ -275,7 +278,7 @@ export class BattleScene extends Phaser.Scene {
       const gold = this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0);
       G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
       loot = rollLoot(this.enemyDefs, this.rng);
-      G.state = addMaterials(G.state, loot);
+      G.state = questKills(addMaterials(G.state, loot), G.data.quests, this.enemyDefs.map((d) => d.id));
       xpFrom = G.state.xp;
       const r = applyXp(G.state, classOf(), xp);
       G.state = r.state; ups = r.levelsGained;

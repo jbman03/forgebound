@@ -5,22 +5,29 @@ import { createRng } from '../../rules/rng.js';
 import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
+import * as Q from '../../rules/quests.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Materials'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
-const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store' };
+const TABS = { hero: ['Hero', 'Gear', 'Materials', 'Quests'], board: ['Quests'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', board: 'Millbrook Quest Board' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
 const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' ? `${Math.round(v * 100)}%` : v} ${LABEL[k] || k}`).join('  ');
+
+export const goalText = (q) => {
+  const g = q.goal, mon = G.data.monsters.find((m) => m.id === g.monster);
+  return { kill: () => `Defeat ${g.n > 1 ? `${g.n} ` : ''}${mon?.name}${g.n > 1 ? 's' : ''}`, bring: () => `Bring ${g.n} ${G.data.materialsById[g.material]?.name}`,
+    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}` }[g.type]();
+};
 
 export class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
 
   create({ mode = 'hero', tab } = {}) {
     this.mode = mode; this.tab = tab || TABS[mode][0];
-    this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null;
+    this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null; this.levels = 0;
     this.rng = createRng((G.state.rngState ^ Date.now()) >>> 0);
     this.input.keyboard.on('keydown-ESC', () => this.close());
     this.draw();
@@ -28,7 +35,7 @@ export class TownScene extends Phaser.Scene {
 
   close() {
     if (this.busy) return;
-    save(); this.scene.stop(); this.scene.resume('World');
+    save(); this.scene.stop(); this.scene.resume('World', { townLevels: this.levels });
   }
 
   t(x, y, s, o = {}) { return this.add.text(x, y, s, font({ fontSize: '9px', ...o })); }
@@ -52,7 +59,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + 47 + i * 98, 38, 94, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -100,6 +107,29 @@ export class TownScene extends Phaser.Scene {
       this.t(300, y, label); this.t(412, y, pct(full[k])).setOrigin(1, 0);
       if (d > 0.0001) this.t(466, y, `+${pct(d)}`, { color: '#7cdb7c' }).setOrigin(1, 0);
     });
+  }
+
+  drawQuests() {
+    const s = G.state, atBoard = this.mode === 'board', state = (q) => (Q.isDone(s, q.id) ? 'done' : !Q.isActive(s, q.id) ? 'new' : Q.questProgress(s, q).ready ? 'ready' : 'active');
+    const order = { ready: 0, active: 1, new: 2, done: 3 }, color = { ready: '#7cdb7c', active: '#f1e6c8', new: '#f2c94c', done: '#6a6a70' };
+    const rows = G.data.quests.filter((q) => (q.main ? Q.isActive(s, q.id) || Q.isDone(s, q.id) : atBoard || Q.isActive(s, q.id) || Q.isDone(s, q.id)))
+      .sort((a, b) => order[state(a)] - order[state(b)] || !!b.main - !!a.main);
+    const tag = (q) => ({ ready: 'DONE!', active: `${Q.questProgress(s, q).n}/${q.goal.n}`, new: 'NEW', done: 'finished' }[state(q)]);
+    const id = this.list(rows.map((q) => ({ key: q.id, text: `${q.main && state(q) !== 'done' ? 'STORY: ' : ''}${q.name}  ${tag(q)}`, color: color[state(q)] })), 'No quests right now.');
+    const q = G.data.quests.find((x) => x.id === id); if (!q) return;
+    const st = state(q);
+    this.t(RX, 58, q.name, { fontSize: '12px', color: '#f2c94c' });
+    this.t(RX, 74, `${q.main ? 'Story quest' : 'Side quest'}, best at level ${q.level} or higher`, { fontSize: '8px', color: DIM });
+    this.t(RX, 90, st === 'done' ? q.after : q.text, { wordWrap: { width: 252 }, lineSpacing: 2 });
+    if (st === 'done') return;
+    this.t(RX, 156, `Goal: ${goalText(q)}  (${Q.questProgress(s, q).n}/${q.goal.n})`, { color: st === 'ready' ? '#7cdb7c' : '#f1e6c8', wordWrap: { width: 252 } });
+    this.t(RX, 182, `Reward: ${Q.rewardText(q.reward, G.data.materialsById)}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 } });
+    if (!atBoard) { this.t(RX, 226, st === 'ready' ? 'Finished! Collect your reward at the QUESTS board in Millbrook.' : 'New quests are on the QUESTS board in Millbrook.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } }); return; }
+    if (st === 'new') this.btn(RX + 126, 228, 252, 'Accept quest', () => this.act(() => { G.state = Q.acceptQuest(G.state, q); this.msg = 'Quest accepted.'; }));
+    else this.btn(RX + 126, 228, 252, st === 'ready' ? 'Collect reward' : 'Not finished yet', () => this.act(() => {
+      const r = Q.turnIn(G.state, q, G.data.quests, classOf()); G.state = r.state; this.levels += r.levelsGained; this.sel = q.id;
+      this.msg = r.levelsGained ? `LEVEL UP! You are level ${G.state.level}.` : 'Reward collected!';
+    }), st === 'ready');
   }
 
   drawMaterials() {
@@ -155,7 +185,7 @@ export class TownScene extends Phaser.Scene {
         if (setting !== 'off') await new Promise((ok) => this.time.delayedCall(650, ok));
       }
       const { state, item } = C.craft(G.state, recipe, { prefer: this.prefer, anvil: C.anvilScore(taps), rng: this.rng });
-      G.state = state; save(); this.result = item;
+      G.state = Q.questCraft(state, G.data.quests, item); save(); this.result = item;
     } catch (e) { this.msg = e.message; this.bad = true; }
     this.busy = false; this.draw();
   }

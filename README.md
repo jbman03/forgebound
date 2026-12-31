@@ -22,6 +22,10 @@ Single-player, plays on phone (turned sideways) and PC.
 - **STORE:** spend gold on ready-made gear and materials, or sell gear you don't need.
 - **Grask One-Eye:** a level 8 boss north of the bandit camp. Forge good gear first.
 
+## Milestone 4, part 1 — Quests
+- A five-part story quest starts by itself and leads from the first rats to Grask One-Eye. A gold arrow points to your next goal.
+- Take side quests at the **QUESTS** board in Millbrook and collect rewards there. Some raise a stat for good.
+
 ## Controls
 | | PC | Phone |
 | --- | --- | --- |
@@ -30,7 +34,7 @@ Single-player, plays on phone (turned sideways) and PC.
 | Battle commands | Click, or keys 1-4 | Tap |
 | Timed tap | Space or click | Tap anywhere |
 | Gather | Space or J | TAKE button |
-| Hero / gear / skills | C / G / K | HERO button |
+| Hero / gear / skills / quests | C / G / K / Q | HERO button |
 | Menu | Esc | MENU (top right) |
 
 ## Feedback

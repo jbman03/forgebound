@@ -74,6 +74,7 @@ const zone = {
   playerStart: { x: 11, y: 18 },
   inn: { x: 7, y: 16 },
   forge: { x: 15, y: 25 }, anvil: { x: 17, y: 25 },
+  board: { x: 9, y: 20 }, boardPost: { x: 9, y: 19 },
   shop: { x: 13, y: 15 }, crate: { x: 15, y: 15 },
   nodes,
   spawns: [

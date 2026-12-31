@@ -129,7 +129,7 @@ boots = from_grid(['', '', '..oooo..oooo....', '..oBbo..oBbo....', '..oBbo..oBbo
 charm = from_grid(['', '...o......o.....', '...o......o.....', '....o....o......', '....o....o......', '.....o..o.......', '......oo........', '.....oooo.......',
                    '....oYYYYo......', '...oYGGGGYo.....', '...oYGWgGYo.....', '...oYGggGYo.....', '...oYGGGGYo.....', '....oYYYYo......', '.....oooo.......'],
                   {'o': OUT, 'Y': '#feae34', 'G': '#2ce8a5', 'g': '#1a9f73', 'W': '#ffffff'})
-for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89),
+for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
                  'icon_feet': boots, 'icon_charm': charm}.items(): add(name, im)

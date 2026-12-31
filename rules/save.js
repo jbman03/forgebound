@@ -2,6 +2,7 @@ import { MAX_RANK } from './skills.js';
 import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
+import { emptyQuests, questsProblem } from './quests.js';
 import { emptyCraftState, craftStateProblem } from './crafting.js';
 
 export const SAVE_VERSION = 1;
@@ -19,7 +20,7 @@ export function newGameState({ name, classId, seed, now = Date.now() }) {
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(),
+    ...emptyCraftState(), quests: emptyQuests(),
     createdAt: now, updatedAt: now,
   };
 }
@@ -51,6 +52,7 @@ function validate(o, classIds) {
   if (!isObj(p) || !isObj(p.kills) || !isObj(p.weapons) || !isNum(p.damageTaken, 0) || !isNum(p.damageAvoided, 0)
     || !isObj(p.crafts) || !isNum(p.gathered, 0)) bad('path');
   const craftBad = craftStateProblem(o); if (craftBad) bad(craftBad);
+  if (questsProblem(o.quests)) bad('quests');
 }
 
 export function migrate(obj, { classIds } = {}) {
@@ -63,6 +65,7 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.tutorial === undefined) obj.tutorial = 'done'; // existing players skip the new tutorial
   if (obj.tutorialStep === undefined) obj.tutorialStep = obj.tutorial === 'active' ? 'move' : 'done';
   for (const [k, v] of Object.entries(emptyCraftState())) if (obj[k] === undefined) obj[k] = v; // M3
+  if (obj.quests === undefined) obj.quests = emptyQuests(); // M4
   if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};
   if (isObj(obj.path) && obj.path.gathered === undefined) obj.path.gathered = 0;
   validate(obj, classIds);

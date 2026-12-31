@@ -8,6 +8,8 @@ import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
 import { TutorialOverlay } from '../ui/TutorialOverlay.js';
+import { mainQuest, questProgress, isActive, isDone } from '../../rules/quests.js';
+import { goalText } from './TownScene.js';
 import { tutorialEvent } from '../tutorial.js';
 
 const SPEED = 80, MON_SPEED = 32, CHASE_SPEED = 52, CHASE_RANGE = 48, RESPAWN_MS = 30000;
@@ -55,11 +57,12 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.monGroup, (_p, m) => this.onContact(m.getData('mon')));
 
     // input
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC,C,G,K');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC,C,G,K,Q');
     this.keys.SPACE.on('down', () => this.attack());
     this.keys.J.on('down', () => this.attack());
     this.keys.C.on('down', () => this.openTown('hero'));
     this.keys.G.on('down', () => this.openTown('hero', 'Gear'));
+    this.keys.Q.on('down', () => this.openTown('hero', 'Quests'));
     this.keys.K.on('down', () => this.openSkills());
     this.keys.ESC.on('down', () => this.openMenu());
     this.touch = new TouchControls(this, { onAction: () => this.attack() });
@@ -70,7 +73,7 @@ export class WorldScene extends Phaser.Scene {
     this.tutorial = new TutorialOverlay(this);
     this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); this.onBattleEnd(data); };
+    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) this.levelUpFx(); this.onBattleEnd(data); };
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       this.autosave();
@@ -151,12 +154,13 @@ export class WorldScene extends Phaser.Scene {
     this.pts = this.add.text(VIEW.width - 48, 6, 'HERO', font({ backgroundColor: '#00000088', color: '#f2c94c', padding: { x: 4, y: 2 } }))
       .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
     this.pts.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openTown('hero'); });
-    if (!this.sys.game.device.input.touch) this.add.text(VIEW.width - 6, 24, 'C hero  G gear  K skills', font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
+    if (!this.sys.game.device.input.touch) this.add.text(VIEW.width - 6, 24, 'C hero  G gear  K skills  Q quests', font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
     this.refreshHud();
   }
 
   refreshHud() {
     const h = playerHp();
+    this.refreshQuest();
     this.hudName.setText(G.state.name);
     this.hudLevel.setText(`Lv ${G.state.level}`);
     this.pts?.setText(G.state.skillPoints ? `HERO (${G.state.skillPoints})` : 'HERO');
@@ -166,6 +170,45 @@ export class WorldScene extends Phaser.Scene {
     const need = xpToNext(G.state.level), max = G.state.level >= LEVEL_CAP;
     this.xpBar.r.width = max ? 80 : 80 * Math.min(1, G.state.xp / need);
     this.xpBar.t.setText(max ? 'MAX' : `${G.state.xp}/${need} XP`);
+  }
+
+  // The story quest is always on screen, with a gold arrow pointing at where to go next.
+  refreshQuest() {
+    if (!this.qText) {
+      this.qText = this.add.text(6, 62, '', font({ fontSize: '8px', color: '#f2c94c', backgroundColor: '#0000008c', padding: { x: 4, y: 3 }, lineSpacing: 2 })).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
+      this.qText.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openTown('hero', 'Quests'); });
+      this.arrow = this.add.triangle(0, 0, 0, 0, 0, 10, 9, 5, 0xf2c94c).setStrokeStyle(1, 0x3a2a10).setDepth(13).setVisible(false);
+    }
+    const all = G.data.quests, active = all.filter((q) => isActive(G.state, q.id)), main = mainQuest(G.state, all);
+    const line = (q) => { const p = questProgress(G.state, q); return p.ready ? `${q.name}: done! Go to QUESTS board` : `${goalText(q)}  ${p.n}/${p.need}`; };
+    const shown = [main, ...active.filter((q) => !q.main).sort((a, b) => questProgress(G.state, b).ready - questProgress(G.state, a).ready)].filter(Boolean).slice(0, 3);
+    this.qText.setText(shown.map(line).join('\n')).setVisible(shown.length > 0);
+    const ready = active.filter((q) => questProgress(G.state, q).ready).map((q) => q.id);
+    if (this.readySeen) for (const id of ready) if (!this.readySeen.includes(id)) this.zoneBanner(`Quest done: ${all.find((q) => q.id === id).name}. Return to the QUESTS board!`, 200);
+    this.readySeen = ready;
+    this.boardMark?.setVisible(ready.length > 0 || all.some((q) => !q.main && !isActive(G.state, q.id) && !isDone(G.state, q.id)));
+    this.boardMark?.setColor(ready.length ? '#7cff8a' : '#f2c94c');
+    this.questGoal = main || shown[0] || null;
+  }
+
+  questTarget() {
+    const q = this.questGoal, z = this.zone; if (!q) return null;
+    const at = (p) => ({ x: p.x * 16 + 8, y: p.y * 16 + 8 }), near = (list) => list.sort((a, b) => Math.hypot(a.x - this.player.x, a.y - this.player.y) - Math.hypot(b.x - this.player.x, b.y - this.player.y))[0];
+    if (questProgress(G.state, q).ready) return at(z.board);
+    if (q.goal.type === 'kill') {
+      const live = this.monsters.filter((m) => m.alive && m.def.id === q.goal.monster).map((m) => ({ x: m.x, y: m.y }));
+      return near(live) || near(z.spawns.filter((s) => s.monsterIds.includes(q.goal.monster)).map((s) => ({ x: (s.area.x + s.area.w / 2) * 16, y: (s.area.y + s.area.h / 2) * 16 })));
+    }
+    if (q.goal.type === 'bring') return near(this.nodes.filter((n) => n.material === q.goal.material && n.sprite.visible).map((n) => ({ x: n.tx, y: n.ty }))) || null;
+    return at(z.forge);
+  }
+
+  pointArrow() {
+    const t = this.questTarget(), d = t && Math.hypot(t.x - this.player.x, t.y - this.player.y);
+    this.arrow.setVisible(!!t && d > 36);
+    if (!t || d <= 36) return;
+    const a = Math.atan2(t.y - this.player.y, t.x - this.player.x), r = 22 + Math.sin(this.time.now / 200) * 2;
+    this.arrow.setPosition(this.player.x + Math.cos(a) * r, this.player.y + Math.sin(a) * r).setRotation(a);
   }
 
   zoneBanner(text, y = 40) {
@@ -194,8 +237,11 @@ export class WorldScene extends Phaser.Scene {
     const sign = (p, text) => this.add.text(at(p).x, at(p).y - 26, text, font({ fontSize: '7px', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5).setDepth(12);
     this.add.sprite(at(z.anvil).x, at(z.anvil).y, 'sprites', frame('anvil')).setDepth(5);
     this.add.sprite(at(z.crate).x, at(z.crate).y, 'sprites', frame('crate')).setDepth(5);
+    this.add.sprite(at(z.boardPost).x, at(z.boardPost).y, 'sprites', frame('board')).setDepth(5);
+    sign(z.board, 'QUESTS').setY(at(z.boardPost).y - 12);
+    this.boardMark = this.add.text(at(z.boardPost).x, at(z.boardPost).y - 24, '!', font({ fontSize: '14px', stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(12);
     sign(z.forge, 'FORGE'); sign(z.shop, 'STORE'); sign(z.inn, 'INN');
-    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }];
+    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }];
     this.nodes = z.nodes.map((n) => ({ ...n, tx: at(n).x, ty: at(n).y, sprite: this.add.sprite(at(n).x, at(n).y, 'sprites', frame(`node_${n.material}`)).setDepth(8) }));
   }
 
@@ -219,6 +265,7 @@ export class WorldScene extends Phaser.Scene {
     const { state, find } = gather(G.state, n, this.rng, Date.now());
     G.state = state;
     this.nearNode = null;
+    this.refreshQuest();
     this.floatText(n.tx, n.ty, `+${find.qty} ${QUALITIES[find.quality]} ${G.data.materialsById[find.id].name}`, '#9ad08a');
     if (first) this.zoneBanner('Take materials to the FORGE in Millbrook to make gear.', 72);
     this.autosave();
@@ -338,6 +385,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.inBattle) return;
     this.checkInn();
     this.checkPlaces();
+    this.pointArrow();
     if (G.state.tutorial === 'active') {
       if (Math.hypot(this.player.x - this.startPos.x, this.player.y - this.startPos.y) > 32) tutorialEvent('moved');
       if (this.monsters.some((m) => m.alive && Math.hypot(m.x - this.player.x, m.y - this.player.y) < 72)) tutorialEvent('near_monster');
