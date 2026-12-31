@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRng } from '../rules/rng.js';
 import { deriveStats } from '../rules/stats.js';
 import { newGameState, serialize, deserialize } from '../rules/save.js';
+import { AREAS, buildArea } from '../rules/areas.js';
 import * as C from '../rules/crafting.js';
 
 const load = (n) => JSON.parse(readFileSync(`data/${n}.json`, 'utf8'));
@@ -13,7 +14,7 @@ const rich = (o = {}) => fresh({ level: 10, gold: 9999, materials: Object.fromEn
 const seq = (...v) => { const r = createRng(1); const n = r.next; r.next = () => (v.length ? v.shift() : n()); return r; };
 
 test('recipes: every material has a source, every class has a level 1 weapon, icons exist', () => {
-  const mats = new Set(load('materials').map((m) => m.id)), z = load('zones/greenvale'), frames = JSON.parse(readFileSync('assets/manifest.json')).frames;
+  const mats = new Set(load('materials').map((m) => m.id)), z = { nodes: [...load('zones/millbrook').nodes, ...AREAS.flatMap((a) => buildArea(a, a.seed || 7).nodes)] }, frames = JSON.parse(readFileSync('assets/manifest.json')).frames;
   const sources = new Set([...z.nodes.map((n) => n.material), ...load('monsters').flatMap((m) => m.drops.map((d) => d.id))]);
   for (const m of mats) assert.ok(sources.has(m), m);
   for (const n of z.nodes) assert.ok(`node_${n.material}` in frames);

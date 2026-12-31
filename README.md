@@ -26,6 +26,12 @@ Single-player, plays on phone (turned sideways) and PC.
 - A five-part story quest starts by itself and leads from the first rats to Grask One-Eye. A gold arrow points to your next goal.
 - Take side quests at the **QUESTS** board in Millbrook and collect rewards there. Some raise a stat for good.
 
+## World 1 — Town, three areas and a rift
+- **Millbrook** is a safe town. The **East Gate** leads to areas **1-1**, **1-2** and **1-3**.
+- Each area runs left to right and gets harder. A guardian holds the locked gate at the end; beat it to open the next area.
+- A **rift** gate is hidden off the path in 1-3. It's optional, its layout changes every visit, and its keeper drops Rare or better gear.
+- Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
+
 ## Save slots and difficulty
 - Three save slots: play, export, import or delete heroes from **Heroes and save slots** on the title screen.
 - Easy, Normal, Hard and **Sundered**. Each changes enemies, rewards, what the store sells, how good forged gear can get, and which unique item Grask drops. Change it any time in the Menu.

@@ -5,13 +5,14 @@ import { createRng } from '../../rules/rng.js';
 import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
+import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Materials', 'Quests'], board: ['Quests'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
-const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', board: 'Millbrook Quest Board' };
+const TABS = { hero: ['Hero', 'Gear', 'Materials', 'Quests'], board: ['Quests'], travel: ['World 1'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', board: 'Millbrook Quest Board', travel: 'East Gate: where to?' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
@@ -20,7 +21,7 @@ const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' ? `
 export const goalText = (q) => {
   const g = q.goal, mon = G.data.monsters.find((m) => m.id === g.monster);
   return { kill: () => `Defeat ${g.n > 1 ? `${g.n} ` : ''}${mon?.name}${g.n > 1 ? 's' : ''}`, bring: () => `Bring ${g.n} ${G.data.materialsById[g.material]?.name}`,
-    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}` }[g.type]();
+    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}`, clear: () => `Beat the guardian of area ${g.area}` }[g.type]();
 };
 
 export class TownScene extends Phaser.Scene {
@@ -60,7 +61,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + 47 + i * 98, 38, 94, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -109,6 +110,25 @@ export class TownScene extends Phaser.Scene {
       this.t(300, y, label); this.t(412, y, pct(full[k])).setOrigin(1, 0);
       if (d > 0.0001) this.t(466, y, `+${pct(d)}`, { color: '#7cdb7c' }).setOrigin(1, 0);
     });
+  }
+
+  drawTravel() {
+    const s = G.state, shown = AREAS.filter((a) => !a.isRift || isUnlocked(s, a.id));
+    if (this.sel == null) this.sel = (shown.find((a) => !a.isRift && isUnlocked(s, a.id) && !isCleared(s, a.id)) || shown[0]).id; // start on the next one to beat
+    const tag = (a) => (!isUnlocked(s, a.id) ? 'LOCKED' : isCleared(s, a.id) ? 'CLEARED' : a.isRift ? 'FOUND' : 'OPEN');
+    const color = { LOCKED: '#6a6a70', CLEARED: '#7cdb7c', OPEN: '#f2c94c', FOUND: '#7af0c8' };
+    const id = this.list(shown.map((a) => ({ key: a.id, text: `${a.isRift ? '' : `${a.id}  `}${a.name}  ${tag(a)}`, color: color[tag(a)] })), '');
+    this.t(LX, 62 + shown.length * 20 + 6, 'World 2: Ashwood is still being built.', { fontSize: '8px', color: DIM });
+    const a = areaOf(id), open = isUnlocked(s, id), boss = G.data.monsters.find((m) => m.id === a.guardian[0]);
+    this.t(RX, 58, a.isRift ? a.name : `Area ${a.id}: ${a.name}`, { fontSize: '11px', color: '#f2c94c' });
+    this.t(RX, 74, `Enemies: level ${a.levels[0]} to ${a.levels[1]}.  You are level ${s.level}.`, { fontSize: '8px', color: s.level + 1 < a.levels[0] ? '#ff9a8a' : DIM });
+    this.t(RX, 92, a.text, { wordWrap: { width: 252 }, lineSpacing: 2 });
+    this.t(RX, 150, `Guardian: ${boss.name}, level ${boss.level}`, { color: '#ffb35c' });
+    if (!open) this.t(RX, 170, 'Beat the guardian of the area before this one to open it.', { fontSize: '8px', color: '#ff9a8a', wordWrap: { width: 252 } });
+    this.btn(RX + 126, 228, 252, open ? `Go to ${a.isRift ? 'the rift' : a.id}` : 'Locked', () => {
+      if (a.isRift) G.state.riftSeed = 1 + Math.floor(Math.random() * 1e9);
+      save(); this.scene.stop(); this.scene.resume('World', { travel: a.id });
+    }, open);
   }
 
   drawQuests() {

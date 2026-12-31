@@ -181,5 +181,224 @@
         "bonus": 0.3
       }
     ]
+  },
+  {
+    "id": "barley_king",
+    "name": "The Barley King",
+    "family": "beast",
+    "level": 3,
+    "boss": true,
+    "base": {
+      "STR": 13,
+      "DEX": 6,
+      "INT": 2,
+      "WIS": 3,
+      "VIT": 16
+    },
+    "xp": 350,
+    "gold": [
+      15,
+      25
+    ],
+    "skills": [],
+    "sprite": "mon_rat",
+    "drops": [
+      {
+        "id": "rough_hide",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.2
+      },
+      {
+        "id": "flax",
+        "chance": 1,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "mother_mire",
+    "name": "Mother Mire",
+    "family": "ooze",
+    "level": 5,
+    "boss": true,
+    "base": {
+      "STR": 18,
+      "DEX": 3,
+      "INT": 4,
+      "WIS": 8,
+      "VIT": 23
+    },
+    "xp": 550,
+    "gold": [
+      30,
+      45
+    ],
+    "skills": [
+      "mire_wave"
+    ],
+    "sprite": "mon_slime",
+    "drops": [
+      {
+        "id": "slime_gel",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.3
+      },
+      {
+        "id": "spider_silk",
+        "chance": 0.6,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "rift_bat",
+    "name": "Rift Bat",
+    "family": "rift",
+    "level": 7,
+    "base": {
+      "STR": 12,
+      "DEX": 13,
+      "INT": 3,
+      "WIS": 4,
+      "VIT": 6
+    },
+    "xp": 260,
+    "gold": [
+      8,
+      16
+    ],
+    "skills": [],
+    "sprite": "mon_bat",
+    "drops": [
+      {
+        "id": "rough_hide",
+        "chance": 0.6,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      },
+      {
+        "id": "spider_silk",
+        "chance": 0.4,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "rift_shade",
+    "name": "Rift Shade",
+    "family": "rift",
+    "level": 8,
+    "base": {
+      "STR": 12,
+      "DEX": 8,
+      "INT": 8,
+      "WIS": 8,
+      "VIT": 8
+    },
+    "xp": 320,
+    "gold": [
+      12,
+      20
+    ],
+    "skills": [
+      "dirty_blade"
+    ],
+    "sprite": "mon_shade",
+    "drops": [
+      {
+        "id": "scrap_iron",
+        "chance": 0.7,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      },
+      {
+        "id": "spider_silk",
+        "chance": 0.4,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "vorl",
+    "name": "Vorl, Keeper of the Hollow",
+    "family": "rift",
+    "level": 10,
+    "boss": true,
+    "chest": true,
+    "base": {
+      "STR": 30,
+      "DEX": 10,
+      "INT": 8,
+      "WIS": 14,
+      "VIT": 42
+    },
+    "xp": 1200,
+    "gold": [
+      90,
+      130
+    ],
+    "skills": [
+      "ogre_slam"
+    ],
+    "sprite": "mon_vorl",
+    "drops": [
+      {
+        "id": "ogre_tusk",
+        "chance": 0.5,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "scrap_iron",
+        "chance": 1,
+        "qty": [
+          3,
+          5
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "spider_silk",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.4
+      }
+    ]
   }
 ]

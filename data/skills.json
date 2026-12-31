@@ -553,5 +553,22 @@
     "kind": "physical",
     "timed": false,
     "unlock": 1
+  },
+  {
+    "id": "mire_wave",
+    "name": "Mire Wave",
+    "description": "A slap of heavy ooze that slows.",
+    "mp": 8,
+    "target": "enemy",
+    "mult": 1.2,
+    "kind": "physical",
+    "timed": false,
+    "unlock": 1,
+    "status": {
+      "id": "slow",
+      "turns": 2,
+      "chance": 0.7,
+      "power": 0
+    }
   }
 ]

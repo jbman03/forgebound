@@ -15,7 +15,7 @@ export function tutorialEvent(event) {
 
 export function startTutorial() {
   G.state.tutorial = 'active'; G.state.tutorialStep = 'move';
-  G.state.pos = { zone: 'greenvale', x: null, y: null };
+  G.state.pos = { zone: 'millbrook', x: null, y: null };
   G.tutorialReset = true; // World's shutdown autosave must not write the old spot back
   save();
 }

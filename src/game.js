@@ -1,5 +1,6 @@
 // Shared game context: loaded data + the live GameState.
 import { deriveStats } from '../rules/stats.js';
+import { TOWN, areaOf, buildArea } from '../rules/areas.js';
 import { gearTotals } from '../rules/crafting.js';
 import { writeSave } from './storage.js';
 
@@ -10,10 +11,18 @@ export function setData(cache) {
   G.data = {
     classes: arr('classes'), monsters: arr('monsters'), skills: arr('skills'),
     materials: arr('materials'), recipes: arr('recipes'), quests: arr('quests'),
-    zones: { greenvale: arr('zone_greenvale') }, manifest: arr('manifest'),
+    zones: { [TOWN]: arr('zone_millbrook') }, manifest: arr('manifest'),
   };
   G.data.recipesById = Object.fromEntries(G.data.recipes.map((r) => [r.id, r]));
   G.data.materialsById = Object.fromEntries(G.data.materials.map((m) => [m.id, m]));
+}
+
+// The town comes from a file; areas are generated once and kept. Rifts are rebuilt for each visit's seed.
+export function zoneFor(id) {
+  const def = areaOf(id);
+  if (!def) return G.data.zones[TOWN];
+  if (def.isRift) return buildArea(def, G.state.riftSeed);
+  return (G.data.zones[id] ??= buildArea(def));
 }
 
 export const classOf = (id = G.state.classId) => G.data.classes.find((c) => c.id === id);

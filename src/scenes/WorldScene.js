@@ -1,10 +1,12 @@
-// Greenvale exploration: tile map, free movement, roaming monsters, encounters.
+// Town and area exploration: tile map, free movement, roaming monsters, gates, encounters.
 import { VIEW, ZOOM } from '../view.js';
-import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
+import { G, zoneFor, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
 import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
 import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
 import { diffOf } from '../../rules/difficulty.js';
+import { BLOCKING, TOWN, areaOf, isCleared, clearArea, findRift } from '../../rules/areas.js';
+import { domConfirm } from '../ui/dom.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -14,7 +16,6 @@ import { goalText } from './TownScene.js';
 import { tutorialEvent } from '../tutorial.js';
 
 const SPEED = 80, MON_SPEED = 32, CHASE_SPEED = 52, CHASE_RANGE = 48, RESPAWN_MS = 30000;
-const BLOCKING = [3, 4, 5, 6, 8, 9, 11, 12, 14];
 
 export class WorldScene extends Phaser.Scene {
   constructor() { super('World'); }
@@ -23,10 +24,11 @@ export class WorldScene extends Phaser.Scene {
     // The scene object is reused each time the map opens: drop anything left from the last visit.
     this.qText = this.arrow = this.boardMark = this.nodeTip = this.banner = this.nearNode = this.atPlace = this.readySeen = this.pendingPack = null;
     this.inBattle = false; this.atInn = false;
-    if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: 'greenvale', x: null, y: null }; }
-    const zone = this.zone = G.data.zones[G.state.pos.zone] || G.data.zones.greenvale;
+    if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: TOWN, x: null, y: null }; }
+    const zone = this.zone = zoneFor(G.state.pos.zone);
+    this.area = areaOf(zone.id); this.leaving = false; this.gateAsk = false;
     this.rng = createRng(G.state.rngState);
-    this.cameras.main.setBackgroundColor('#2e6b2a');
+    this.cameras.main.setBackgroundColor(zone.theme === 'rift' ? '#14121f' : '#2e6b2a');
 
     // map
     const rows = [];
@@ -52,6 +54,7 @@ export class WorldScene extends Phaser.Scene {
     this.followPlayer(true);
 
     this.buildPlaces();
+    this.buildGates();
 
     // monsters
     this.monsters = [];
@@ -77,7 +80,7 @@ export class WorldScene extends Phaser.Scene {
     this.tutorial = new TutorialOverlay(this);
     this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) this.levelUpFx(); this.onBattleEnd(data); };
+    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) this.levelUpFx(); if (data?.travel) { this.travelTo(data.travel); return; } this.onBattleEnd(data); };
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       this.autosave();
@@ -85,7 +88,7 @@ export class WorldScene extends Phaser.Scene {
       this.input.keyboard.removeAllKeys(true);
       this.touch.destroy();
     });
-    this.zoneBanner(zone.name);
+    this.zoneBanner(this.area ? (this.area.isRift ? zone.name : `Area ${zone.id}\n${zone.name}`) : zone.name);
   }
 
   followPlayer(snap = false) {
@@ -120,10 +123,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   spawnPack(sp) {
-    const n = Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]));
-    const center = this.randomOpenTile(sp.area);
+    const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]));
+    const center = sp.guardian ? { x: (sp.area.x + sp.area.w / 2) * 16, y: (sp.area.y + sp.area.h / 2) * 16 } : this.randomOpenTile(sp.area);
     for (let i = 0; i < n; i++) {
-      const def = monsterOf(this.rng.pick(sp.monsterIds));
+      const def = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds));
       const p = i === 0 ? center : { x: center.x + this.rng.int(-14, 14), y: center.y + this.rng.int(-14, 14) };
       const s = this.monGroup.create(p.x, p.y, 'sprites', frame(def.sprite));
       s.body.setSize(12, 8).setOffset(2, 8);
@@ -200,13 +203,18 @@ export class WorldScene extends Phaser.Scene {
   questTarget() {
     const q = this.questGoal, z = this.zone; if (!q) return null;
     const at = (p) => ({ x: p.x * 16 + 8, y: p.y * 16 + 8 }), near = (list) => list.sort((a, b) => Math.hypot(a.x - this.player.x, a.y - this.player.y) - Math.hypot(b.x - this.player.x, b.y - this.player.y))[0];
-    if (questProgress(G.state, q).ready) return at(z.board);
+    const area = this.area, away = area ? at(z.backGate) : at(z.travelGate), ready = questProgress(G.state, q).ready;
+    if (ready) return area ? away : at(z.board);
+    if (['wear', 'craft', 'upgrade'].includes(q.goal.type)) return area ? away : at(z.forge);
+    if (q.goal.type === 'clear') return area?.id === q.goal.area || (area && this.gateOpen && area.next) ? at(z.endGate) : away;
+    const here = z.spawns.some((s) => s.monsterIds.includes(q.goal.monster)) || (q.goal.type === 'bring' && z.nodes.some((n) => n.material === q.goal.material));
+    if (!here) return area && area.next && this.gateOpen ? at(z.endGate) : away;
     if (q.goal.type === 'kill') {
       const live = this.monsters.filter((m) => m.alive && m.def.id === q.goal.monster).map((m) => ({ x: m.x, y: m.y }));
       return near(live) || near(z.spawns.filter((s) => s.monsterIds.includes(q.goal.monster)).map((s) => ({ x: (s.area.x + s.area.w / 2) * 16, y: (s.area.y + s.area.h / 2) * 16 })));
     }
     if (q.goal.type === 'bring') return near(this.nodes.filter((n) => n.material === q.goal.material && n.sprite.visible).map((n) => ({ x: n.tx, y: n.ty }))) || null;
-    return at(z.forge);
+    return null;
   }
 
   pointArrow() {
@@ -240,6 +248,9 @@ export class WorldScene extends Phaser.Scene {
   // Forge, store and gathering spots.
   buildPlaces() {
     const z = this.zone, at = (p) => ({ x: p.x * 16 + 8, y: p.y * 16 + 8 });
+    this.nodes = z.nodes.map((n) => ({ ...n, tx: at(n).x, ty: at(n).y, sprite: this.add.sprite(at(n).x, at(n).y, 'sprites', frame(`node_${n.material}`)).setDepth(8) }));
+    this.places = [];
+    if (!z.forge) return;
     const sign = (p, text) => this.add.text(at(p).x, at(p).y - 26, text, font({ fontSize: '7px', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5).setDepth(12);
     this.add.sprite(at(z.anvil).x, at(z.anvil).y, 'sprites', frame('anvil')).setDepth(5);
     this.add.sprite(at(z.crate).x, at(z.crate).y, 'sprites', frame('crate')).setDepth(5);
@@ -247,8 +258,7 @@ export class WorldScene extends Phaser.Scene {
     sign(z.board, 'QUESTS').setY(at(z.boardPost).y - 12);
     this.boardMark = this.add.text(at(z.boardPost).x, at(z.boardPost).y - 24, '!', font({ fontSize: '14px', stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(12);
     sign(z.forge, 'FORGE'); sign(z.shop, 'STORE'); sign(z.inn, 'INN');
-    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }];
-    this.nodes = z.nodes.map((n) => ({ ...n, tx: at(n).x, ty: at(n).y, sprite: this.add.sprite(at(n).x, at(n).y, 'sprites', frame(`node_${n.material}`)).setDepth(8) }));
+    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }, { mode: 'travel', ...at(z.travel) }];
   }
 
   checkPlaces() {
@@ -333,7 +343,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.flash(180, 255, 255, 255);
     this.time.delayedCall(200, () => {
       this.scene.pause();
-      this.scene.launch('Battle', { enemies: pack.map((m) => m.def), opener });
+      this.scene.launch('Battle', { enemies: pack.map((m) => m.def), opener, theme: this.zone.theme });
     });
   }
 
@@ -349,11 +359,11 @@ export class WorldScene extends Phaser.Scene {
         m.alive = false; m.sprite.disableBody(true, true); m.label?.setVisible(false);
         this.time.delayedCall(m.spawn.respawnMs || RESPAWN_MS, () => this.respawn(m));
       }
+      if (pack[0]?.spawn.guardian) this.openGate();
     } else if (data.result === 'lost') {
-      const r = G.state.respawn.x != null ? G.state.respawn : { x: this.zone.inn.x * 16 + 8, y: this.zone.inn.y * 16 + 8 };
-      this.player.setPosition(r.x, r.y);
-      this.followPlayer(true);
-      this.cameras.main.fadeIn(600);
+      const inn = G.data.zones[TOWN].inn;
+      this.travelTo(TOWN, { x: inn.x * 16 + 8, y: inn.y * 16 + 8 });
+      return;
     }
     this.safeUntil = this.time.now + 1500;
     this.refreshHud();
@@ -367,14 +377,80 @@ export class WorldScene extends Phaser.Scene {
   }
 
   autosave() {
-    if (G.tutorialReset) return;
-    if (!this.player) return;
+    if (G.tutorialReset || this.leaving || !this.player) return;
     G.state.pos = { zone: this.zone.id, x: Math.round(this.player.x), y: Math.round(this.player.y) };
     G.state.rngState = this.rng.state();
     save();
   }
 
+  // Leave this map. The new one opens fresh, with its monsters back.
+  travelTo(id, at = null) {
+    if (this.leaving) return;
+    this.autosave();
+    this.leaving = true;
+    G.state.rngState = this.rng.state();
+    G.state.pos = { zone: id, x: at ? Math.round(at.x) : null, y: at ? Math.round(at.y) : null };
+    save();
+    this.player.setVelocity(0, 0); this.monGroup.setVelocity(0, 0);
+    this.cameras.main.fadeOut(180);
+    this.time.delayedCall(200, () => this.scene.restart());
+  }
+
+  at(p) { return { x: p.x * 16 + 8, y: p.y * 16 + 8 }; }
+
+  buildGates() {
+    const z = this.zone, put = (p, key) => this.add.sprite(this.at(p).x, this.at(p).y, 'sprites', frame(key)).setDepth(7);
+    const sign = (p, text, dy = -13) => this.add.text(this.at(p).x, this.at(p).y + dy, text, font({ fontSize: '7px', align: 'center', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12);
+    if (z.travelGate) { put(z.travelGate, 'gate_open'); sign(z.travelGate, 'EAST GATE').setX(this.at(z.travelGate).x - 14); }
+    if (!this.area) return;
+    put(z.backGate, 'gate_open'); sign(z.backGate, this.area.isRift ? 'LEAVE' : 'TOWN').setX(this.at(z.backGate).x + 4);
+    const open = !this.area.isRift && isCleared(G.state, z.id);
+    this.endGate = put(z.endGate, open ? 'gate_open' : 'gate_closed');
+    this.endSign = sign(z.endGate, open ? this.nextName() : 'LOCKED').setX(this.at(z.endGate).x - 6);
+    this.gateOpen = open;
+    const e = this.at(z.endGate);
+    this.gateWall = this.physics.add.staticImage(e.x, e.y, 'sprites', frame('gate_closed')).setVisible(false);
+    this.gateWall.body.enable = !open;
+    this.physics.add.collider(this.player, this.gateWall);
+    if (z.riftGate) { this.riftSprite = put(z.riftGate, 'rift_gate'); sign(z.riftGate, 'RIFT').setColor('#7af0c8'); this.tweens.add({ targets: this.riftSprite, alpha: 0.55, duration: 900, yoyo: true, repeat: -1 }); }
+  }
+
+  nextName() { return this.area.isRift ? 'EXIT' : this.area.next || 'TOWN'; }
+
+  openGate() {
+    const first = !isCleared(G.state, this.area.id);
+    G.state = clearArea(G.state, this.area.id);
+    this.gateOpen = true; this.gateWall.body.enable = false;
+    this.endGate.setFrame(frame('gate_open')); this.endSign.setText(this.nextName());
+    const text = this.area.isRift ? 'The rift is quiet. The way out is open.'
+      : !this.area.next ? (first ? 'WORLD 1 CLEARED!\nThe road to Ashwood is coming next.' : 'The gate is open.')
+        : first ? `AREA ${this.area.id} CLEARED!\nThe gate to ${this.area.next} is open.` : 'The gate is open.';
+    this.time.delayedCall(this.banner?.active ? 2600 : 0, () => { if (!this.leaving) this.zoneBanner(text, 100); });
+  }
+
+  checkGates() {
+    const z = this.zone, near = (p, d = 13) => p && Math.hypot(this.player.x - this.at(p).x, this.player.y - this.at(p).y) < d;
+    if (!this.area || this.leaving) return;
+    const parent = () => { const p = zoneFor(this.area.parent).riftGate; this.travelTo(this.area.parent, { x: p.x * 16 + 8, y: p.y * 16 + 28 }); };
+    if (near(z.backGate, 11)) return this.area.isRift ? parent() : this.travelTo(TOWN, this.at({ x: 26, y: 18 }));
+    if (this.gateOpen && near(z.endGate)) return this.area.isRift ? parent() : this.area.next ? this.travelTo(this.area.next) : this.travelTo(TOWN, this.at({ x: 26, y: 18 }));
+    const atRift = near(z.riftGate);
+    if (atRift && !this.gateAsk) this.askRift();
+    if (!atRift && !this.asking) this.gateAsk = false;
+  }
+
+  async askRift() {
+    const rift = areaOf(this.area.rift);
+    this.gateAsk = true; this.asking = true;
+    G.state = findRift(G.state, rift.id); this.player.setVelocity(0, 0); this.scene.pause();
+    const yes = await domConfirm(`Enter the rift? Enemies are level ${rift.levels[0]} to ${rift.levels[1]}. It's optional, and the keeper drops a chest with Rare or better gear.`, 'Enter the rift', { cancelText: 'Not yet' });
+    this.asking = false;
+    this.input.keyboard.resetKeys(); this.scene.resume();
+    if (yes) { G.state.riftSeed = 1 + Math.floor(Math.random() * 1e9); this.travelTo(rift.id); }
+  }
+
   checkInn() {
+    if (!this.zone.inn) return;
     const inn = { x: this.zone.inn.x * 16 + 8, y: this.zone.inn.y * 16 + 8 };
     const near = Math.hypot(this.player.x - inn.x, this.player.y - inn.y) < 10;
     if (near && !this.atInn) {
@@ -387,10 +463,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(time) {
+    if (this.leaving) return;
     this.followPlayer();
     if (this.inBattle) return;
     this.checkInn();
     this.checkPlaces();
+    this.checkGates();
+    if (this.leaving || !this.scene.isActive()) return;
     this.pointArrow();
     if (G.state.tutorial === 'active') {
       if (Math.hypot(this.player.x - this.startPos.x, this.player.y - this.startPos.y) > 32) tutorialEvent('moved');

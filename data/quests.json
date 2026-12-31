@@ -1,12 +1,239 @@
 [
-  { "id": "m1", "main": true, "level": 1, "name": "Teeth in the Barley", "goal": { "type": "kill", "monster": "field_rat", "n": 4 }, "text": "Elder Maren: Something has the rats bold. They are eating next winter's bread. Thin them out in the fields east of the village.", "reward": { "xp": 200, "gold": 20, "materials": { "copper_ore": 4, "greenwood": 4, "flax": 3, "slime_gel": 2, "rough_hide": 2 } }, "after": "Elder Maren: Good work. Take these materials. Bare hands won't keep you alive out there." },
-  { "id": "m2", "main": true, "level": 1, "name": "The Cold Anvil", "goal": { "type": "wear", "slots": ["weapon"], "n": 1 }, "text": "Elder Maren: Our smith left when the rifts opened, but his anvil still stands. Forge a weapon at the FORGE and wear it.", "reward": { "xp": 300, "gold": 30, "materials": { "rough_hide": 7, "flax": 4 } }, "after": "Elder Maren: The anvil rang today. I had forgotten the sound. Use this hide for armor." },
-  { "id": "m3", "main": true, "level": 2, "name": "Dressed for Trouble", "goal": { "type": "wear", "slots": ["head", "body", "feet"], "n": 3 }, "text": "Elder Maren: Bandits have camped across the river. Before you go near them, wear something on your head, body and feet. Forge it or buy it at the STORE.", "reward": { "xp": 500, "gold": 50 }, "after": "Elder Maren: Now you look like someone they should worry about." },
-  { "id": "m4", "main": true, "level": 5, "name": "Smoke Over the River", "goal": { "type": "kill", "monster": "bandit_scout", "n": 4 }, "text": "Elder Maren: The camp is far to the south-east, past the last bridge. Drive off the scouts. They fight in pairs, so go in healthy.", "reward": { "xp": 800, "gold": 80, "materials": { "scrap_iron": 5, "spider_silk": 2 } }, "after": "Elder Maren: One scout talked. They pay tribute to something with one eye, in the clearing north of their camp." },
-  { "id": "m5", "main": true, "level": 8, "name": "Grask One-Eye", "goal": { "type": "kill", "monster": "grask", "n": 1 }, "text": "Elder Maren: An ogre came through the rifts, and the bandits feed him what they steal from us. Upgrade your gear first, then end it.", "reward": { "xp": 1000, "gold": 150, "skillPoints": 2 }, "after": "Elder Maren: He carried old forge iron, stamped with a mark from before the Sundering. The road to Ashwood holds the rest of that story." },
-  { "id": "s1", "level": 2, "name": "Slippery Banks", "goal": { "type": "kill", "monster": "meadow_slime", "n": 5 }, "text": "The ferryman: Slimes have coated the river banks. I have fallen in twice. Clear five of them.", "reward": { "xp": 300, "gold": 25, "stat": { "VIT": 1 } }, "after": "The ferryman: Dry boots at last!" },
-  { "id": "s2", "level": 1, "name": "Bandages for Millbrook", "goal": { "type": "bring", "material": "flax", "n": 6 }, "text": "The healer: I am down to my last roll of cloth. Bring me six flax. The blue-flowered plants grow in the grass around the village.", "reward": { "xp": 250, "gold": 20, "stat": { "WIS": 1 } }, "after": "The healer: These will be put to good use. Perhaps on you." },
-  { "id": "s3", "level": 4, "name": "Eight-Legged Weavers", "goal": { "type": "bring", "material": "spider_silk", "n": 4 }, "text": "The tailor: Spider silk makes thread that never snaps. Fetching it from the spiders is the hard part. I need four.", "reward": { "xp": 400, "gold": 60, "stat": { "DEX": 1 } }, "after": "The tailor: Lovely. Still sticky, but lovely." },
-  { "id": "s4", "level": 1, "name": "A Finer Hand", "goal": { "type": "craft", "grade": 1, "n": 1 }, "text": "The old smith's daughter: Anyone can bend copper. Forge me something Uncommon or better and I will teach you what he taught me.", "reward": { "xp": 300, "skillPoints": 1 }, "after": "The smith's daughter: He would have grunted at that. It means he liked it." },
-  { "id": "s5", "level": 3, "name": "Three Folds Strong", "goal": { "type": "upgrade", "plus": 3, "n": 1 }, "text": "The old smith's daughter: Good gear is made once. Great gear is worked again and again. Bring any piece to +3 at the FORGE.", "reward": { "xp": 400, "gold": 40, "stat": { "STR": 1 } }, "after": "The smith's daughter: Three folds. It will hold when you need it to." }
+  {
+    "id": "m1",
+    "main": true,
+    "level": 1,
+    "name": "Teeth in the Barley",
+    "goal": {
+      "type": "kill",
+      "monster": "field_rat",
+      "n": 4
+    },
+    "text": "Elder Maren: Something has the rats bold. They are eating next winter's bread. Take the road through the EAST GATE to area 1-1 and thin them out.",
+    "reward": {
+      "xp": 200,
+      "gold": 20,
+      "materials": {
+        "copper_ore": 4,
+        "greenwood": 4,
+        "flax": 3,
+        "slime_gel": 2,
+        "rough_hide": 2
+      }
+    },
+    "after": "Elder Maren: Good work. Take these materials. Bare hands won't keep you alive out there."
+  },
+  {
+    "id": "m2",
+    "main": true,
+    "level": 1,
+    "name": "The Cold Anvil",
+    "goal": {
+      "type": "wear",
+      "slots": [
+        "weapon"
+      ],
+      "n": 1
+    },
+    "text": "Elder Maren: Our smith left when the rifts opened, but his anvil still stands. Forge a weapon at the FORGE and wear it.",
+    "reward": {
+      "xp": 300,
+      "gold": 30,
+      "materials": {
+        "rough_hide": 7,
+        "flax": 4
+      }
+    },
+    "after": "Elder Maren: The anvil rang today. I had forgotten the sound. Use this hide for armor."
+  },
+  {
+    "id": "m3",
+    "main": true,
+    "level": 2,
+    "name": "Dressed for Trouble",
+    "goal": {
+      "type": "wear",
+      "slots": [
+        "head",
+        "body",
+        "feet"
+      ],
+      "n": 3
+    },
+    "text": "Elder Maren: Bandits have camped across the river. Before you go near them, wear something on your head, body and feet. Forge it or buy it at the STORE.",
+    "reward": {
+      "xp": 500,
+      "gold": 50
+    },
+    "after": "Elder Maren: Now you look like someone they should worry about."
+  },
+  {
+    "id": "c1",
+    "main": true,
+    "level": 3,
+    "name": "A Crown of Straw",
+    "goal": {
+      "type": "clear",
+      "area": "1-1",
+      "n": 1
+    },
+    "text": "Elder Maren: The rats follow one of their own, a brute the farmers call the Barley King. He sits at the far end of area 1-1. Beat him and the gate to the river opens.",
+    "reward": {
+      "xp": 600,
+      "gold": 60
+    },
+    "after": "Elder Maren: He wore a crown? Straw or not, I am glad it's off."
+  },
+  {
+    "id": "c2",
+    "main": true,
+    "level": 5,
+    "name": "What Blocks the River Road",
+    "goal": {
+      "type": "clear",
+      "area": "1-2",
+      "n": 1
+    },
+    "text": "Elder Maren: The bandits come from beyond the river. Cross area 1-2 and get past whatever has settled in front of its gate.",
+    "reward": {
+      "xp": 800,
+      "gold": 80,
+      "materials": {
+        "scrap_iron": 3,
+        "spider_silk": 2
+      }
+    },
+    "after": "Elder Maren: That thing was as big as a barn? Then the road ahead must be worse."
+  },
+  {
+    "id": "m4",
+    "main": true,
+    "level": 5,
+    "name": "Smoke Over the River",
+    "goal": {
+      "type": "kill",
+      "monster": "bandit_scout",
+      "n": 4
+    },
+    "text": "Elder Maren: The road past the river, area 1-3, belongs to bandits now. Drive off the scouts. Later on they fight in pairs, so go in healthy.",
+    "reward": {
+      "xp": 800,
+      "gold": 80,
+      "materials": {
+        "scrap_iron": 5,
+        "spider_silk": 2
+      }
+    },
+    "after": "Elder Maren: One scout talked. They pay tribute to something with one eye, at the far end of their road."
+  },
+  {
+    "id": "m5",
+    "main": true,
+    "level": 8,
+    "name": "Grask One-Eye",
+    "goal": {
+      "type": "kill",
+      "monster": "grask",
+      "n": 1
+    },
+    "text": "Elder Maren: An ogre came through the rifts, and the bandits feed him what they steal from us. He waits at the end of area 1-3. Upgrade your gear first, then end it.",
+    "reward": {
+      "xp": 1000,
+      "gold": 150,
+      "skillPoints": 2
+    },
+    "after": "Elder Maren: He carried old forge iron, stamped with a mark from before the Sundering. The road to Ashwood holds the rest of that story."
+  },
+  {
+    "id": "s1",
+    "level": 2,
+    "name": "Slippery Banks",
+    "goal": {
+      "type": "kill",
+      "monster": "meadow_slime",
+      "n": 5
+    },
+    "text": "The ferryman: Slimes have coated the river banks in area 1-2. I have fallen in twice. Clear five of them.",
+    "reward": {
+      "xp": 300,
+      "gold": 25,
+      "stat": {
+        "VIT": 1
+      }
+    },
+    "after": "The ferryman: Dry boots at last!"
+  },
+  {
+    "id": "s2",
+    "level": 1,
+    "name": "Bandages for Millbrook",
+    "goal": {
+      "type": "bring",
+      "material": "flax",
+      "n": 6
+    },
+    "text": "The healer: I am down to my last roll of cloth. Bring me six flax. The blue-flowered plants grow around the village and in the areas past the gate.",
+    "reward": {
+      "xp": 250,
+      "gold": 20,
+      "stat": {
+        "WIS": 1
+      }
+    },
+    "after": "The healer: These will be put to good use. Perhaps on you."
+  },
+  {
+    "id": "s3",
+    "level": 4,
+    "name": "Eight-Legged Weavers",
+    "goal": {
+      "type": "bring",
+      "material": "spider_silk",
+      "n": 4
+    },
+    "text": "The tailor: Spider silk makes thread that never snaps. Fetching it from the spiders is the hard part. I need four.",
+    "reward": {
+      "xp": 400,
+      "gold": 60,
+      "stat": {
+        "DEX": 1
+      }
+    },
+    "after": "The tailor: Lovely. Still sticky, but lovely."
+  },
+  {
+    "id": "s4",
+    "level": 1,
+    "name": "A Finer Hand",
+    "goal": {
+      "type": "craft",
+      "grade": 1,
+      "n": 1
+    },
+    "text": "The old smith's daughter: Anyone can bend copper. Forge me something Uncommon or better and I will teach you what he taught me.",
+    "reward": {
+      "xp": 300,
+      "skillPoints": 1
+    },
+    "after": "The smith's daughter: He would have grunted at that. It means he liked it."
+  },
+  {
+    "id": "s5",
+    "level": 3,
+    "name": "Three Folds Strong",
+    "goal": {
+      "type": "upgrade",
+      "plus": 3,
+      "n": 1
+    },
+    "text": "The old smith's daughter: Good gear is made once. Great gear is worked again and again. Bring any piece to +3 at the FORGE.",
+    "reward": {
+      "xp": 400,
+      "gold": 40,
+      "stat": {
+        "STR": 1
+      }
+    },
+    "after": "The smith's daughter: Three folds. It will hold when you need it to."
+  }
 ]

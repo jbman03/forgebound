@@ -19,10 +19,10 @@ export function nextStep(step, event) {
 
 export const TUTORIAL_TEXT = {
   move: 'Walk around: WASD/arrow keys, or drag on the left side of the screen.',
-  find_rat: 'Leave the village and head north-east or south-east. Field Rats roam the fields there.',
+  find_rat: 'Follow the road east to the gate and enter area 1-1. Field Rats roam the fields there.',
   first_strike: 'Face a monster and press HIT (or Space) before it touches you for a first strike.',
   timing: 'Attack or use a skill, then tap while the marker is in the green. Gold never misses.',
   win: 'Finish the fight. Turn on AUTO any time to let your hero fight for you.',
-  rest: 'Walk back to the village inn: the door next to the sign, top-left of the village. Step on it to rest.',
+  rest: 'Go back out of the west gate to Millbrook, then step on the INN door (top-left) to rest.',
   skills: 'Open MENU, then Skills, to see your skills and spend skill points.',
 };

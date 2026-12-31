@@ -3,6 +3,7 @@ import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
 import { DIFFICULTY_IDS } from './difficulty.js';
+import { TOWN, migrateProgress, progressProblem } from './areas.js';
 import { emptyQuests, questsProblem } from './quests.js';
 import { emptyCraftState, craftStateProblem } from './crafting.js';
 
@@ -16,12 +17,12 @@ export function newGameState({ name, classId, seed, difficulty = 'normal', now =
   return {
     version: SAVE_VERSION, name, classId, level: 1, xp: 0, gold: 0, alloc: emptyAlloc(), unspent: 0, skillPoints: 0, skillRanks: {}, tutorial: 'new', tutorialStep: 'move',
     hp: null, mp: null, // null = full
-    pos: { zone: 'greenvale', x: null, y: null }, // null = zone's playerStart
-    respawn: { zone: 'greenvale', x: null, y: null }, // null = zone's inn
+    pos: { zone: TOWN, x: null, y: null }, // null = zone's playerStart
+    respawn: { zone: TOWN, x: null, y: null }, // null = zone's inn
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [],
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1,
     createdAt: now, updatedAt: now,
   };
 }
@@ -56,6 +57,7 @@ function validate(o, classIds) {
   if (questsProblem(o.quests)) bad('quests');
   if (!DIFFICULTY_IDS.includes(o.difficulty)) bad('difficulty');
   if (!Array.isArray(o.uniques) || !o.uniques.every((u) => typeof u === 'string')) bad('uniques');
+  if (progressProblem(o)) bad('progress');
 }
 
 export function migrate(obj, { classIds } = {}) {
@@ -71,6 +73,7 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.quests === undefined) obj.quests = emptyQuests(); // M4
   if (obj.difficulty === undefined) obj.difficulty = 'normal';
   if (obj.uniques === undefined) obj.uniques = [];
+  migrateProgress(obj);
   if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};
   if (isObj(obj.path) && obj.path.gathered === undefined) obj.path.gathered = 0;
   validate(obj, classIds);

@@ -24,6 +24,10 @@ Material tiers T1 Copper/Linen/Rough Hide … T6 Starsilver/Voidsilk. Hub towns:
 inn (save/rest), class trainer. Next zone opens after previous zone's last main quest; under-level warning,
 never a block. Premise: the Sundering ended the Age of Forges; rifts open; legacies seed Legendary classes.
 
+**Changed 2026-12-30 with John:** each zone is now a "world" built like classic stage games: a town plus areas N-1, N-2, N-3 that run left
+to right, each ending in a guardian and a locked gate, the last one a boss. Every third area hides an optional rift sublevel with the best loot.
+Top-down view stays (no jumping). Greenvale is World 1; Ashwood is World 2.
+
 ## Classes
 Tiers: Common (start) → Advanced (lvl 25 branch, offered by Path tracker) → Rare/Epic (secondary, conditions +
 trial) → Legendary (inherited, long chain + trial) → Mythic (one per playthrough, locks the others).

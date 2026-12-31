@@ -9,7 +9,7 @@ test('new game state has the expected shape', () => {
   assert.equal(s.version, SAVE_VERSION);
   assert.equal(s.level, 1); assert.equal(s.xp, 0); assert.equal(s.gold, 0);
   assert.deepEqual(s.alloc, { STR: 0, DEX: 0, INT: 0, WIS: 0, VIT: 0 });
-  assert.equal(s.pos.zone, 'greenvale');
+  assert.equal(s.pos.zone, 'millbrook');
   assert.deepEqual(s.path, { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 });
   assert.equal(s.settings.timedTaps, 'on');
 });

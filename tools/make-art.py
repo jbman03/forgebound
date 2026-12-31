@@ -58,6 +58,14 @@ fire = from_grid(['................', '................', '................', '.
                   '...ll.llll.ll...', '....llllllll....', '...kk.kkkk.kk...'],
                  {'o': '#e8432f', 'O': '#ff9a3c', 'Y': '#ffe066', 'l': '#a0623b', 'k': '#8a8f9a'}, DIRT.copy())
 
+def tint(im):  # rift floor: cold and dark
+    out = im.copy(); px = out.load()
+    for y in range(T):
+        for x in range(T):
+            r, g, b, a = px[x, y]; l = (r + g + b) / 3; px[x, y] = (int(l * .34), int(l * .32), int(l * .62), 255)
+    return out
+
+
 tiles = {
     'grass': GRASS,
     'flowers': kt(TOWN, 2),
@@ -74,16 +82,17 @@ tiles = {
     'campfire': fire,
     'tall_grass': kt(TOWN, 1),
     'sign': over(kt(TOWN, 73), kt(TOWN, 83)),
+    'stone': kt(DUN, 40), 'dark': tint(kt(DUN, 0)), 'rubble': tint(over(kt(DUN, 0), kt(DUN, 24))),
 }
 TILE_ORDER = ['grass', 'flowers', 'dirt', 'water', 'tree', 'wall', 'roof', 'bridge', 'fence', 'rock', 'door', 'tent',
-              'campfire', 'tall_grass', 'sign']
+              'campfire', 'tall_grass', 'sign', 'stone', 'dark', 'rubble']
 sheet = Image.new('RGBA', (T * len(TILE_ORDER), T))
 for i, k in enumerate(TILE_ORDER): sheet.paste(tiles[k], (i * T, 0))
 sheet.save('assets/tiles.png')
 
 # --- characters and monsters: Kenney Tiny Dungeon (front-facing; walk = 1px bob) ---
 HEROES = {'warrior': 97, 'ranger': 112, 'mage': 84, 'cleric': 100, 'rogue': 98, 'warden': 87}
-MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111, 'mon_ogre': 109}
+MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111, 'mon_ogre': 109, 'mon_bat': 120, 'mon_shade': 121, 'mon_vorl': 110}
 
 frames, images = {}, []
 
@@ -135,7 +144,7 @@ dice = from_grid(['', '..oooooooooooo..', '.oWWWWWWWWWWWWo.', '.oWkkWWWWWWkkwo.'
 for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
-                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice}.items(): add(name, im)
+                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20)}.items(): add(name, im)
 
 cols = 8; rows_n = (len(images) + cols - 1) // cols
 sp = Image.new('RGBA', (cols * T, rows_n * T))

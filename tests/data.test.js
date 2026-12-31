@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { reachable } from '../rules/areas.js';
 
 function jsonFiles(dir) {
   const out = [];
@@ -19,50 +20,10 @@ test('every data/*.json file parses', () => {
   }
 });
 
-test('greenvale is valid', () => {
-  const z = JSON.parse(readFileSync('data/zones/greenvale.json', 'utf8'));
-  const monsters = JSON.parse(readFileSync('data/monsters.json', 'utf8'));
-  const ids = new Set(monsters.map((m) => m.id));
-  const n = z.width * z.height;
-  assert.equal(z.layers.ground.length, n);
-  assert.equal(z.layers.collide.length, n);
-  const inside = (p) => p.x >= 0 && p.y >= 0 && p.x < z.width && p.y < z.height;
-  const open = (p) => z.layers.collide[p.y * z.width + p.x] === 0;
-  for (const p of [z.playerStart, z.inn]) { assert.ok(inside(p)); assert.ok(open(p), JSON.stringify(p)); }
-  assert.ok(z.spawns.length >= 4);
-  for (const s of z.spawns) {
-    const { x, y, w, h } = s.area;
-    assert.ok(inside({ x, y }) && inside({ x: x + w - 1, y: y + h - 1 }), s.packId);
-    let walk = 0;
-    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) walk += open({ x: i, y: j }) ? 1 : 0;
-    assert.ok(walk >= (w * h) / 2, `${s.packId} area mostly blocked`);
-    assert.ok(s.max >= 1 && s.max <= 3, s.packId);
-    for (const m of s.monsterIds) assert.ok(ids.has(m), m);
-  }
-});
-
-test('every greenvale spawn and the inn can be walked to from the start', () => {
-  const z = JSON.parse(readFileSync('data/zones/greenvale.json', 'utf8'));
-  const seen = new Set([z.playerStart.y * z.width + z.playerStart.x]);
-  const q = [z.playerStart];
-  while (q.length) {
-    const { x, y } = q.pop();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy, k = ny * z.width + nx;
-      if (nx < 0 || ny < 0 || nx >= z.width || ny >= z.height || seen.has(k) || z.layers.collide[k]) continue;
-      seen.add(k); q.push({ x: nx, y: ny });
-    }
-  }
-  assert.ok(seen.has(z.inn.y * z.width + z.inn.x), 'inn unreachable');
-  assert.ok(seen.has(z.forge.y * z.width + z.forge.x), 'forge unreachable');
-  assert.ok(seen.has(z.board.y * z.width + z.board.x), 'board unreachable');
-  assert.ok(seen.has(z.shop.y * z.width + z.shop.x), 'shop unreachable');
-  for (const n of z.nodes) assert.ok(seen.has(n.y * z.width + n.x), `${n.id} unreachable`);
-  for (const s of z.spawns) {
-    let any = false;
-    for (let j = s.area.y; j < s.area.y + s.area.h; j++) for (let i = s.area.x; i < s.area.x + s.area.w; i++) any ||= seen.has(j * z.width + i);
-    assert.ok(any, `${s.packId} unreachable`);
-  }
+test('every place in Millbrook can be walked to', () => {
+  const z = JSON.parse(readFileSync('data/zones/millbrook.json', 'utf8')), seen = reachable(z, z.playerStart);
+  assert.equal(z.layers.ground.length, z.width * z.height);
+  for (const p of [z.inn, z.forge, z.shop, z.board, z.travel, ...z.nodes]) assert.ok(seen.has(p.y * z.width + p.x), JSON.stringify(p));
 });
 
 test('every sprite used in data exists in the art manifest', () => {
@@ -72,7 +33,7 @@ test('every sprite used in data exists in the art manifest', () => {
   for (const s of [...monsters.map((x) => x.sprite), ...classes.map((x) => x.sprite)]) {
     assert.ok(s in m.frames, `missing sprite ${s}`);
   }
-  assert.equal(m.tiles.order.length, 15, 'one art tile per logical tile id 0..14');
+  assert.equal(m.tiles.order.length, 18, 'one art tile per logical tile id 0..17');
 });
 
 test('every class has six skills unlocking at 1,3,5,8,11,14 and all skill refs exist', () => {

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { newGameState, serialize, deserialize } from '../rules/save.js';
+import { clearArea } from '../rules/areas.js';
 import * as Q from '../rules/quests.js';
 
 const load = (n) => JSON.parse(readFileSync(`data/${n}.json`, 'utf8'));
@@ -25,9 +26,10 @@ test('the first story reward covers a level 1 weapon for every class, the second
 });
 test('the whole story chain can be finished in order', () => {
   let s = fresh();
-  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5']) {
+  for (const id of ['m1', 'm2', 'm3', 'c1', 'c2', 'm4', 'm5']) {
     const q = by[id]; assert.equal(Q.mainQuest(s, all).id, id); assert.throws(() => Q.turnIn(s, q, all, cls), /Not finished/);
     if (q.goal.type === 'kill') s = Q.questKills(s, all, new Array(q.goal.n).fill(q.goal.monster));
+    else if (q.goal.type === 'clear') s = clearArea(s, q.goal.area);
     else s = { ...s, equipped: { ...s.equipped, ...Object.fromEntries(q.goal.slots.map((x) => [x, 1])) } };
     const gold = s.gold; s = Q.turnIn(s, q, all, cls).state; assert.equal(s.gold, gold + q.reward.gold); assert.ok(Q.isDone(s, id));
     assert.throws(() => Q.turnIn(s, q, all, cls), 'no double reward');
