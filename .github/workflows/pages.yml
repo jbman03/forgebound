@@ -18,10 +18,16 @@ jobs:
       - run: npm test
   deploy:
     needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.deployment.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+      - name: Refuse to publish an old version (a re-run of an old deploy once rolled the live game back)
+        run: |
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then echo "::error::$GITHUB_SHA is not the newest main ($latest)"; exit 1; fi
+      - run: node tools/stamp.mjs "$GITHUB_SHA"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: . }
