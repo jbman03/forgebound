@@ -22,14 +22,14 @@ export class SkillsScene extends Phaser.Scene {
     this.add.text(20, 12, `${cls.name} skills`, font({ fontSize: '12px', color: '#f2c94c' }));
     this.add.text(W - 20, 14, `Skill points: ${G.state.skillPoints || 0}`, font({ fontSize: '9px' })).setOrigin(1, 0);
     cls.skills.forEach((id, i) => {
-      const s = byId[id], y = 34 + i * 34, locked = s.unlock > G.state.level, rank = rankOf(G.state, id);
+      const s = byId[id], y = 32 + i * 23.5, locked = s.unlock > G.state.level, rank = rankOf(G.state, id);
       const col = locked ? '#6a6a70' : '#f1e6c8';
       this.add.text(20, y, `${s.name}  ${locked ? `(unlocks at level ${s.unlock})` : `Rank ${rank}/${MAX_RANK}`}`, font({ fontSize: '9px', color: col }));
-      this.add.text(20, y + 12, `${s.description}  ${s.mp} MP`, font({ fontSize: '8px', color: locked ? '#6a6a70' : '#c8c8d0', wordWrap: { width: 330 } }));
+      this.add.text(20, y + 11, `${s.description}  ${s.mp} MP`, font({ fontSize: '7px', color: locked ? '#6a6a70' : '#c8c8d0', wordWrap: { width: 330 } }));
       const can = !locked && rank < MAX_RANK && (G.state.skillPoints || 0) > 0;
-      if (can) button(this, W - 60, y + 10, 84, 22, 'Rank up', () => { G.state = rankUp(G.state, id, cls, byId); save(); this.draw(); }, { size: '9px' });
+      if (can) button(this, W - 60, y + 10, 84, 19, 'Rank up', () => { G.state = rankUp(G.state, id, cls, byId); save(); this.draw(); }, { size: '9px' });
     });
-    button(this, W / 2, H - 18, 100, 20, 'Back', () => this.close(), { size: '10px' });
+    button(this, W / 2, H - 15, 100, 17, 'Back', () => this.close(), { size: '10px' });
   }
   close() { this.scene.stop(); this.scene.resume(this.from); }
 }

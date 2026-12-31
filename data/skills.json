@@ -587,5 +587,281 @@
       "chance": 0.5,
       "power": 0.05
     }
+  },
+  {
+    "id": "bulwark",
+    "name": "Bulwark",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 14,
+    "timed": false,
+    "target": "self",
+    "unlock": 20,
+    "description": "Raise a wall that soaks up heavy damage.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.4
+    }
+  },
+  {
+    "id": "whirlsteel",
+    "name": "Whirlsteel",
+    "kind": "physical",
+    "mult": 1.6,
+    "mp": 18,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "Spin through every enemy."
+  },
+  {
+    "id": "founders_blow",
+    "name": "Founder's Blow",
+    "kind": "physical",
+    "mult": 3.2,
+    "mp": 22,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 40,
+    "description": "A hammer blow from the old age. May stun.",
+    "status": {
+      "id": "stun",
+      "turns": 1,
+      "chance": 0.35,
+      "power": 0
+    }
+  },
+  {
+    "id": "snare_shot",
+    "name": "Snare Shot",
+    "kind": "physical",
+    "mult": 1.8,
+    "mp": 9,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 20,
+    "description": "Pins the target and slows it.",
+    "status": {
+      "id": "slow",
+      "turns": 3,
+      "chance": 1,
+      "power": 0
+    }
+  },
+  {
+    "id": "arrow_storm",
+    "name": "Arrow Storm",
+    "kind": "physical",
+    "mult": 1.6,
+    "mp": 18,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "The sky fills with arrows."
+  },
+  {
+    "id": "heartseeker",
+    "name": "Heartseeker",
+    "kind": "physical",
+    "mult": 3.3,
+    "mp": 20,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 40,
+    "description": "One perfect shot that leaves a bleeding wound.",
+    "status": {
+      "id": "bleed",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.06
+    }
+  },
+  {
+    "id": "mana_shell",
+    "name": "Mana Shell",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 14,
+    "timed": false,
+    "target": "self",
+    "unlock": 20,
+    "description": "Turn mana into a thick shield.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.4
+    }
+  },
+  {
+    "id": "firestorm",
+    "name": "Firestorm",
+    "kind": "magic",
+    "mult": 2.0,
+    "mp": 22,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "Burns every enemy.",
+    "status": {
+      "id": "burn",
+      "turns": 3,
+      "chance": 0.6,
+      "power": 0.06
+    }
+  },
+  {
+    "id": "starfall",
+    "name": "Starfall",
+    "kind": "magic",
+    "mult": 3.4,
+    "mp": 26,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 40,
+    "description": "Pull down a star. May stun.",
+    "status": {
+      "id": "stun",
+      "turns": 1,
+      "chance": 0.3,
+      "power": 0
+    }
+  },
+  {
+    "id": "sanctuary",
+    "name": "Sanctuary",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 14,
+    "timed": false,
+    "target": "self",
+    "unlock": 20,
+    "description": "Holy light holds back the next blows.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.35
+    }
+  },
+  {
+    "id": "dawnburst",
+    "name": "Dawnburst",
+    "kind": "magic",
+    "mult": 1.7,
+    "mp": 20,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "Sunrise, all at once."
+  },
+  {
+    "id": "miracle",
+    "name": "Miracle",
+    "kind": "heal",
+    "mult": 3.0,
+    "mp": 24,
+    "timed": false,
+    "target": "self",
+    "unlock": 40,
+    "description": "Undo almost any wound."
+  },
+  {
+    "id": "smoke_step",
+    "name": "Smoke Step",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 10,
+    "timed": false,
+    "target": "self",
+    "unlock": 20,
+    "description": "Fade away; the next hits barely land.",
+    "status": {
+      "id": "shield",
+      "turns": 2,
+      "chance": 1,
+      "power": 0.35
+    }
+  },
+  {
+    "id": "knife_fan",
+    "name": "Fan of Knives",
+    "kind": "physical",
+    "mult": 1.5,
+    "mp": 16,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "Poisoned knives for everyone.",
+    "status": {
+      "id": "poison",
+      "turns": 3,
+      "chance": 0.7,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "final_cut",
+    "name": "Final Cut",
+    "kind": "physical",
+    "mult": 3.4,
+    "mp": 20,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 40,
+    "description": "The last thing they never see."
+  },
+  {
+    "id": "ironbark",
+    "name": "Ironbark",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 14,
+    "timed": false,
+    "target": "self",
+    "unlock": 20,
+    "description": "Bark as hard as iron.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.35
+    }
+  },
+  {
+    "id": "briar_storm",
+    "name": "Briar Storm",
+    "kind": "magic",
+    "mult": 1.6,
+    "mp": 20,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 30,
+    "description": "Thorns tear at every enemy.",
+    "status": {
+      "id": "bleed",
+      "turns": 3,
+      "chance": 0.6,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "ancients_wrath",
+    "name": "Ancient's Wrath",
+    "kind": "magic",
+    "mult": 3.0,
+    "mp": 24,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 40,
+    "description": "The oldest tree remembers. May stun.",
+    "status": {
+      "id": "stun",
+      "turns": 1,
+      "chance": 0.35,
+      "power": 0
+    }
   }
 ]

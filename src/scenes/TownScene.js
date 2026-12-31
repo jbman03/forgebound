@@ -6,14 +6,15 @@ import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
+import { depthLevels, recommendedDepth } from '../../rules/depths.js';
 import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
-const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?' };
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?', rift: 'Rift Gate' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
@@ -31,6 +32,7 @@ export class TownScene extends Phaser.Scene {
   create({ mode = 'hero', tab } = {}) {
     this.mode = mode; this.tab = tab || TABS[mode][0];
     this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null; this.levels = 0;
+    this.depth = 0;
     this.rng = createRng((G.state.rngState ^ Date.now()) >>> 0);
     this.input.keyboard.on('keydown-ESC', () => this.close());
     this.draw();
@@ -49,7 +51,7 @@ export class TownScene extends Phaser.Scene {
     try { fn(); save(); } catch (e) { this.msg = e.message; this.bad = true; }
     this.armed = null; this.draw();
   }
-  title(item) { return `${G.data.recipesById[item.recipe].name}${item.plus ? ` +${item.plus}` : ''}`; }
+  title(item) { return `${G.data.recipesById[item.recipe].name}${item.lv ? ` Lv${item.lv}` : ''}${item.plus ? ` +${item.plus}` : ''}`; }
 
   draw() {
     this.children.removeAll(true);
@@ -63,7 +65,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -141,6 +143,19 @@ export class TownScene extends Phaser.Scene {
     }), !problem);
   }
 
+  drawRift() {
+    const s = G.state, a = areaOf('1-R'), max = s.riftDepth; this.depth = Math.min(max, this.depth || recommendedDepth(s));
+    const d = this.depth, [lo, hi] = depthLevels(a.levels, d), step = (n) => { this.depth = Math.min(max, Math.max(1, d + n)); this.draw(); };
+    this.t(240, 66, 'The Hollow Below', { fontSize: '13px', color: '#7af0c8' }).setOrigin(0.5);
+    this.btn(110, 98, 60, '- 5', () => step(-5), d > 1); this.btn(168, 98, 46, '- 1', () => step(-1), d > 1);
+    this.t(240, 98, `Depth ${d}`, { fontSize: '14px', color: '#f2c94c' }).setOrigin(0.5);
+    this.btn(312, 98, 46, '+ 1', () => step(1), d < max); this.btn(370, 98, 60, '+ 5', () => step(5), d < max);
+    this.t(240, 122, `Enemies are level ${lo} to ${hi}. You are level ${s.level}.`, { color: s.level + 2 < hi ? '#ff9a8a' : '#9ad08a' }).setOrigin(0.5);
+    this.t(240, 160, `The keeper always drops gear that is Rare or better, and deeper rifts drop\nhigher level gear. Beat depth ${max} to open depth ${max + 1}.\n\nThe layout changes every visit. If you lose, you wake up at the inn.`, { fontSize: '8px', align: 'center', lineSpacing: 3 }).setOrigin(0.5);
+    this.btn(160, 224, 150, 'Not yet', () => this.close());
+    this.btn(320, 224, 150, 'Enter the rift', () => { s.riftAt = d; s.riftSeed = 1 + Math.floor(Math.random() * 1e9); save(); this.scene.stop(); this.scene.resume('World', { travel: a.id }); });
+  }
+
   drawTravel() {
     const s = G.state, shown = AREAS.filter((a) => !a.isRift || isUnlocked(s, a.id));
     if (this.sel == null) this.sel = (shown.find((a) => !a.isRift && isUnlocked(s, a.id) && !isCleared(s, a.id)) || shown[0]).id; // start on the next one to beat
@@ -155,7 +170,7 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 150, `Guardian: ${boss.name}, level ${boss.level}`, { color: '#ffb35c' });
     if (!open) this.t(RX, 170, 'Beat the guardian of the area before this one to open it.', { fontSize: '8px', color: '#ff9a8a', wordWrap: { width: 252 } });
     this.btn(RX + 126, 228, 252, open ? `Go to ${a.isRift ? 'the rift' : a.id}` : 'Locked', () => {
-      if (a.isRift) G.state.riftSeed = 1 + Math.floor(Math.random() * 1e9);
+      if (a.isRift) { this.mode = 'rift'; this.tab = 'Rift'; this.sel = null; this.draw(); return; }
       save(); this.scene.stop(); this.scene.resume('World', { travel: a.id });
     }, open);
   }
@@ -261,7 +276,7 @@ export class TownScene extends Phaser.Scene {
     if (id == null) return;
     const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
-    this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${r.level}`, { fontSize: '8px', color: DIM });
+    this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${C.itemLevel(item, r)}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(C.itemStats(item, r)), { wordWrap: { width: 252 } });
     if (r.unique) this.t(RX, 104, `UNIQUE: ${r.effectText}`, { fontSize: '8px', color: '#ffa53c', wordWrap: { width: 252 } });
     this.wornLine(r.slot, r.unique ? 124 : 112, id);
@@ -269,8 +284,8 @@ export class TownScene extends Phaser.Scene {
       this.confirmBtn(RX + 126, 228, 252, 'sell', `Sell for ${S.sellPrice(item, r)} gold`, () => { G.state = S.sell(G.state, id, byId); });
       return;
     }
-    const low = G.state.level < r.level;
-    this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${r.level}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
+    const low = G.state.level < C.itemLevel(item, r);
+    this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${C.itemLevel(item, r)}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
     if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
     if (!on && !r.unique) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
     if (item.plus >= diffOf(G.state).plusMax) { this.t(RX, 172, `Fully upgraded for ${diffOf(G.state).name} (+${item.plus}).`, { color: '#f2c94c' }); return; }

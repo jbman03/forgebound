@@ -17,7 +17,7 @@ Single-player, plays on phone (turned sideways) and PC.
 - The game saves on its own. Use **Export save** / **Import save** to move between phone and PC.
 
 ## Milestone 3 — Gather, forge and shop
-- **Leveling:** 1,000 XP per level (highest level is 15 for now). The Hero screen shows your level, XP and what the next level gives.
+- **Leveling:** 1,000 XP per level (highest level is 50 for now). The Hero screen shows your level, XP and what the next level gives.
 - **Gathering:** walk up to copper rocks, logs and flax and press Space (or TAKE). Monsters drop materials too.
 - **FORGE:** make weapons, armor and charms. Better materials, smithing level and hammer taps give better odds of Uncommon, Rare and Epic gear. Upgrade gear to +5 with gold and materials, or salvage it.
 - **Off-hand gear:** shields for Warrior, Cleric and Warden (block more), parrying daggers for Rogue (wider parry line), quivers for Ranger, spell books for Mage.
@@ -33,6 +33,7 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Millbrook** is a safe town. The **East Gate** leads to areas **1-1**, **1-2** and **1-3**.
 - Each area runs left to right and gets harder. A guardian holds the locked gate at the end; beat it to open the next area.
 - A **rift** gate is hidden off the path in 1-3. It's optional, its layout changes every visit, and its keeper drops Rare or better gear.
+- **Rift depths:** beating the keeper opens the next depth, about three levels harder, with higher level gear. This is where heroes grow from level 15 to 50.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
 ## Save slots and difficulty

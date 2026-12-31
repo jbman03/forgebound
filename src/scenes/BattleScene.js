@@ -8,6 +8,7 @@ import { attackMult, blockFraction, attackEdge, blockEdge, PARRY_MS } from '../.
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
+import { clearDepth } from '../../rules/depths.js';
 import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
 import { potionCount, spendPotion } from '../../rules/potions.js';
 import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
@@ -137,9 +138,9 @@ export class BattleScene extends Phaser.Scene {
     const entries = [...list.map((sk) => ({ text: `${sk.name} ${stars(sk.id)}\n${sk.mp} MP`, ok: hero.mp >= sk.mp && !(sk.kind === 'heal' && hero.hp >= hero.stats.maxHp), fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
       { text: 'Back', ok: true, fn: () => this.showMain() }];
     entries.forEach((e, i) => {
-      const x = 8 + (i % 4) * 117, y = 203 + Math.floor(i / 4) * 33;
-      const bg = this.add.rectangle(x, y, 111, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x + 55, y + 15, e.text, font({ fontSize: '8px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
+      const x = 5 + (i % 5) * 94, y = 203 + Math.floor(i / 5) * 33;
+      const bg = this.add.rectangle(x, y, 91, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
+      const t = this.add.text(x + 45, y + 15, e.text, font({ fontSize: '7px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
       bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
       this.skillMenu.add([bg, t]);
     });
@@ -344,8 +345,8 @@ export class BattleScene extends Phaser.Scene {
         if (c.item) unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: TAGS[c.item.grade] };
       }
       if (this.enemyDefs.some((d) => d.chest)) {
-        const c = openChest(G.state, G.data.recipes, diff.forgeMax, this.rng);
-        G.state = c.state; unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: TAGS[c.item.grade] };
+        const c = openChest(G.state, G.data.recipes, diff.forgeMax, this.rng, { lv: Math.min(G.state.level, Math.max(...this.enemyDefs.map((d) => d.level))) });
+        G.state = clearDepth(c.state); unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: `${TAGS[c.item.grade]}${c.item.lv ? ` LV ${c.item.lv}` : ''}` };
       }
       xpFrom = G.state.xp;
       const r = applyXp(G.state, classOf(), xp);
@@ -395,7 +396,7 @@ export class BattleScene extends Phaser.Scene {
     const byId = G.data.materialsById;
     const text = loot.length ? `Found: ${loot.map((l) => `${l.qty} ${QUALITIES[l.quality]} ${byId[l.id].name}`).join(', ')}` : 'No materials dropped.';
     if (!unique && G.state.secretsFound && this.enemyDefs.some((d) => d.secret)) panel.add(this.add.text(0, 54, 'No gear inside this time. The bush will move, so look again.', font({ fontSize: '8px', color: '#a8a8b0' })).setOrigin(0.5));
-    if (unique) panel.add(this.add.text(0, 52, `${unique.tag}: ${unique.name}! ${this.sys.game.device.input.touch ? 'Wear it from HERO.' : 'Press G to wear it.'}`, font({ fontSize: '10px', color: GRADE_COLOR[unique.grade] })).setOrigin(0.5));
+    if (unique) panel.add(this.add.text(0, 52, `${unique.tag}: ${unique.name}! ${this.sys.game.device.input.touch ? 'Wear it from HERO.' : 'Press G to wear it.'}`, font({ fontSize: '9px', color: GRADE_COLOR[unique.grade] })).setOrigin(0.5));
     panel.add(this.add.text(0, unique ? 27 : 34, text, font({ fontSize: '9px', align: 'center', color: '#9ad08a', wordWrap: { width: 266 } })).setOrigin(0.5));
   }
 }

@@ -20,7 +20,10 @@
       "cleave",
       "rending_blow",
       "battle_cry",
-      "earthshaker"
+      "earthshaker",
+      "bulwark",
+      "whirlsteel",
+      "founders_blow"
     ],
     "sprite": "hero_warrior",
     "enabled": true
@@ -46,7 +49,10 @@
       "hunters_mark",
       "quick_draw",
       "volley",
-      "piercing_shot"
+      "piercing_shot",
+      "snare_shot",
+      "arrow_storm",
+      "heartseeker"
     ],
     "sprite": "hero_ranger",
     "enabled": true,
@@ -73,7 +79,10 @@
       "arcane_shield",
       "lightning",
       "arcane_mend",
-      "meteor"
+      "meteor",
+      "mana_shell",
+      "firestorm",
+      "starfall"
     ],
     "sprite": "hero_mage",
     "enabled": true
@@ -99,7 +108,10 @@
       "bless",
       "holy_light",
       "renew",
-      "judgment"
+      "judgment",
+      "sanctuary",
+      "dawnburst",
+      "miracle"
     ],
     "sprite": "hero_cleric",
     "enabled": true,
@@ -126,7 +138,10 @@
       "evade",
       "hamstring",
       "shadow_strike",
-      "death_mark"
+      "death_mark",
+      "smoke_step",
+      "knife_fan",
+      "final_cut"
     ],
     "sprite": "hero_rogue",
     "enabled": true
@@ -152,7 +167,10 @@
       "entangle",
       "wild_growth",
       "stone_fist",
-      "storm_call"
+      "storm_call",
+      "ironbark",
+      "briar_storm",
+      "ancients_wrath"
     ],
     "sprite": "hero_warden",
     "enabled": true,

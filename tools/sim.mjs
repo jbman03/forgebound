@@ -6,6 +6,7 @@ import { deriveStats, emptyAlloc } from '../rules/stats.js';
 import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
 import { attackMult, blockFraction, attackEdge, blockEdge } from '../rules/timing.js';
 import { DIFFICULTIES, scaleEnemy } from '../rules/difficulty.js';
+import { atDepth } from '../rules/depths.js';
 import { gearTotals } from '../rules/crafting.js';
 import { unlockedSkills } from '../rules/skills.js';
 
@@ -14,10 +15,10 @@ export const DATA = { classes: load('data/classes.json'), monsters: load('data/m
 const RECIPES = Object.fromEntries(DATA.recipes.map((r) => [r.id, r]));
 
 // Best gear a class can wear at this level, all at one grade and upgrade (no extra bonuses). Skips the boss's own charm.
-export function kit(classId, level, grade = 0, plus = 0) {
+export function kit(classId, level, grade = 0, plus = 0, lv = 0) {
   const equipped = {}, items = [];
   DATA.recipes.filter((r) => r.level <= level && r.id !== 'tusk_charm' && !r.unique && (!r.classId || r.classId === classId)).sort((a, b) => a.level - b.level)
-    .forEach((r, id) => { items.push({ id, recipe: r.id, grade, plus, affixes: [] }); equipped[r.slot] = id; });
+    .forEach((r, id) => { items.push({ id, recipe: r.id, grade, plus, affixes: [], ...(lv ? { lv } : {}) }); equipped[r.slot] = id; });
   return gearTotals({ items, equipped }, RECIPES);
 }
 const SK = Object.fromEntries(DATA.skills.map((s) => [s.id, s]));
@@ -31,7 +32,7 @@ export function hero(cls, level, gear = {}) {
 }
 
 export function enemy(monsterId, i, diff = DIFFICULTIES.normal) {
-  const def = DATA.monsters.find((m) => m.id === monsterId);
+  const [name, depth = 1] = monsterId.split('@'), def = atDepth(DATA.monsters.find((m) => m.id === name), +depth); // 'vorl@5' = depth 5
   const stats = scaleEnemy(deriveStats(def, def.level), diff);
   return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }

@@ -8,7 +8,7 @@ export function deriveStats(def, level, alloc = emptyAlloc(), gear = {}) {
   for (const k of STAT_KEYS) t[k] = (def.base[k] || 0) + (alloc[k] || 0) + (gear[k] || 0);
   return {
     maxHp: 40 + t.VIT * 8 + level * 6 + (gear.hp || 0),
-    maxMp: 20 + t.INT * 5 + t.WIS * 3 + (gear.mp || 0),
+    maxMp: 20 + t.INT * 5 + t.WIS * 3 + (level - 1) + (gear.mp || 0),
     atk: t[def.attackStat || 'STR'] * 2 + level + (gear.power || 0),
     matk: t[def.magicStat || 'INT'] * 2 + level + (gear.power || 0),
     def: Math.round(t.VIT * 1.5) + (gear.def || 0),

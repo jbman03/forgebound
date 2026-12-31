@@ -1,5 +1,5 @@
 // Skill unlocks (by primary level) and ranks (bought with skill points).
-export const MAX_RANK = 3;
+export const MAX_RANK = 5;
 
 export const unlockedSkills = (cls, level, skillsById) =>
   cls.skills.map((id) => skillsById[id]).filter((s) => s && s.unlock <= level);

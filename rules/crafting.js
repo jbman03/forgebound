@@ -120,14 +120,16 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
 
 // ---- gear
 export function itemStats(item, recipe) {
-  const mult = GRADE_MULT[item.grade] * (1 + 0.08 * item.plus), out = {};
+  const deep = Math.max(0, (item.lv || 0) - recipe.level); // rift gear carries its own level
+  const mult = GRADE_MULT[item.grade] * (1 + 0.08 * item.plus) * (1 + 0.07 * deep), out = {};
   for (const [k, v] of Object.entries(recipe.stats)) out[k] = k === 'crit' || k === 'block' ? Math.round(v * mult * 1000) / 1000 : Math.round(v * mult);
   // Every upgrade must be visible: the main stat always rises by at least 1 per plus.
   const main = Object.keys(recipe.stats)[0];
-  if (main !== 'crit') out[main] = Math.max(out[main], Math.round(recipe.stats[main] * GRADE_MULT[item.grade]) + item.plus);
+  if (main !== 'crit') out[main] = Math.max(out[main], Math.round(recipe.stats[main] * GRADE_MULT[item.grade] * (1 + 0.07 * deep)) + item.plus);
   for (const a of item.affixes) out[a.stat] = Math.round(((out[a.stat] || 0) + a.value) * 1000) / 1000;
   return out;
 }
+export const itemLevel = (item, recipe) => Math.max(recipe.level, item.lv || 0);
 export function gearTotals(state, recipesById) {
   const t = {};
   for (const slot of SLOTS) {
@@ -149,7 +151,7 @@ const findItem = (state, id) => {
 export function equip(state, id, recipesById) {
   const r = recipesById[findItem(state, id).recipe];
   if (r.classId && r.classId !== state.classId) throw new Error('Not for your class');
-  if (state.level < r.level) throw new Error(`Needs level ${r.level}`);
+  if (state.level < itemLevel(findItem(state, id), r)) throw new Error(`Needs level ${itemLevel(findItem(state, id), r)}`);
   return { ...state, equipped: { ...state.equipped, [r.slot]: id } };
 }
 export const unequip = (state, slot) => ({ ...state, equipped: { ...state.equipped, [slot]: null } });
@@ -200,6 +202,7 @@ export function craftStateProblem(o) {
   for (const i of o.items) {
     if (!obj(i) || !whole(i.id) || i.id >= o.nextItemId || ids.has(i.id) || typeof i.recipe !== 'string') return 'item';
     if (!whole(i.grade) || i.grade >= GRADES.length || !whole(i.plus) || i.plus > MAX_PLUS || !Array.isArray(i.affixes)) return 'item';
+    if (i.lv !== undefined && (!whole(i.lv) || i.lv > 100)) return 'item';
     if (!i.affixes.every((a) => obj(a) && [...STAT_KEYS, 'hp', 'crit'].includes(a.stat) && Number.isFinite(a.value) && a.value >= 0)) return 'affix';
     ids.add(i.id);
   }

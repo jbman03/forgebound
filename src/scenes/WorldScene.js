@@ -6,7 +6,7 @@ import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { BLOCKING, TOWN, areaOf, isCleared, clearArea, findRift, secretSpot } from '../../rules/areas.js';
-import { domConfirm } from '../ui/dom.js';
+import { atDepth } from '../../rules/depths.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -91,7 +91,7 @@ export class WorldScene extends Phaser.Scene {
       this.input.keyboard.removeAllKeys(true);
       this.touch.destroy();
     });
-    this.zoneBanner(this.area ? (this.area.isRift || this.area.isSecret ? zone.name : `Area ${zone.id}\n${zone.name}`) : zone.name);
+    this.zoneBanner(this.area ? (this.area.isRift ? `${zone.name}\nDepth ${G.state.riftAt}` : this.area.isSecret ? zone.name : `Area ${zone.id}\n${zone.name}`) : zone.name);
   }
 
   followPlayer(snap = false) {
@@ -129,7 +129,7 @@ export class WorldScene extends Phaser.Scene {
     const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]));
     const center = sp.guardian ? { x: (sp.area.x + sp.area.w / 2) * 16, y: (sp.area.y + sp.area.h / 2) * 16 } : this.randomOpenTile(sp.area);
     for (let i = 0; i < n; i++) {
-      const def = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds));
+      const plain = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds)), def = this.area?.isRift ? atDepth(plain, G.state.riftAt) : plain;
       const p = i === 0 ? center : { x: center.x + this.rng.int(-14, 14), y: center.y + this.rng.int(-14, 14) };
       const s = this.monGroup.create(p.x, p.y, 'sprites', frame(def.sprite));
       s.body.setSize(12, 8).setOffset(2, 8);
@@ -454,7 +454,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.area.isSecret) G.state = clearArea(G.state, this.area.id);
     this.gateOpen = true; this.gateWall.body.enable = false;
     this.endGate.setFrame(frame('gate_open')); this.endSign.setText(this.nextName());
-    const text = this.area.isSecret ? 'The hollow is quiet. The way out is open.' : this.area.isRift ? 'The rift is quiet. The way out is open.'
+    const text = this.area.isSecret ? 'The hollow is quiet. The way out is open.' : this.area.isRift ? `The rift is quiet. The way out is open.${G.state.riftDepth > G.state.riftAt ? `\nDepth ${G.state.riftAt + 1} is unlocked!` : ''}`
       : !this.area.next ? (first ? 'WORLD 1 CLEARED!\nThe road to Ashwood is coming next.' : 'The gate is open.')
         : first ? `AREA ${this.area.id} CLEARED!\nThe gate to ${this.area.next} is open.` : 'The gate is open.';
     this.time.delayedCall(this.banner?.active ? 2600 : 0, () => { if (!this.leaving) this.zoneBanner(text, 100); });
@@ -468,17 +468,13 @@ export class WorldScene extends Phaser.Scene {
     if (this.gateOpen && near(z.endGate)) return this.sub() ? parent() : this.area.next ? this.travelTo(this.area.next) : this.travelTo(TOWN, this.at({ x: 26, y: 18 }));
     const atRift = near(z.riftGate);
     if (atRift && !this.gateAsk) this.askRift();
-    if (!atRift && !this.asking) this.gateAsk = false;
+    if (!atRift) this.gateAsk = false;
   }
 
-  async askRift() {
-    const rift = areaOf(this.area.rift);
-    this.gateAsk = true; this.asking = true;
-    G.state = findRift(G.state, rift.id); this.player.setVelocity(0, 0); this.scene.pause();
-    const yes = await domConfirm(`Enter the rift? Enemies are level ${rift.levels[0]} to ${rift.levels[1]}. It's optional, and the keeper drops a chest with Rare or better gear.`, 'Enter the rift', { cancelText: 'Not yet' });
-    this.asking = false;
-    this.input.keyboard.resetKeys(); this.scene.resume();
-    if (yes) { G.state.riftSeed = 1 + Math.floor(Math.random() * 1e9); this.travelTo(rift.id); }
+  askRift() {
+    this.gateAsk = true;
+    G.state = findRift(G.state, this.area.rift);
+    this.openTown('rift');
   }
 
   checkInn() {

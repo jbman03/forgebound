@@ -29,8 +29,8 @@ test('each level gives +1 to both main stats automatically (no free points) and 
   assert.equal(r.state.hp, null); assert.equal(r.state.mp, null);
 });
 
-test('level cap 15 in this build: xp stops at the cap', () => {
+test('level cap in this build: xp stops at the cap', () => {
   const s = fresh(); s.level = LEVEL_CAP;
   const r = applyXp(s, warrior, 99999);
-  assert.equal(r.levelsGained, 0); assert.equal(r.state.level, 15); assert.equal(r.state.xp, 0);
+  assert.equal(r.levelsGained, 0); assert.equal(r.state.level, 50); assert.equal(r.state.xp, 0);
 });

@@ -158,11 +158,11 @@ export const clearArea = (state, id) => (isCleared(state, id) ? state : { ...sta
 export const findRift = (state, id) => (state.riftFound.includes(id) ? state : { ...state, riftFound: [...state.riftFound, id] });
 
 // Rift chest: always gear this class can use, Rare or better, up to the difficulty's best grade.
-export function openChest(state, recipes, maxGrade, rng, { tier = 2, minGrade = 2, luck = 0.3 } = {}) {
+export function openChest(state, recipes, maxGrade, rng, { tier = 2, minGrade = 2, luck = 0.3, lv = 0 } = {}) {
   const recipe = rng.pick(recipes.filter((r) => r.tier === tier && !r.unique && (!r.classId || r.classId === state.classId)));
   let grade = Math.min(minGrade, maxGrade);
   while (grade < maxGrade && rng.chance(luck)) grade++;
-  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng) };
+  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, Math.max(recipe.level, lv), rng), ...(lv > recipe.level ? { lv } : {}) };
   return { state: { ...state, items: [...state.items, item], nextItemId: state.nextItemId + 1 }, item };
 }
 
@@ -174,6 +174,8 @@ export function migrateProgress(o) {
   }
   if (o.riftFound === undefined) o.riftFound = [];
   if (o.riftSeed === undefined) o.riftSeed = 1;
+  if (o.riftDepth === undefined) o.riftDepth = o.cleared.includes('1-R') ? 2 : 1;
+  if (o.riftAt === undefined) o.riftAt = 1;
   if (o.secretSeed === undefined) o.secretSeed = 1 + ((o.rngState || 0) % 1e6);
   if (o.secretsFound === undefined) o.secretsFound = 0;
   if (o.secretOpen === undefined) o.secretOpen = false;
@@ -182,7 +184,7 @@ export function migrateProgress(o) {
 }
 export function progressProblem(o) {
   const list = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
-  return !list(o.cleared) || !list(o.riftFound) || !Number.isFinite(o.riftSeed) || !Number.isInteger(o.secretSeed) || o.secretSeed < 1
+  return !list(o.cleared) || !list(o.riftFound) || !Number.isFinite(o.riftSeed) || !Number.isInteger(o.riftDepth) || o.riftDepth < 1 || !Number.isInteger(o.riftAt) || o.riftAt < 1 || !Number.isInteger(o.secretSeed) || o.secretSeed < 1
     || !Number.isInteger(o.secretsFound) || o.secretsFound < 0 || typeof o.secretOpen !== 'boolean'
     || !(o.subReturn === null || (Number.isFinite(o.subReturn?.x) && Number.isFinite(o.subReturn?.y))) ? 'progress' : null;
 }

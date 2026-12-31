@@ -21,12 +21,12 @@ test('each level gained gives one skill point', () => {
   assert.equal(r.state.level, 4); assert.equal(r.state.skillPoints, 3);
 });
 
-test('rankUp spends a point, caps at rank 3, and refuses locked skills or no points', () => {
+test('rankUp spends a point, caps at the top rank, and refuses locked skills or no points', () => {
   let s = { ...fresh(), level: 5, skillPoints: 3 };
   assert.equal(rankOf(s, 'firebolt'), 1);
   s = rankUp(s, 'firebolt', mage, skills);
   assert.equal(rankOf(s, 'firebolt'), 2); assert.equal(s.skillPoints, 2);
-  s = rankUp(s, 'firebolt', mage, skills);
+  s.skillPoints = 9; for (let r = 2; r < MAX_RANK; r++) s = rankUp(s, 'firebolt', mage, skills);
   assert.equal(rankOf(s, 'firebolt'), MAX_RANK);
   assert.throws(() => rankUp(s, 'firebolt', mage, skills), /max/);
   assert.throws(() => rankUp(s, 'meteor', mage, skills), /locked/);
