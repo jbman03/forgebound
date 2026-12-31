@@ -104,9 +104,13 @@ export function startTurn(state) {
   return { events, canAct: true };
 }
 
+// Chance to hit: 94% between equals, shifted by speed, never below 80% or above 98%.
+export const hitChance = (attacker, target) =>
+  Math.min(0.98, Math.max(0.8, 0.94 + 0.01 * (effectiveSpeed(attacker) - effectiveSpeed(target))));
+
 export function calcDamage({ power, mult = 1, targetDef, crit = 0, rng, timingMult = 1, openerBonus = 1 }) {
   const variance = 0.9 + rng.next() * 0.2;
-  const critMult = rng.chance(crit) ? 1.5 : 1;
+  const critMult = crit > 0 && rng.chance(crit) ? 1.5 : 1;
   const raw = (power * mult - targetDef * 0.5) * variance * timingMult * critMult * openerBonus;
   return Math.max(1, Math.round(raw));
 }
@@ -127,13 +131,19 @@ function applyStatus(state, caster, target, status, rank, events) {
   events.push({ kind: 'status_on', actorId: caster.id, targetId: target.id, status: status.id, turns });
 }
 
-function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, events) {
+// Returns false when the attack misses. edge: { sure, critBonus, noCrit } from timed taps.
+function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, events, edge = {}) {
+  if (!edge.sure && state.rng.chance(1 - hitChance(actor, target))) {
+    events.push({ kind: 'miss', actorId: actor.id, targetId: target.id });
+    return false;
+  }
+  const crit = !edge.noCrit && state.rng.chance(actor.stats.crit + (edge.critBonus || 0));
   const openerBonus = state.opener === 'player' && actor.side === 'player' && !state.openerUsed ? 1.2 : 1;
   const magic = kind === 'magic';
   let amount = calcDamage({
     power: magic ? actor.stats.matk : actor.stats.atk, mult,
     targetDef: magic ? target.stats.mdef : target.stats.def,
-    crit: actor.stats.crit, rng: state.rng, timingMult, openerBonus,
+    rng: state.rng, timingMult: timingMult * (crit ? 1.5 : 1), openerBonus,
   });
   if (state.defending[target.id]) { amount = Math.max(1, Math.round(amount / 2)); delete state.defending[target.id]; }
   const shield = target.statuses.shield;
@@ -144,11 +154,12 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
     if (shield.power <= 0) { delete target.statuses.shield; events.push({ kind: 'status_off', targetId: target.id, status: 'shield' }); }
   }
   target.hp = Math.max(0, target.hp - amount);
-  events.push({ kind: 'damage', actorId: actor.id, targetId: target.id, amount });
+  events.push({ kind: 'damage', actorId: actor.id, targetId: target.id, amount, crit });
   if (target.hp === 0) events.push({ kind: 'defeated', actorId: actor.id, targetId: target.id });
+  return true;
 }
 
-export function performAction(state, action, timingMult = 1) {
+export function performAction(state, action, timingMult = 1, edge = {}) {
   if (battleResult(state) !== 'ongoing') throw new BattleOverError();
   const start = startTurn(state);
   if (!start.canAct) return { state, events: start.events };
@@ -157,7 +168,7 @@ export function performAction(state, action, timingMult = 1) {
   delete state.defending[actor.id];
   switch (action.type) {
     case 'attack':
-      strike(state, actor, pickTarget(state, actor, action.targetId), { mult: 1 }, timingMult, events);
+      strike(state, actor, pickTarget(state, actor, action.targetId), { mult: 1 }, timingMult, events, edge);
       if (actor.side === 'player') state.openerUsed = true;
       break;
     case 'skill': {
@@ -177,8 +188,8 @@ export function performAction(state, action, timingMult = 1) {
       } else {
         const targets = skill.target === 'all_enemies' ? foesOf(state, actor) : [pickTarget(state, actor, action.targetId)];
         for (const t of targets) {
-          if (skill.mult > 0) strike(state, actor, t, { mult, kind: skill.kind === 'magic' ? 'magic' : 'physical' }, timingMult, events);
-          applyStatus(state, actor, t, skill.status, rank, events);
+          const hit = skill.mult <= 0 || strike(state, actor, t, { mult, kind: skill.kind === 'magic' ? 'magic' : 'physical' }, timingMult, events, edge);
+          if (hit) applyStatus(state, actor, t, skill.status, rank, events);
         }
       }
       if (actor.side === 'player') state.openerUsed = true;

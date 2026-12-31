@@ -9,8 +9,9 @@ Single-player, plays on phone (turned sideways) and PC.
 - Pick one of six classes.
 - Explore Greenvale from the village of Millbrook. Monsters roam in plain sight.
 - Hit a monster first for a **first strike** (you act first, +20% damage). Get caught from behind and it moves first.
-- Turn-based battles: Attack, Skills, Defend, Flee. Timed skills and enemy attacks show a bar: tap while the marker is in the green (gold = perfect).
-- **Auto** button in battle plays your turns for you. Timed taps can be turned off in the Menu.
+- Turn-based battles: Attack, Skills, Defend, Flee. Attacks, timed skills and enemy attacks show a bar: tap in the green for a bonus. Gold is perfect: your strike can't miss, and a gold block stops critical hits.
+- Attacks can **miss** (faster fighters hit and dodge more) or land a **critical hit** for 1.5x damage.
+- **Auto** button in battle plays your turns for you, with no tap bonuses. Playing by hand is stronger in hard fights. Timed taps can be turned off in the Menu.
 - Walk into the Millbrook inn door to rest (full HP and MP). Losing a battle wakes you at the inn and costs 10% of your gold.
 - The game saves on its own. Use **Export save** / **Import save** to move between phone and PC.
 

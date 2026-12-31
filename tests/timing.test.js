@@ -25,8 +25,8 @@ test('an interrupted window (tab hidden) is average, never a miss', () => {
   assert.equal(judgeTap({ ...w, tapMs: null, interrupted: true }), 'average');
 });
 test('multipliers and block fractions', () => {
-  assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(attackMult), [1.4, 1.25, 1.15, 1]);
-  assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(blockFraction), [0.3, 0.3, 0.15, 0]);
+  assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(attackMult), [1.4, 1.25, 1.1, 1]);
+  assert.deepEqual(['perfect', 'good', 'average', 'miss'].map(blockFraction), [0.4, 0.3, 0.1, 0]);
 });
 
 import { BAR } from '../src/ui/TimingBar.js';

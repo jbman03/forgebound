@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRng } from '../rules/rng.js';
 import { deriveStats, emptyAlloc } from '../rules/stats.js';
 import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
+import { attackMult, blockFraction, attackEdge, blockEdge } from '../rules/timing.js';
 import { gearTotals } from '../rules/crafting.js';
 import { unlockedSkills } from '../rules/skills.js';
 
@@ -34,7 +35,9 @@ export function enemy(monsterId, i) {
   return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }
 
-export function fight(classId, level, pack, seed, gear) {
+export function fight(classId, level, pack, seed, gear, style = 'auto') {
+  // 'manual' is an ordinary player: 25% perfect taps, 45% good, 30% off target.
+  const tapRng = createRng(seed + 17), tap = () => { if (style === 'auto') return 'auto'; const r = tapRng.next(); return r < 0.25 ? 'perfect' : r < 0.7 ? 'good' : 'miss'; };
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
   const b = createBattle({ player: hero(cls, level, gear), enemies: pack.map(enemy), rng, skills: DATA.skills });
@@ -45,18 +48,20 @@ export function fight(classId, level, pack, seed, gear) {
     if (a.side === 'player') {
       heroTurns++;
       const act = chooseAutoAction(b);
-      performAction(b, act, act.type === 'skill' && SK[act.skillId]?.timed ? 1.15 : 1);
+      const timed = act.type === 'attack' || SK[act.skillId]?.timed, g = tap();
+      performAction(b, act, timed ? attackMult(g) : 1, timed ? attackEdge(g) : {});
     } else {
       const act = chooseEnemyAction(b, rng);
-      performAction(b, act, act.type === 'flee' ? 1 : 0.85); // auto-mode block average
+      const g = tap();
+      performAction(b, act, 1 - blockFraction(g), blockEdge(g));
     }
   }
   return { result: battleResult(b), heroTurns, hpLeft: b.combatants[0].hp / b.combatants[0].stats.maxHp };
 }
 
-export function winRate(classId, level, pack, n = 200, gear = {}) {
+export function winRate(classId, level, pack, n = 200, gear = {}, style = 'auto') {
   let wins = 0, turns = 0;
-  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919, gear); if (r.result === 'won') wins++; turns += r.heroTurns; }
+  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919, gear, style); if (r.result === 'won') wins++; turns += r.heroTurns; }
   return { win: wins / n, avgTurns: turns / n };
 }
 

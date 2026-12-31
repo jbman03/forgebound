@@ -31,7 +31,7 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
       scene.input.off('pointerdown', onTap); scene.input.keyboard?.off('keydown-SPACE', onTap);
       tick.remove();
       const grade = judgeTap({ tapMs, windowStartMs: WS, windowEndMs: WE, perfectMs: PM, setting, interrupted });
-      result.setText({ perfect: 'PERFECT!', good: 'GOOD!', average: '', miss: 'MISS' }[grade])
+      result.setText({ perfect: 'PERFECT!', good: 'GOOD!', average: '', miss: 'NO BONUS' }[grade])
         .setColor({ perfect: '#f2c94c', good: '#7cff8a', average: '#ffffff', miss: '#ff7a6a' }[grade]);
       scene.tweens.add({ targets: objs, alpha: 0, duration: 250, delay: 350, onComplete: () => objs.forEach((o) => o.destroy()) });
       resolve(grade);

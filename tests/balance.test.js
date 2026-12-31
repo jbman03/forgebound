@@ -37,7 +37,7 @@ test('every class: L1 beats 2 rats >=90%, L3 beats a spider >=70%, L6 beats 2 ba
   for (const c of DATA.classes) {
     const a = winRate(c.id, 1, ['field_rat', 'field_rat'], 100);
     const b = winRate(c.id, 3, ['thicket_spider'], 100);
-    const d = winRate(c.id, 6, ['bandit_scout', 'bandit_scout'], 100);
+    const d = winRate(c.id, 6, ['bandit_scout', 'bandit_scout'], 100, {}, 'manual');
     assert.ok(a.win >= 0.9, `${c.id} L1 rats ${a.win}`);
     assert.ok(b.win >= 0.7, `${c.id} L3 spider ${b.win}`);
     assert.ok(d.win >= 0.6, `${c.id} L6 bandits ${d.win}`);
@@ -47,8 +47,17 @@ test('every class: L1 beats 2 rats >=90%, L3 beats a spider >=70%, L6 beats 2 ba
 
 test('Grask One-Eye: forging is what beats him', () => {
   for (const c of DATA.classes) {
-    const bare = winRate(c.id, 7, ['grask'], 150).win, geared = winRate(c.id, 8, ['grask'], 150, kit(c.id, 8, 1, 1)).win;
+    const bare = winRate(c.id, 7, ['grask'], 150, {}, 'auto').win, geared = winRate(c.id, 8, ['grask'], 150, kit(c.id, 8, 1, 1), 'manual').win;
     if (!['cleric', 'warden'].includes(c.id)) assert.ok(bare <= 0.35, `${c.id} L7 with no gear wins ${bare}`); // those two can outlast him slowly
     assert.ok(geared >= 0.6, `${c.id} L8 in forged tier 2 gear wins ${geared}`);
+  }
+});
+
+test('playing by hand beats AUTO in hard fights, for every class', () => {
+  const pair = ['bandit_scout', 'bandit_scout'];
+  for (const c of DATA.classes) {
+    const auto = winRate(c.id, 5, pair, 200).win, manual = winRate(c.id, 5, pair, 200, {}, 'manual').win;
+    assert.ok(manual >= auto, `${c.id} auto ${auto} manual ${manual}`);
+    if (auto < 0.8) assert.ok(manual >= auto + 0.15, `${c.id} auto ${auto} manual ${manual}`);
   }
 });

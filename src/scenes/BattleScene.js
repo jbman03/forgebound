@@ -4,7 +4,7 @@ import { deriveStats } from '../../rules/stats.js';
 import { createRng } from '../../rules/rng.js';
 import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAutoAction, battleResult, startTurn } from '../../rules/combat.js';
 import { unlockedSkills, rankOf } from '../../rules/skills.js';
-import { attackMult, blockFraction } from '../../rules/timing.js';
+import { attackMult, blockFraction, attackEdge, blockEdge } from '../../rules/timing.js';
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
@@ -165,7 +165,7 @@ export class BattleScene extends Phaser.Scene {
     if (!start.canAct || battleResult(this.battle) !== 'ongoing') { this.busy = true; this.time.delayedCall(700, () => this.step()); return; }
     if (actor.side === 'player') {
       this.busy = false; this.refresh();
-      if (this.auto) { this.busy = true; this.refresh(); this.time.delayedCall(350, () => this.resolve(chooseAutoAction(this.battle), 'average')); }
+      if (this.auto) { this.busy = true; this.refresh(); this.time.delayedCall(350, () => this.resolve(chooseAutoAction(this.battle), 'auto')); }
       else this.say(this.log.text.includes('Your turn') ? this.log.text : `${this.log.text}  Your turn.`);
     } else {
       this.busy = true; this.refresh();
@@ -187,22 +187,22 @@ export class BattleScene extends Phaser.Scene {
   async resolve(action, forcedGrade) {
     const actor = currentActor(this.battle);
     const setting = G.state.settings.timedTaps;
-    let timing = 1;
+    let timing = 1, edge = {};
     const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
-    if (actor.side === 'player' && skill?.timed) {
-      const grade = forcedGrade || await timingBar(this, { setting, label: 'Tap in the GREEN for bonus damage', color: 0xf2c94c });
-      timing = attackMult(grade);
+    if (actor.side === 'player' && (skill?.timed || action.type === 'attack')) {
+      const grade = forcedGrade || await timingBar(this, { setting, label: 'Tap in the GREEN: more damage, GOLD can't miss', color: 0xf2c94c });
+      timing = attackMult(grade); edge = attackEdge(grade);
       if (!this.auto) tutorialEvent('timing_used');
     } else if (actor.side === 'enemy' && (action.type === 'attack' || (skill && skill.mult > 0))) {
       this.say(skill ? `${actor.name} uses ${skill.name}!` : `${actor.name} attacks!`);
-      const grade = this.auto ? 'average' : await timingBar(this, { setting, label: 'Tap in the GREEN to block', color: 0x7ab8ff });
-      timing = 1 - blockFraction(grade);
+      const grade = this.auto ? 'auto' : await timingBar(this, { setting, label: 'Tap in the GREEN to block', color: 0x7ab8ff });
+      timing = 1 - blockFraction(grade); edge = blockEdge(grade);
       this.blocked = blockFraction(grade);
     }
     if (actor.side === 'player') this.lunge(this.views.hero.sprite, -18);
     else this.lunge(this.views[actor.id].sprite, 18);
 
-    const { events } = performAction(this.battle, action, timing);
+    const { events } = performAction(this.battle, action, timing, edge);
     this.trackPath(actor, action, events);
     this.showEvents(actor, action, events);
     this.refresh();
@@ -215,13 +215,18 @@ export class BattleScene extends Phaser.Scene {
     const lines = [];
     const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
     const name = (id) => this.c(id).name;
-    if (skill && !events.some((e) => e.kind === 'damage')) lines.push(`${actor.name} uses ${skill.name}.`);
+    if (skill && !events.some((e) => e.kind === 'damage' || e.kind === 'miss')) lines.push(`${actor.name} uses ${skill.name}.`);
     for (const e of events) {
       const v = e.targetId ? this.views[e.targetId] : null;
       if (e.kind === 'damage') {
-        this.floatText(v.sprite.x, v.sprite.y - 20, `${e.amount}`, e.targetId === 'hero' ? '#ff7a6a' : '#ffffff');
+        if (e.crit) { this.floatText(v.sprite.x, v.sprite.y - 36, 'CRITICAL!', '#f2c94c'); this.cameras.main.shake(140, 0.006); lines.push('Critical hit!'); }
+        this.floatText(v.sprite.x, v.sprite.y - 20, `${e.amount}`, e.crit ? '#f2c94c' : e.targetId === 'hero' ? '#ff7a6a' : '#ffffff');
         v.sprite.setTintFill(0xffffff); this.time.delayedCall(90, () => v.sprite.clearTint());
         lines.push(skill ? `${actor.name} uses ${skill.name} on ${name(e.targetId)} for ${e.amount}.` : `${actor.name} hits ${name(e.targetId)} for ${e.amount}.`);
+      } else if (e.kind === 'miss') {
+        this.floatText(v.sprite.x, v.sprite.y - 20, 'MISS', '#a8b4c8');
+        this.tweens.add({ targets: v.sprite, x: v.sprite.x + (e.targetId === 'hero' ? 14 : -14), duration: 110, yoyo: true });
+        lines.push(`${actor.name} misses ${name(e.targetId)}!`);
       } else if (e.kind === 'heal') {
         this.floatText(v.sprite.x, v.sprite.y - 20, `+${e.amount}`, '#7cff8a');
         lines.push(`${name(e.targetId)} recovers ${e.amount} HP.`);
