@@ -17,9 +17,9 @@ const fresh = (o = {}) => ({ ...newGameState({ name: 'A', classId: 'warrior', se
 const at = (done, active = {}) => fresh({ quests: { active, done } });
 
 test('story data: speakers, art, places and conditions are all real, and text fits the box', () => {
-  const frames = JSON.parse(readFileSync('assets/manifest.json')).frames, town = load('zones/millbrook'), seen = reachable(town, town.playerStart), quests = new Set(load('quests').map((q) => q.id));
-  const who = new Set([...story.npcs.map((n) => n.id), 'vorl']), when = [...story.npcs.flatMap((n) => n.lines.map((l) => l.when)), ...story.scenes.map((s) => s.when)].filter(Boolean);
-  for (const n of story.npcs) { assert.ok(n.sprite in frames, n.sprite); assert.ok(seen.has(n.y * town.width + n.x), `${n.id} stands somewhere reachable`); assert.equal(n.lines.at(-1).when, undefined, `${n.id} always has something to say`); }
+  const frames = JSON.parse(readFileSync('assets/manifest.json')).frames, towns = Object.fromEntries(['millbrook', 'thornhollow'].map((t) => { const z = load(`zones/${t}`); return [t, { z, seen: reachable(z, z.playerStart) }]; })), stands = (p, t = p.town || 'millbrook') => towns[t].seen.has(p.y * towns[t].z.width + p.x), quests = new Set(load('quests').map((q) => q.id));
+  const who = new Set([...story.npcs.map((n) => n.id), 'vorl', 'journal']), when = [...story.npcs.flatMap((n) => n.lines.map((l) => l.when)), ...story.scenes.map((s) => s.when)].filter(Boolean);
+  for (const n of story.npcs) { assert.ok(n.sprite in frames, n.sprite); assert.ok(stands(n) && (!n.also || stands(n.also)), `${n.id} stands somewhere reachable`); assert.equal(n.lines.at(-1).when, undefined, `${n.id} always has something to say`); }
   for (const w of when) { const [k, a] = w.split(':'); assert.ok(['done', 'active', 'cleared', 'secret', 'depth', 'level'].includes(k), w); if (k === 'done' || k === 'active') assert.ok(quests.has(a), w); }
   for (const s of story.scenes) for (const l of s.lines) { assert.ok(who.has(l.who), l.who); assert.ok(l.text.length <= 210, `${s.id}: ${l.text.length}`); }
   for (const n of story.npcs) for (const l of n.lines) for (const t of l.text) assert.ok(t.length <= 210, `${n.id}: ${t.length}`);

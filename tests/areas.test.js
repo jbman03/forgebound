@@ -30,9 +30,10 @@ test('every area can be finished, and is the same each time', () => {
 });
 test('500 random rifts can all be finished', () => { const r = areaOf('1-R'); for (let s = 1; s <= 500; s++) check(r, buildArea(r, s * 7919), `rift seed ${s}`); });
 test('areas open one at a time; the rift opens once found', () => {
-  let s = fresh(); assert.deepEqual(AREAS.map((a) => isUnlocked(s, a.id)), [true, false, false, false]);
-  s = clearArea(s, '1-1'); assert.deepEqual(AREAS.map((a) => isUnlocked(s, a.id)), [true, true, false, false]);
-  s = findRift(clearArea(s, '1-2'), '1-R'); assert.ok(AREAS.every((a) => isUnlocked(s, a.id)));
+  const W1 = AREAS.filter((a) => a.id[0] === '1'); let s = fresh(); assert.deepEqual(W1.map((a) => isUnlocked(s, a.id)), [true, false, false, false]);
+  s = clearArea(s, '1-1'); assert.deepEqual(W1.map((a) => isUnlocked(s, a.id)), [true, true, false, false]);
+  s = findRift(clearArea(s, '1-2'), '1-R'); assert.ok(W1.every((a) => isUnlocked(s, a.id))); assert.ok(AREAS.filter((a) => a.id[0] === '2').every((a) => !isUnlocked(s, a.id)));
+  const two = { ...s, quests: { active: {}, done: ['m5'] } }; assert.ok(isUnlocked(two, 'thornhollow') && isUnlocked(two, '2-1') && !isUnlocked(two, '2-2')); assert.ok(!isUnlocked(s, 'thornhollow'));
   assert.equal(clearArea(s, '1-1'), s, 'no duplicates'); assert.deepEqual(deserialize(serialize(s)), s);
 });
 test('saves from the old single map move to town and keep what they earned', () => {
@@ -57,7 +58,7 @@ test('guardians get harder in order, and every class can beat them at the right 
     assert.ok(w(5, '1-2', [0, 1]) >= 0.7, `${c.id} 1-2 ${w(5, '1-2', [0, 1])}`);
     assert.ok(w(10, '1-R', [2, 3]) >= 0.6, `${c.id} 1-R ${w(10, '1-R', [2, 3])}`);
   }
-  const same = AREAS.map((a) => avg(6, a.guardian, [0, 0])); for (let i = 1; i < same.length; i++) assert.ok(same[i] <= same[i - 1], `${same}`);
+  const same = AREAS.filter((a) => a.id[0] === '1').map((a) => avg(6, a.guardian, [0, 0])); for (let i = 1; i < same.length; i++) assert.ok(same[i] <= same[i - 1], `${same}`);
 });
 
 test('secret hollows can be finished; the bush is always reachable, off the road and in an open area', () => {
@@ -79,7 +80,7 @@ test('secret loot: always gear the first time, about a third of the time after; 
 });
 test('secret keepers are one level above their area guardian, harder, and beatable by hand', () => {
   const lv = (id) => DATA.monsters.find((m) => m.id === id).level;
-  [[4, [0, 0]], [6, [1, 1]], [9, [1, 3]]].forEach(([l, g], i) => {
+  [[4, [0, 0]], [6, [1, 1]], [9, [1, 3]], [14, [2, 2]], [17, [2, 2]], [20, [2, 3]]].forEach(([l, g], i) => {
     const d = SECRETS[i]; assert.equal(lv(d.guardian[0]), lv(areaOf(d.parent).guardian[0]) + 1);
     for (const c of DATA.classes) { const win = winRate(c.id, l, d.guardian, 100, kit(c.id, l, ...g), 'manual').win; assert.ok(win >= 0.6, `${c.id} ${d.id} ${win}`); }
   });

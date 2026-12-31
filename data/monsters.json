@@ -532,5 +532,568 @@
         "bonus": 0.35
       }
     ]
+  },
+  {
+    "id": "ash_wolf",
+    "name": "Ash Wolf",
+    "family": "beast",
+    "level": 10,
+    "base": {
+      "STR": 21,
+      "DEX": 11,
+      "INT": 8,
+      "WIS": 8,
+      "VIT": 19
+    },
+    "xp": 290,
+    "gold": [
+      14,
+      24
+    ],
+    "skills": [
+      "wolf_bite"
+    ],
+    "sprite": "mon_wolf",
+    "drops": [
+      {
+        "id": "wolf_pelt",
+        "chance": 0.75,
+        "qty": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "rough_hide",
+        "chance": 0.3,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "ember_moth",
+    "name": "Ember Moth",
+    "family": "beast",
+    "level": 11,
+    "base": {
+      "STR": 18,
+      "DEX": 15,
+      "INT": 20,
+      "WIS": 8,
+      "VIT": 16
+    },
+    "xp": 300,
+    "gold": [
+      14,
+      24
+    ],
+    "skills": [
+      "ember_dust"
+    ],
+    "sprite": "mon_moth",
+    "drops": [
+      {
+        "id": "ember_core",
+        "chance": 0.45,
+        "qty": [
+          1,
+          1
+        ]
+      },
+      {
+        "id": "spider_silk",
+        "chance": 0.4,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "cinder_spider",
+    "name": "Cinder Spider",
+    "family": "beast",
+    "level": 13,
+    "base": {
+      "STR": 26,
+      "DEX": 10,
+      "INT": 10,
+      "WIS": 10,
+      "VIT": 31
+    },
+    "xp": 340,
+    "gold": [
+      18,
+      30
+    ],
+    "skills": [
+      "burning_web"
+    ],
+    "sprite": "mon_cinder",
+    "drops": [
+      {
+        "id": "spider_silk",
+        "chance": 0.8,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      },
+      {
+        "id": "ember_core",
+        "chance": 0.4,
+        "qty": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "coalback",
+    "name": "Coalback",
+    "family": "construct",
+    "level": 14,
+    "base": {
+      "STR": 30,
+      "DEX": 6,
+      "INT": 10,
+      "WIS": 11,
+      "VIT": 41
+    },
+    "xp": 390,
+    "gold": [
+      20,
+      34
+    ],
+    "skills": [
+      "ogre_slam"
+    ],
+    "sprite": "mon_coalback",
+    "drops": [
+      {
+        "id": "ember_core",
+        "chance": 0.6,
+        "qty": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "blackiron_ore",
+        "chance": 0.6,
+        "qty": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "id": "order_hood",
+    "name": "Order Hood",
+    "family": "humanoid",
+    "level": 16,
+    "base": {
+      "STR": 32,
+      "DEX": 13,
+      "INT": 20,
+      "WIS": 13,
+      "VIT": 38
+    },
+    "xp": 420,
+    "gold": [
+      28,
+      46
+    ],
+    "skills": [
+      "order_mark"
+    ],
+    "sprite": "mon_hood",
+    "drops": [
+      {
+        "id": "blackiron_ore",
+        "chance": 0.7,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.1
+      },
+      {
+        "id": "scrap_iron",
+        "chance": 0.5,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.3
+      }
+    ]
+  },
+  {
+    "id": "rift_cinder",
+    "name": "Rift Cinder",
+    "family": "rift",
+    "level": 18,
+    "base": {
+      "STR": 36,
+      "DEX": 12,
+      "INT": 29,
+      "WIS": 15,
+      "VIT": 41
+    },
+    "xp": 430,
+    "gold": [
+      26,
+      44
+    ],
+    "skills": [
+      "ember_dust"
+    ],
+    "sprite": "mon_wisp",
+    "drops": [
+      {
+        "id": "ember_core",
+        "chance": 0.7,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.2
+      }
+    ]
+  },
+  {
+    "id": "cinderjaw",
+    "name": "Old Cinderjaw",
+    "family": "beast",
+    "level": 13,
+    "boss": true,
+    "base": {
+      "STR": 35,
+      "DEX": 13,
+      "INT": 9,
+      "WIS": 16,
+      "VIT": 49
+    },
+    "xp": 1000,
+    "gold": [
+      80,
+      120
+    ],
+    "skills": [
+      "cinder_howl"
+    ],
+    "sprite": "mon_wolf",
+    "drops": [
+      {
+        "id": "wolf_pelt",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.3
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          1,
+          2
+        ],
+        "bonus": 0.3
+      }
+    ]
+  },
+  {
+    "id": "smolder_queen",
+    "name": "The Smolder Queen",
+    "family": "beast",
+    "level": 16,
+    "boss": true,
+    "base": {
+      "STR": 47,
+      "DEX": 10,
+      "INT": 12,
+      "WIS": 19,
+      "VIT": 64
+    },
+    "xp": 1150,
+    "gold": [
+      100,
+      150
+    ],
+    "skills": [
+      "burning_web",
+      "ember_dust"
+    ],
+    "sprite": "mon_cinder",
+    "drops": [
+      {
+        "id": "spider_silk",
+        "chance": 1,
+        "qty": [
+          3,
+          5
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
+  },
+  {
+    "id": "brask",
+    "name": "Foreman Brask",
+    "family": "humanoid",
+    "level": 19,
+    "boss": true,
+    "base": {
+      "STR": 58,
+      "DEX": 13,
+      "INT": 16,
+      "WIS": 22,
+      "VIT": 92
+    },
+    "xp": 1400,
+    "gold": [
+      150,
+      220
+    ],
+    "skills": [
+      "kiln_blast"
+    ],
+    "sprite": "mon_brask",
+    "drops": [
+      {
+        "id": "kiln_heart",
+        "chance": 1,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "blackiron_ore",
+        "chance": 1,
+        "qty": [
+          4,
+          6
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.4
+      }
+    ]
+  },
+  {
+    "id": "vorl_ember",
+    "name": "Vorl, Still Keeping",
+    "family": "rift",
+    "level": 21,
+    "boss": true,
+    "chest": true,
+    "base": {
+      "STR": 68,
+      "DEX": 14,
+      "INT": 19,
+      "WIS": 25,
+      "VIT": 110
+    },
+    "xp": 1600,
+    "gold": [
+      180,
+      260
+    ],
+    "skills": [
+      "ogre_slam",
+      "kiln_blast"
+    ],
+    "sprite": "mon_vorl",
+    "drops": [
+      {
+        "id": "kiln_heart",
+        "chance": 0.5,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "blackiron_ore",
+        "chance": 1,
+        "qty": [
+          4,
+          6
+        ],
+        "bonus": 0.4
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          2,
+          4
+        ],
+        "bonus": 0.4
+      }
+    ]
+  },
+  {
+    "id": "mimic_scorched",
+    "name": "Scorched Chest",
+    "family": "mimic",
+    "level": 14,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 37,
+      "DEX": 11,
+      "INT": 9,
+      "WIS": 17,
+      "VIT": 51
+    },
+    "xp": 1100,
+    "gold": [
+      120,
+      170
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "emberwood",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          1,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
+  },
+  {
+    "id": "mimic_ironbound",
+    "name": "Ironbound Chest",
+    "family": "mimic",
+    "level": 17,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 44,
+      "DEX": 12,
+      "INT": 13,
+      "WIS": 20,
+      "VIT": 66
+    },
+    "xp": 1250,
+    "gold": [
+      150,
+      210
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "emberwood",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          1,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
+  },
+  {
+    "id": "mimic_hoard",
+    "name": "The Hoarder's Chest",
+    "family": "mimic",
+    "level": 20,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 53,
+      "DEX": 13,
+      "INT": 16,
+      "WIS": 24,
+      "VIT": 83
+    },
+    "xp": 1500,
+    "gold": [
+      190,
+      260
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "emberwood",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "ember_core",
+        "chance": 1,
+        "qty": [
+          1,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
   }
 ]

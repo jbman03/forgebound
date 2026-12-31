@@ -27,6 +27,7 @@ function count(state, all, match) {
 }
 export const questKills = (state, all, monsterIds) =>
   count(state, all, (g) => (g.type === 'kill' ? monsterIds.filter((id) => id === g.monster).length : 0));
+export const questReach = (state, all, zone) => count(state, all, (g) => (g.type === 'reach' && g.zone === zone ? 1 : 0));
 export const questCraft = (state, all, item) => count(state, all, (g) => (g.type === 'craft' && item.grade >= g.grade ? 1 : 0));
 
 export function acceptQuest(state, q) {
@@ -53,6 +54,10 @@ export function turnIn(state, q, all, cls) {
   return up; // { state, levelsGained }
 }
 
+// Heroes who finished World 1 before World 2 existed pick the story up where it stopped.
+export function resumeStory(quests, first = 'a1', after = 'm5') {
+  if (quests?.done?.includes?.(after) && !quests.done.includes(first) && !(first in quests.active)) quests.active[first] = 0;
+}
 export function questsProblem(q) {
   const obj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
   if (!obj(q) || !obj(q.active) || !Object.values(q.active).every((n) => Number.isInteger(n) && n >= 0)) return 'quests';

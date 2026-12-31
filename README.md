@@ -40,6 +40,13 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
+## 0.4 — World 2, Ashwood
+- **Ashwood** opens when the World 1 story is done: the town of Thornhollow, areas 2-1 to 2-3, a new rift, a second secret bush, 6 story quests and 3 side quests.
+- **Teams:** Tess joins you. Up to three heroes can fight, each with their own turn, skills and gear (HERO, then Team). Allies are always your level. In the Menu, choose whether you command them or they act alone.
+- **Balance:** a team meets bigger groups and tougher guardians. Going alone always stays possible.
+- **New gear tier:** Blackiron and Emberwood gear from level 14, plus a unique from Foreman Brask on each difficulty.
+- Code: `rules/team.js` (allies), `rules/worlds.js` (what is open), `data/allies.json`, `tools/build-thornhollow.mjs`.
+
 ## 0.3 — Story release
 - **People and story:** talk to five people in Millbrook. Story scenes play after each main quest, and the **Story** tab lets you read them again.
 - **Guardians** wind up before a heavy blow: defend, block, parry, or stun them to cancel it.

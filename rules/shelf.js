@@ -2,15 +2,16 @@
 import { createRng } from './rng.js';
 import { rollAffixes, BAG_LIMIT } from './crafting.js';
 import { diffOf } from './difficulty.js';
+import { worldOpen } from './worlds.js';
 
 export const SHELF_ODDS = [0, 0.45, 0.35, 0.14, 0.05, 0.01]; // Common to Mythic
-const PRICE = { 1: [40, 80, 160, 340, 700, 1500], 2: [160, 300, 600, 1300, 2800, 6000] };
+const PRICE = { 1: [40, 80, 160, 340, 700, 1500], 2: [160, 300, 600, 1300, 2800, 6000], 3: [420, 700, 1300, 2800, 6000, 12000] };
 export const newShelf = (seed, level) => ({ seed: seed >>> 0 || 1, lv: level, bought: [] });
 export const restock = (state, rng) => ({ ...state, shelf: newShelf(rng.int(1, 1e9), state.level) });
 export const restockCost = (state) => Math.round((30 + 6 * state.level) * diffOf(state).price);
 
 export function shelfItems(state, recipes) {
-  const { seed, lv, bought } = state.shelf, rng = createRng(seed), cap = diffOf(state).forgeMax, tier = lv >= 5 ? 2 : 1;
+  const { seed, lv, bought } = state.shelf, rng = createRng(seed), cap = diffOf(state).forgeMax, tier = lv >= 15 && worldOpen(state, 2) ? 3 : lv >= 5 ? 2 : 1;
   const pool = recipes.filter((r) => r.tier === tier && !r.unique && (!r.classId || r.classId === state.classId)), out = [];
   for (let slot = 0; slot < 3; slot++) {
     const recipe = pool.splice(rng.int(0, pool.length - 1), 1)[0];

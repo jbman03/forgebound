@@ -1,13 +1,14 @@
 // Materials, forging, gear, upgrades and professions. Pure rules: no Phaser, no DOM.
 import { STAT_KEYS } from './stats.js';
 import { diffOf } from './difficulty.js';
+import { worldOpen } from './worlds.js';
 
 export const QUALITIES = ['Crude', 'Standard', 'Fine', 'Pristine'];
 export const GRADES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic']; // how high you can go depends on difficulty
 export const SLOTS = ['weapon', 'offhand', 'head', 'body', 'feet', 'charm'];
 export const GRADE_MULT = [1, 1.15, 1.3, 1.5, 1.75, 2.05];
 export const MAX_PLUS = 10; // the most any difficulty allows
-export const BAG_LIMIT = 40;
+export const BAG_LIMIT = 60;
 export const PROF_CAP = 15, PROF_XP = 100;
 export const NODE_RESPAWN_MS = 90000;
 export const GATHER_XP = 20, CRAFT_XP = 30;
@@ -87,7 +88,7 @@ export function gradeChances({ avg, smithing, anvil = 15, cap = 3 }) {
   return [Math.max(0, 1 - mythic - legendary - epic - rare - uncommon), uncommon, rare, epic, legendary, mythic];
 }
 const AFFIX_FLAT = [{ stat: 'hp', per: 6 }, { stat: 'crit', per: 0.01 }];
-const NO_INT = ['warrior', 'ranger', 'rogue']; // INT does nothing useful for them, so they never roll it
+const NO_INT = ['warrior', 'ranger', 'rogue', 'smith']; // INT does nothing useful for them, so they never roll it
 export function rollAffixes(count, level, rng, classId) {
   const pool = [...STAT_KEYS.filter((k) => k !== 'INT' || !NO_INT.includes(classId)).map((stat) => ({ stat, per: 1 })), ...AFFIX_FLAT], out = [];
   for (let i = 0; i < count; i++) {
@@ -96,9 +97,12 @@ export function rollAffixes(count, level, rng, classId) {
   }
   return out;
 }
+// Gear your hero can use, plus gear for allies who have joined (recipe.ally names the scene they join in).
+export const forTeam = (state, r) => !r.classId || r.classId === state.classId || (!!r.ally && state.scenesSeen.includes(r.ally));
 export function craftProblem(state, recipe, prefer) {
   if (recipe.unique) return 'Cannot be forged';
-  if (recipe.classId && recipe.classId !== state.classId) return 'Not for your class';
+  if (!worldOpen(state, recipe.world)) return 'Not known yet';
+  if (!forTeam(state, recipe)) return 'Not for your class';
   if (state.level < recipe.level) return `Needs level ${recipe.level}`;
   if (state.items.length >= BAG_LIMIT) return 'Bag is full';
   if (!pickMaterials(state, recipe.needs, prefer)) return 'Not enough materials';
@@ -111,7 +115,7 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
   const chances = gradeChances({ avg, smithing: profLevel(state.professions.smithing), anvil, cap: diffOf(state).forgeMax });
   let r = rng.next(), grade = 0;
   for (let g = 5; g > 0; g--) { if (r < chances[g]) { grade = g; break; } r -= chances[g]; }
-  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng, state.classId) };
+  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng, recipe.classId || state.classId) };
   const s = spend(state, picks);
   s.items = [...s.items, item]; s.nextItemId += 1;
   s.professions = { ...s.professions, smithing: s.professions.smithing + CRAFT_XP * recipe.tier };
@@ -120,13 +124,16 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
 }
 
 // ---- gear
+// Each level past a recipe's own adds this share of its stats. Stronger tiers start higher, so they climb slower.
+const PER_LEVEL = { 1: 0.07, 2: 0.07, 3: 0.04 };
 export function itemStats(item, recipe) {
+  const per = PER_LEVEL[recipe.tier] || 0.07;
   const deep = Math.max(0, (item.lv || 0) - recipe.level); // rift gear carries its own level
-  const mult = GRADE_MULT[item.grade] * (1 + 0.08 * item.plus) * (1 + 0.07 * deep), out = {};
+  const mult = GRADE_MULT[item.grade] * (1 + 0.08 * item.plus) * (1 + per * deep), out = {};
   for (const [k, v] of Object.entries(recipe.stats)) out[k] = k === 'crit' || k === 'block' ? Math.round(v * mult * 1000) / 1000 : Math.round(v * mult);
   // Every upgrade must be visible: the main stat always rises by at least 1 per plus.
   const main = Object.keys(recipe.stats)[0];
-  if (main !== 'crit') out[main] = Math.max(out[main], Math.round(recipe.stats[main] * GRADE_MULT[item.grade] * (1 + 0.07 * deep)) + item.plus);
+  if (main !== 'crit') out[main] = Math.max(out[main], Math.round(recipe.stats[main] * GRADE_MULT[item.grade] * (1 + per * deep)) + item.plus);
   for (const a of item.affixes) out[a.stat] = Math.round(((out[a.stat] || 0) + a.value) * 1000) / 1000;
   return out;
 }
@@ -153,10 +160,13 @@ export function equip(state, id, recipesById) {
   const r = recipesById[findItem(state, id).recipe];
   if (r.classId && r.classId !== state.classId) throw new Error('Not for your class');
   if (state.level < itemLevel(findItem(state, id), r)) throw new Error(`Needs level ${itemLevel(findItem(state, id), r)}`);
+  if (wornByOther(state, id)) throw new Error('Someone else is wearing it');
   return { ...state, equipped: { ...state.equipped, [r.slot]: id } };
 }
 export const unequip = (state, slot) => ({ ...state, equipped: { ...state.equipped, [slot]: null } });
-export const isEquipped = (state, id) => Object.values(state.equipped).includes(id);
+export const wornHere = (state, id) => Object.values(state.equipped).includes(id);
+export const wornByOther = (state, id) => Object.values(state.team?.gear || {}).some((g) => Object.values(g).includes(id));
+export const isEquipped = (state, id) => wornHere(state, id) || wornByOther(state, id); // by anyone on the team
 
 export function upgradeCost(item, recipe) {
   const n = item.plus + 1;

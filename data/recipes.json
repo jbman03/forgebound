@@ -36,7 +36,8 @@
       "3": "Dawnsteel Longsword",
       "4": "Oathkeeper",
       "5": "Worldsplitter"
-    }
+    },
+    "into": "warrior_w3"
   },
   {
     "id": "ranger_w1",
@@ -75,7 +76,8 @@
       "3": "Moonstring Bow",
       "4": "Stormcaller",
       "5": "Horizon"
-    }
+    },
+    "into": "ranger_w3"
   },
   {
     "id": "mage_w1",
@@ -114,7 +116,8 @@
       "3": "Starwood Staff",
       "4": "Nightglass",
       "5": "The Unwritten Word"
-    }
+    },
+    "into": "mage_w3"
   },
   {
     "id": "cleric_w1",
@@ -153,7 +156,8 @@
       "3": "Sunlit Mace",
       "4": "Mercy",
       "5": "Last Dawn"
-    }
+    },
+    "into": "cleric_w3"
   },
   {
     "id": "rogue_w1",
@@ -192,7 +196,8 @@
       "3": "Shadowsteel Fang",
       "4": "Whisper",
       "5": "Midnight"
-    }
+    },
+    "into": "rogue_w3"
   },
   {
     "id": "warden_w1",
@@ -231,7 +236,8 @@
       "3": "Heartwood Pike",
       "4": "Rootbreaker",
       "5": "The First Tree"
-    }
+    },
+    "into": "warden_w3"
   },
   {
     "id": "hide_cap",
@@ -319,7 +325,8 @@
       "scrap_iron": 3,
       "rough_hide": 2
     },
-    "icon": "head"
+    "icon": "head",
+    "into": "ash_helm"
   },
   {
     "id": "iron_mail",
@@ -337,7 +344,8 @@
       "spider_silk": 2,
       "rough_hide": 2
     },
-    "icon": "body"
+    "icon": "body",
+    "into": "ash_mail"
   },
   {
     "id": "silk_boots",
@@ -354,7 +362,8 @@
       "spider_silk": 2,
       "rough_hide": 3
     },
-    "icon": "feet"
+    "icon": "feet",
+    "into": "ash_boots"
   },
   {
     "id": "tusk_charm",
@@ -373,7 +382,8 @@
       "copper_ore": 3
     },
     "icon": "charm",
-    "notSold": true
+    "notSold": true,
+    "into": "kiln_charm"
   },
   {
     "id": "maren_coat",
@@ -494,7 +504,8 @@
       "greenwood": 2,
       "rough_hide": 1
     },
-    "icon": "shield2"
+    "icon": "shield2",
+    "into": "warrior_o3"
   },
   {
     "id": "cleric_o1",
@@ -532,7 +543,8 @@
       "greenwood": 2,
       "rough_hide": 1
     },
-    "icon": "shield2"
+    "icon": "shield2",
+    "into": "cleric_o3"
   },
   {
     "id": "warden_o1",
@@ -570,7 +582,8 @@
       "greenwood": 2,
       "rough_hide": 1
     },
-    "icon": "shield2"
+    "icon": "shield2",
+    "into": "warden_o3"
   },
   {
     "id": "rogue_o1",
@@ -607,7 +620,8 @@
       "spider_silk": 1,
       "rough_hide": 1
     },
-    "icon": "parry"
+    "icon": "parry",
+    "into": "rogue_o3"
   },
   {
     "id": "ranger_o1",
@@ -643,7 +657,8 @@
       "rough_hide": 3,
       "greenwood": 2
     },
-    "icon": "quiver"
+    "icon": "quiver",
+    "into": "ranger_o3"
   },
   {
     "id": "mage_o1",
@@ -679,6 +694,475 @@
       "spider_silk": 3,
       "flax": 3
     },
-    "icon": "book"
+    "icon": "book",
+    "into": "mage_o3"
+  },
+  {
+    "id": "warrior_w3",
+    "name": "Blackiron Greatsword",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "warrior",
+    "evolved": {
+      "3": "Cinderbrand",
+      "4": "Vow of Ash",
+      "5": "Skybreaker"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "blackiron_ore": 5,
+      "emberwood": 2,
+      "ember_core": 2
+    },
+    "icon": "sword",
+    "world": 2
+  },
+  {
+    "id": "ranger_w3",
+    "name": "Emberwood Longbow",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "ranger",
+    "evolved": {
+      "3": "Wildfire Bow",
+      "4": "Farsight",
+      "5": "Last Horizon"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "emberwood": 5,
+      "spider_silk": 3,
+      "ember_core": 2
+    },
+    "icon": "bow",
+    "world": 2
+  },
+  {
+    "id": "mage_w3",
+    "name": "Emberheart Staff",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "mage",
+    "evolved": {
+      "3": "Staff of Slow Fire",
+      "4": "The Quiet Star",
+      "5": "Unmaker"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "emberwood": 5,
+      "ember_core": 3,
+      "spider_silk": 2
+    },
+    "icon": "staff",
+    "world": 2
+  },
+  {
+    "id": "cleric_w3",
+    "name": "Blackiron Mace",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "cleric",
+    "evolved": {
+      "3": "Hearthlight",
+      "4": "Absolution",
+      "5": "First Morning"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "blackiron_ore": 5,
+      "emberwood": 2,
+      "ember_core": 2
+    },
+    "icon": "mace",
+    "world": 2
+  },
+  {
+    "id": "rogue_w3",
+    "name": "Blackiron Fang",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "rogue",
+    "evolved": {
+      "3": "Sootfang",
+      "4": "Hush",
+      "5": "The Long Dark"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "wolf_pelt": 3,
+      "ember_core": 2
+    },
+    "icon": "dagger",
+    "world": 2
+  },
+  {
+    "id": "warden_w3",
+    "name": "Ashwood Glaive",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "warden",
+    "evolved": {
+      "3": "Rootfire Glaive",
+      "4": "Old Growth",
+      "5": "The World Tree"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "emberwood": 5,
+      "blackiron_ore": 3,
+      "ember_core": 2
+    },
+    "icon": "spear",
+    "world": 2
+  },
+  {
+    "id": "warrior_o3",
+    "name": "Blackiron Shield",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "warrior",
+    "stats": {
+      "def": 11,
+      "hp": 26,
+      "block": 0.13
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "emberwood": 2,
+      "wolf_pelt": 2
+    },
+    "icon": "shield2",
+    "world": 2
+  },
+  {
+    "id": "cleric_o3",
+    "name": "Blackiron Shield",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "cleric",
+    "stats": {
+      "def": 11,
+      "hp": 26,
+      "block": 0.13
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "emberwood": 2,
+      "wolf_pelt": 2
+    },
+    "icon": "shield2",
+    "world": 2
+  },
+  {
+    "id": "warden_o3",
+    "name": "Blackiron Shield",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "warden",
+    "stats": {
+      "def": 11,
+      "hp": 26,
+      "block": 0.13
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "emberwood": 2,
+      "wolf_pelt": 2
+    },
+    "icon": "shield2",
+    "world": 2
+  },
+  {
+    "id": "rogue_o3",
+    "name": "Blackiron Parrying Dagger",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "rogue",
+    "stats": {
+      "power": 8,
+      "parry": 16,
+      "speed": 2
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "wolf_pelt": 2,
+      "ember_core": 1
+    },
+    "icon": "parry",
+    "world": 2
+  },
+  {
+    "id": "ranger_o3",
+    "name": "Ash-pelt Quiver",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "ranger",
+    "stats": {
+      "power": 9,
+      "crit": 0.05
+    },
+    "needs": {
+      "wolf_pelt": 4,
+      "emberwood": 2,
+      "spider_silk": 2
+    },
+    "icon": "quiver",
+    "world": 2
+  },
+  {
+    "id": "mage_o3",
+    "name": "Smoke-stained Book",
+    "slot": "offhand",
+    "tier": 3,
+    "level": 14,
+    "classId": "mage",
+    "stats": {
+      "power": 9,
+      "mp": 36,
+      "mdef": 4
+    },
+    "needs": {
+      "wolf_pelt": 3,
+      "ember_core": 2,
+      "flax": 3
+    },
+    "icon": "book",
+    "world": 2
+  },
+  {
+    "id": "ash_helm",
+    "name": "Blackiron Helm",
+    "slot": "head",
+    "tier": 3,
+    "level": 14,
+    "stats": {
+      "def": 8,
+      "mdef": 4,
+      "hp": 26
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "wolf_pelt": 2
+    },
+    "icon": "head",
+    "world": 2
+  },
+  {
+    "id": "ash_mail",
+    "name": "Ash-pelt Mail",
+    "slot": "body",
+    "tier": 3,
+    "level": 15,
+    "stats": {
+      "def": 12,
+      "mdef": 8,
+      "hp": 46
+    },
+    "needs": {
+      "blackiron_ore": 4,
+      "wolf_pelt": 4,
+      "ember_core": 1
+    },
+    "icon": "body",
+    "world": 2
+  },
+  {
+    "id": "ash_boots",
+    "name": "Emberstep Boots",
+    "slot": "feet",
+    "tier": 3,
+    "level": 14,
+    "stats": {
+      "def": 4,
+      "mdef": 4,
+      "speed": 4
+    },
+    "needs": {
+      "wolf_pelt": 4,
+      "spider_silk": 2
+    },
+    "icon": "feet",
+    "world": 2
+  },
+  {
+    "id": "kiln_charm",
+    "name": "Kiln-Heart Charm",
+    "slot": "charm",
+    "tier": 3,
+    "level": 17,
+    "notSold": true,
+    "stats": {
+      "hp": 36,
+      "power": 6,
+      "crit": 0.04
+    },
+    "needs": {
+      "kiln_heart": 1,
+      "ember_core": 3,
+      "blackiron_ore": 2
+    },
+    "icon": "charm",
+    "world": 2
+  },
+  {
+    "id": "tess_w2",
+    "name": "Halden's Spare Hammer",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "smith",
+    "ally": "tess_joins",
+    "notSold": true,
+    "into": "tess_w3",
+    "evolved": {
+      "3": "Borrowed Hammer",
+      "4": "Earned Hammer",
+      "5": "Tess's Hammer"
+    },
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "scrap_iron": 4,
+      "greenwood": 2
+    },
+    "icon": "mace"
+  },
+  {
+    "id": "tess_w3",
+    "name": "Blackiron Maul",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 14,
+    "classId": "smith",
+    "ally": "tess_joins",
+    "notSold": true,
+    "evolved": {
+      "3": "Proud Iron",
+      "4": "Halden's Regret",
+      "5": "The Honest Maul"
+    },
+    "stats": {
+      "power": 17
+    },
+    "needs": {
+      "blackiron_ore": 5,
+      "emberwood": 2,
+      "ember_core": 2
+    },
+    "icon": "mace",
+    "world": 2
+  },
+  {
+    "id": "nan_shawl",
+    "name": "Nan's Winter Shawl",
+    "slot": "body",
+    "tier": 3,
+    "level": 17,
+    "notSold": true,
+    "unique": true,
+    "grade": 2,
+    "effect": "steadfast",
+    "effectText": "Below 35% HP, you take 30% less damage.",
+    "stats": {
+      "hp": 52,
+      "def": 12,
+      "mdef": 10
+    },
+    "needs": {
+      "blackiron_ore": 4
+    },
+    "icon": "body",
+    "world": 2
+  },
+  {
+    "id": "brask_signet",
+    "name": "Brask's Signet",
+    "slot": "charm",
+    "tier": 3,
+    "level": 17,
+    "notSold": true,
+    "unique": true,
+    "grade": 3,
+    "effect": "kindled",
+    "effectText": "You start every battle with half your momentum.",
+    "stats": {
+      "power": 9,
+      "hp": 30,
+      "crit": 0.05
+    },
+    "needs": {
+      "blackiron_ore": 4
+    },
+    "icon": "charm",
+    "world": 2
+  },
+  {
+    "id": "kilnwalkers",
+    "name": "Kilnwalkers",
+    "slot": "feet",
+    "tier": 3,
+    "level": 17,
+    "notSold": true,
+    "unique": true,
+    "grade": 4,
+    "effect": "searing",
+    "effectText": "Your hits have a 25% chance to burn.",
+    "stats": {
+      "speed": 6,
+      "def": 7,
+      "hp": 26
+    },
+    "needs": {
+      "blackiron_ore": 4
+    },
+    "icon": "feet",
+    "world": 2
+  },
+  {
+    "id": "second_hammer",
+    "name": "The Second Hammer",
+    "slot": "weapon",
+    "tier": 3,
+    "level": 17,
+    "notSold": true,
+    "unique": true,
+    "grade": 5,
+    "effect": "echo",
+    "effectText": "Your attacks have a 20% chance to strike twice.",
+    "stats": {
+      "power": 21,
+      "hp": 34
+    },
+    "needs": {
+      "blackiron_ore": 4
+    },
+    "icon": "mace",
+    "world": 2
   }
 ]

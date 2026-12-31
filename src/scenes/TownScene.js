@@ -1,12 +1,14 @@
 // One window for the hero sheet, gear, materials, the forge and the general store.
-import { G, classOf, playerStats, frame, font, save, GRADE_COLOR } from '../game.js';
+import { G, classOf, playerStats, frame, font, save, GRADE_COLOR, homeTown, worldNow, team, allAllies } from '../game.js';
 import { deriveStats } from '../../rules/stats.js';
 import { createRng } from '../../rules/rng.js';
 import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
-import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
-import { depthLevels, recommendedDepth, paced } from '../../rules/depths.js';
+import { inReach, worldOpen } from '../../rules/worlds.js';
+import { viewAs, withView, allyStats, allySkills, allyRank, bench } from '../../rules/team.js';
+import { AREAS, TOWNS, isTown, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
+import { depthLevels, depthOf, recommendedDepth, paced } from '../../rules/depths.js';
 import { evolve, evolveProblem, nextEvolution, itemName } from '../../rules/evolve.js';
 import { shelfItems, buyShelf, payRestock, restockCost } from '../../rules/shelf.js';
 import { wearBest, wornBehind, reforgeAll, reforgeAllCost, junk, salvageJunk } from '../../rules/tidy.js';
@@ -17,8 +19,9 @@ import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests', 'Story'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
-const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?', rift: 'Rift Gate' };
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests', 'Story'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1', 'World 2'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
+const title = (mode) => ({ hero: 'Hero', forge: `${homeTown().name} Forge`, shop: 'General Store', apothecary: 'Apothecary', board: `${homeTown().name} Quest Board`, travel: 'Where to?', rift: 'Rift Gate' }[mode]);
+const tabsOf = (mode) => (mode === 'hero' && allAllies().length ? ['Hero', 'Team', ...TABS.hero.slice(1)] : TABS[mode]);
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
@@ -26,15 +29,15 @@ const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' || 
 
 export const goalText = (q) => {
   const g = q.goal, mon = G.data.monsters.find((m) => m.id === g.monster);
-  return { kill: () => `Defeat ${g.n > 1 ? `${g.n} ` : ''}${mon?.name}${g.n > 1 ? 's' : ''}`, bring: () => `Bring ${g.n} ${G.data.materialsById[g.material]?.name}`,
-    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}`, secret: () => 'Find what is hiding behind the rustling bush', clear: () => `Beat the guardian of area ${g.area}` }[g.type]();
+  return { kill: () => `Defeat ${g.n > 1 ? `${g.n} ` : ''}${g.n > 1 ? `${mon?.name}s`.replace(/fs$/, 'ves') : mon?.name}`, bring: () => `Bring ${g.n} ${G.data.materialsById[g.material]?.name}`,
+    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}`, secret: () => 'Find what is hiding behind the rustling bush', clear: () => `Beat the guardian of area ${g.area}`, reach: () => `Travel to ${TOWNS.find((t) => t.id === g.zone).name}` }[g.type]();
 };
 
 export class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
 
   create({ mode = 'hero', tab } = {}) {
-    this.mode = mode; this.tab = tab || TABS[mode][0];
+    this.mode = mode; this.tab = tab || (mode === 'travel' ? `World ${worldOpen(G.state, 2) ? Q.mainQuest(G.state, G.data.quests)?.world || worldNow() : 1}` : tabsOf(mode)[0]); this.who = null;
     this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null; this.levels = 0;
     this.depth = 0;
     this.rng = createRng((G.state.rngState ^ Date.now()) >>> 0);
@@ -61,15 +64,15 @@ export class TownScene extends Phaser.Scene {
     this.children.removeAll(true);
     this.add.rectangle(0, 0, 480, 270, 0x05060a, 0.85).setOrigin(0).setInteractive();
     this.add.rectangle(240, 135, 472, 262, 0x10131c).setStrokeStyle(2, 0xd8b45a);
-    this.t(LX, 9, TITLE[this.mode], { fontSize: '12px', color: '#f2c94c' });
+    this.t(LX, 9, title(this.mode), { fontSize: '12px', color: '#f2c94c' });
     this.t(400, 11, `${G.state.gold} gold`, { color: '#f2c94c' }).setOrigin(1, 0);
     this.btn(438, 16, 56, 'Close', () => this.close());
-    const tw = Math.min(98, 452 / TABS[this.mode].length);
-    TABS[this.mode].forEach((name, i) => {
+    const tw = Math.min(98, 452 / tabsOf(this.mode).length);
+    tabsOf(this.mode).forEach((name, i) => {
       const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), Story: () => this.drawStory(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), Story: () => this.drawStory(), Team: () => this.drawTeam(), 'World 1': () => this.drawTravel(1), 'World 2': () => this.drawTravel(2), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, this.tab === 'Gear' && this.mode === 'forge' ? 211 : 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -77,12 +80,12 @@ export class TownScene extends Phaser.Scene {
 
   // Left-hand list. rows: [{ key, icon, text, color }]
   list(rows, empty) {
-    const per = this.tab === 'Gear' ? 6 : PAGE; // the Gear tab keeps room for its one-tap buttons
+    const swap = this.tab === 'Gear' && allAllies().length > 0, per = this.tab === 'Gear' ? (swap ? 5 : 6) : PAGE; // the Gear tab keeps room for its one-tap buttons
     if (!rows.length) { this.t(LX, 60, empty, { color: DIM, wordWrap: { width: 185 } }); return null; }
     if (!rows.some((r) => r.key === this.sel)) this.sel = rows[0].key;
     const pages = Math.ceil(rows.length / per); this.page = Math.min(this.page, pages - 1);
     rows.slice(this.page * per, (this.page + 1) * per).forEach((r, i) => {
-      const y = 62 + i * 20, on = r.key === this.sel;
+      const y = (swap ? 82 : 62) + i * 20, on = r.key === this.sel;
       const bg = this.add.rectangle(LX, y, 190, 19, on ? 0x3a4160 : 0x1a1d29).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
       if (on) bg.setStrokeStyle(1, 0xf2c94c);
       bg.on('pointerdown', () => { if (this.busy || this.result) return; this.sel = r.key; this.msg = ''; this.armed = null; this.draw(); });
@@ -130,7 +133,7 @@ export class TownScene extends Phaser.Scene {
     const s = G.state, stats = playerStats(), diff = diffOf(s);
     const rows = G.data.potions.filter((p) => mode !== 'bag' || P.potionCount(s, p.id) > 0);
     const why = (p) => (mode === 'buy' ? P.buyPotionProblem(s, p) : mode === 'brew' ? P.brewProblem(s, p) : P.drinkProblem(s, p, stats));
-    const id = this.list(rows.map((p) => ({ key: p.id, icon: p.icon, text: `${p.name}  x${P.potionCount(s, p.id)}`, color: why(p) ? '#8a8a92' : '#f1e6c8' })), 'No potions. Buy or brew some at the APOTHECARY, below the inn in Millbrook.');
+    const id = this.list(rows.map((p) => ({ key: p.id, icon: p.icon, text: `${p.name}  x${P.potionCount(s, p.id)}`, color: why(p) ? '#8a8a92' : '#f1e6c8' })), 'No potions. Buy or brew some at the APOTHECARY, in town.');
     if (id == null) return;
     const p = G.data.potions.find((x) => x.id === id), problem = why(p);
     this.t(RX, 58, p.name, { fontSize: '12px', color: '#f2c94c' });
@@ -158,8 +161,28 @@ export class TownScene extends Phaser.Scene {
     const sc = seen.find((x) => x.id === id);
     this.t(RX, 58, sc.title, { fontSize: '12px', color: '#f2c94c' });
     this.t(RX, 78, sc.lines[0].text, { wordWrap: { width: 252 }, lineSpacing: 2, color: '#c8c8d0' });
-    this.t(RX, 190, 'Talk to people in Millbrook too. They have new things to say as the story moves.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
+    this.t(RX, 190, 'Talk to people in town too. They have new things to say as the story moves.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
     this.btn(RX + 126, 228, 252, 'Watch again', () => { this.scene.pause(); this.scene.launch('Talk', { from: 'Town', title: sc.title, lines: sc.lines }); });
+  }
+
+  ally() { return allAllies().find((a) => a.id === this.who) || null; }
+  view() { return viewAs(G.state, this.ally()); }
+  setView(v) { G.state = withView(G.state, this.ally(), v); }
+
+  drawTeam() {
+    const s = G.state, byId = G.data.recipesById, skills = Object.fromEntries(G.data.skills.map((x) => [x.id, x])), going = team().map((a) => a.id);
+    const id = this.list(allAllies().map((a) => ({ key: a.id, icon: a.icon, text: `${a.name}  Lv ${s.level}  ${going.includes(a.id) ? 'WITH YOU' : 'RESTING'}`, color: going.includes(a.id) ? '#7cdb7c' : '#a8a8b0' })), '');
+    const a = allAllies().find((x) => x.id === id), st = allyStats(s, a, byId), rank = allyRank(s.level);
+    this.add.sprite(46, 130, 'sprites', frame(a.sprite)).setScale(4);
+    this.t(84, 104, a.text, { fontSize: '8px', wordWrap: { width: 122 }, lineSpacing: 1 });
+    this.t(LX, 176, 'Allies are always your level and start every fight rested. More of you means more enemies, and tougher guardians.', { fontSize: '8px', color: DIM, wordWrap: { width: 190 }, lineSpacing: 1 });
+    this.btn(LX + 95, 228, 190, going.includes(id) ? `Ask ${a.name} to rest` : `Bring ${a.name} along`, () => this.act(() => { G.state = bench(G.state, id); }));
+    this.t(RX, 56, a.name, { fontSize: '12px', color: '#f2c94c' }); this.t(RX + 44, 59, a.role, { fontSize: '8px', color: DIM });
+    [['HP', st.maxHp], ['MP', st.maxMp], ['Attack', st.atk], ['Defense', st.def], ['Magic def', st.mdef], ['Speed', st.speed]].forEach(([l, v], i) => this.t(RX + (i % 3) * 86, 74 + Math.floor(i / 3) * 12, `${l} ${v}`, { fontSize: '8px' }));
+    this.t(RX, 100, `Skills (rank ${rank}, grows with your level)`, { fontSize: '8px', color: '#f2c94c' });
+    const known = allySkills(a, s.level, skills).map((x) => x.id);
+    a.skills.forEach((k, i) => { const x = skills[k], on = known.includes(k); this.t(RX, 113 + i * 14, `${x.name}${on ? '' : ` (level ${x.unlock})`}: ${x.description}`, { fontSize: '7px', color: on ? '#f1e6c8' : '#6a6a70', wordWrap: { width: 252 } }); });
+    this.btn(RX + 126, 228, 252, `${a.name}'s gear`, () => { this.who = a.id; this.tab = 'Gear'; this.sel = null; this.page = 0; this.draw(); });
   }
 
   drawEvolve() {
@@ -197,9 +220,9 @@ export class TownScene extends Phaser.Scene {
   }
 
   drawRift() {
-    const s = G.state, a = areaOf('1-R'), max = s.riftDepth; this.depth = Math.min(max, this.depth || recommendedDepth(s));
+    const s = G.state, a = areaOf(this.rift || `${worldNow()}-R`), max = depthOf(s, a.id); this.depth = Math.min(max, this.depth || recommendedDepth(s, a.id, a.levels[1]));
     const d = this.depth, [lo, hi] = depthLevels(a.levels, d), step = (n) => { this.depth = Math.min(max, Math.max(1, d + n)); this.draw(); };
-    this.t(240, 66, 'The Hollow Below', { fontSize: '13px', color: '#7af0c8' }).setOrigin(0.5);
+    this.t(240, 66, a.name.replace('Rift: ', ''), { fontSize: '13px', color: '#7af0c8' }).setOrigin(0.5);
     this.btn(110, 98, 60, '- 5', () => step(-5), d > 1); this.btn(168, 98, 46, '- 1', () => step(-1), d > 1);
     this.t(240, 98, `Depth ${d}`, { fontSize: '14px', color: '#f2c94c' }).setOrigin(0.5);
     this.btn(312, 98, 46, '+ 1', () => step(1), d < max); this.btn(370, 98, 60, '+ 5', () => step(5), d < max);
@@ -209,13 +232,20 @@ export class TownScene extends Phaser.Scene {
     this.btn(320, 224, 150, 'Enter the rift', () => { s.riftAt = d; s.riftSeed = 1 + Math.floor(Math.random() * 1e9); save(); this.scene.stop(); this.scene.resume('World', { travel: a.id }); });
   }
 
-  drawTravel() {
-    const s = G.state, shown = AREAS.filter((a) => !a.isRift || isUnlocked(s, a.id));
+  drawTravel(world) {
+    const s = G.state, town = TOWNS.find((t) => t.world === world);
+    if (!worldOpen(s, world)) { this.t(240, 130, 'World 2, Ashwood, opens when you finish the World 1 story:\nbeat Grask One-Eye and collect the reward at the QUESTS board.', { align: 'center', lineSpacing: 4, color: DIM }).setOrigin(0.5); return; }
+    const shown = AREAS.filter((a) => +a.id[0] === world && (!a.isRift || isUnlocked(s, a.id)));
     if (this.sel == null) this.sel = (shown.find((a) => !a.isRift && isUnlocked(s, a.id) && !isCleared(s, a.id)) || shown[0]).id; // start on the next one to beat
     const tag = (a) => (!isUnlocked(s, a.id) ? 'LOCKED' : isCleared(s, a.id) ? 'CLEARED' : a.isRift ? 'FOUND' : 'OPEN');
     const color = { LOCKED: '#6a6a70', CLEARED: '#7cdb7c', OPEN: '#f2c94c', FOUND: '#7af0c8' };
-    const id = this.list(shown.map((a) => ({ key: a.id, text: `${a.isRift ? '' : `${a.id}  `}${a.name}  ${tag(a)}`, color: color[tag(a)] })), '');
-    this.t(LX, 62 + shown.length * 20 + 6, 'World 2: Ashwood is still being built.', { fontSize: '8px', color: DIM });
+    const elsewhere = town.id !== G.state.pos.zone;
+    const id = this.list([...(elsewhere ? [{ key: town.id, text: `${town.name}  TOWN`, color: '#f1e6c8' }] : []), ...shown.map((a) => ({ key: a.id, text: `${a.isRift ? '' : `${a.id}  `}${a.name}  ${tag(a)}`, color: color[tag(a)] }))], '');
+    if (world === 2) this.t(LX, 72 + (shown.length + 1) * 20, 'World 3: Ironreach is still being built.', { fontSize: '8px', color: DIM });
+    if (isTown(id)) {
+      this.t(RX, 58, town.name, { fontSize: '12px', color: '#f2c94c' }); this.t(RX, 78, world === 2 ? 'A charcoal town in the burning forest of Ashwood. It has an inn, a forge, a store and an apothecary.' : 'Home. The inn, the forge, the store and everyone who worries about you.', { wordWrap: { width: 252 }, lineSpacing: 2 });
+      this.btn(RX + 126, 228, 252, `Go to ${town.name}`, () => { save(); this.scene.stop(); this.scene.resume('World', { travel: id }); }); return;
+    }
     const a = areaOf(id), open = isUnlocked(s, id), plainBoss = G.data.monsters.find((m) => m.id === a.guardian[0]), boss = a.isRift ? plainBoss : paced(plainBoss, s.level);
     this.t(RX, 58, a.isRift ? a.name : `Area ${a.id}: ${a.name}`, { fontSize: '11px', color: '#f2c94c' });
     const mobs = a.isRift ? a.levels : [...new Set(a.sections.flatMap(([ids]) => ids))].map((m) => paced(G.data.monsters.find((x) => x.id === m), s.level).level), lo = Math.min(...mobs), hi = Math.max(...mobs);
@@ -224,7 +254,7 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 150, `Guardian: ${boss.name}, level ${boss.level}`, { color: '#ffb35c' });
     if (!open) this.t(RX, 170, 'Beat the guardian of the area before this one to open it.', { fontSize: '8px', color: '#ff9a8a', wordWrap: { width: 252 } });
     this.btn(RX + 126, 228, 252, open ? `Go to ${a.isRift ? 'the rift' : a.id}` : 'Locked', () => {
-      if (a.isRift) { this.mode = 'rift'; this.tab = 'Rift'; this.sel = null; this.draw(); return; }
+      if (a.isRift) { this.mode = 'rift'; this.tab = 'Rift'; this.rift = a.id; this.sel = null; this.depth = 0; this.draw(); return; }
       save(); this.scene.stop(); this.scene.resume('World', { travel: a.id });
     }, open);
   }
@@ -232,7 +262,7 @@ export class TownScene extends Phaser.Scene {
   drawQuests() {
     const s = G.state, atBoard = this.mode === 'board', state = (q) => (Q.isDone(s, q.id) ? 'done' : !Q.isActive(s, q.id) ? 'new' : Q.questProgress(s, q).ready ? 'ready' : 'active');
     const order = { ready: 0, active: 1, new: 2, done: 3 }, color = { ready: '#7cdb7c', active: '#f1e6c8', new: '#f2c94c', done: '#6a6a70' };
-    const rows = G.data.quests.filter((q) => (q.main ? Q.isActive(s, q.id) || Q.isDone(s, q.id) : atBoard || Q.isActive(s, q.id) || Q.isDone(s, q.id)))
+    const rows = inReach(s, G.data.quests).filter((q) => (q.main ? Q.isActive(s, q.id) || Q.isDone(s, q.id) : (atBoard && (q.world || 1) === worldNow()) || Q.isActive(s, q.id) || Q.isDone(s, q.id)))
       .sort((a, b) => order[state(a)] - order[state(b)] || !!b.main - !!a.main);
     const tag = (q) => ({ ready: 'DONE!', active: `${Q.questProgress(s, q).n}/${q.goal.n}`, new: 'NEW', done: 'finished' }[state(q)]);
     const id = this.list(rows.map((q) => ({ key: q.id, text: `${q.main && state(q) !== 'done' ? 'STORY: ' : ''}${q.name}  ${tag(q)}`, color: color[state(q)] })), 'No quests right now.');
@@ -244,7 +274,7 @@ export class TownScene extends Phaser.Scene {
     if (st === 'done') return;
     this.t(RX, 156, `Goal: ${goalText(q)}  (${Q.questProgress(s, q).n}/${q.goal.n})`, { color: st === 'ready' ? '#7cdb7c' : '#f1e6c8', wordWrap: { width: 252 } });
     this.t(RX, 182, `Reward: ${Q.rewardText(q.reward, G.data.materialsById, G.data.potions)}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 } });
-    if (!atBoard) { this.t(RX, 226, st === 'ready' ? 'Finished! Collect your reward at the QUESTS board in Millbrook.' : 'New quests are on the QUESTS board in Millbrook.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } }); return; }
+    if (!atBoard) { this.t(RX, 226, st === 'ready' ? 'Finished! Collect your reward at any QUESTS board.' : 'New quests are on the QUESTS board in town.', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } }); return; }
     if (st === 'new') this.btn(RX + 126, 228, 252, 'Accept quest', () => this.act(() => { G.state = Q.acceptQuest(G.state, q); this.msg = 'Quest accepted.'; }));
     else this.btn(RX + 126, 228, 252, st === 'ready' ? 'Collect reward' : 'Not finished yet', () => this.act(() => {
       const r = Q.turnIn(G.state, q, G.data.quests, classOf()); G.state = r.state; this.levels += r.levelsGained; this.sel = q.id;
@@ -255,8 +285,9 @@ export class TownScene extends Phaser.Scene {
   drawMaterials() {
     this.t(LX, 58, 'Material', { color: '#f2c94c' });
     C.QUALITIES.forEach((q, i) => this.t(166 + i * 48, 58, q, { fontSize: '8px', color: GRADE_COLOR[i] }).setOrigin(1, 0));
-    G.data.materials.forEach((m, r) => {
-      const y = 76 + r * 20, row = G.state.materials[m.id] || [0, 0, 0, 0];
+    const mats = inReach(G.state, G.data.materials), gap = Math.min(20, 178 / mats.length);
+    mats.forEach((m, r) => {
+      const y = 76 + r * gap, row = G.state.materials[m.id] || [0, 0, 0, 0];
       this.t(LX, y, m.name);
       row.forEach((n, i) => this.t(166 + i * 48, y, `${n}`, { color: n ? GRADE_COLOR[i] : '#4a4a55' }).setOrigin(1, 0));
       this.t(326, y, m.source, { fontSize: '7px', color: DIM, wordWrap: { width: 142 } });
@@ -270,7 +301,7 @@ export class TownScene extends Phaser.Scene {
     });
     return y + Object.keys(needs).length * 12;
   }
-  worn(slot) { return G.state.items.find((i) => i.id === G.state.equipped[slot]); }
+  worn(slot) { return G.state.items.find((i) => i.id === (this.tab === 'Gear' ? this.view() : G.state).equipped[slot]); }
   wornLine(slot, y, except) {
     const w = this.worn(slot);
     if (w && w.id === except) return;
@@ -278,8 +309,8 @@ export class TownScene extends Phaser.Scene {
   }
 
   drawForge() {
-    const mine = G.data.recipes.filter((r) => !r.unique).filter((r) => !r.classId || r.classId === G.state.classId).sort((a, b) => a.tier - b.tier);
-    const id = this.list(mine.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: C.craftProblem(G.state, r, this.prefer) ? '#8a8a92' : '#f1e6c8' })), '');
+    const mine = inReach(G.state, G.data.recipes).filter((r) => !r.unique && C.forTeam(G.state, r)).sort((a, b) => (worldOpen(G.state, 2) ? b.tier - a.tier : a.tier - b.tier));
+    const id = this.list(mine.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}${r.ally ? '  (Tess)' : ''}`, color: C.craftProblem(G.state, r, this.prefer) ? '#8a8a92' : '#f1e6c8' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
     this.t(RX, 74, `${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${r.level}.  ${statText(r.stats)}`, { fontSize: '8px' });
@@ -318,24 +349,28 @@ export class TownScene extends Phaser.Scene {
     this.t(240, 116, `${item.evolved ? 'EVOLVED: ' : ''}${C.GRADES[item.grade]} ${itemName(item, r)}`, { fontSize: '13px', color: GRADE_COLOR[item.grade] }).setOrigin(0.5);
     this.t(240, 142, statText(C.itemStats(item, r)), { align: 'center', wordWrap: { width: 280 } }).setOrigin(0.5);
     if (C.isEquipped(G.state, item.id)) { this.btn(240, 184, 110, 'Great!', done); return; }
-    this.btn(175, 184, 110, 'Wear it', () => { this.result = null; this.act(() => { G.state = C.equip(G.state, item.id, G.data.recipesById); }); });
+    const forAlly = allAllies().find((a) => a.classId === r.classId);
+    this.btn(175, 184, 110, forAlly ? `Give to ${forAlly.name}` : 'Wear it', () => { this.result = null; this.act(() => { G.state = withView(G.state, forAlly, C.equip(viewAs(G.state, forAlly), item.id, G.data.recipesById)); }); });
     this.btn(305, 184, 110, 'Keep in bag', done);
   }
 
   drawGear() {
     const selling = this.tab === 'Sell', byId = G.data.recipesById;
-    const items = G.state.items.filter((i) => byId[i.recipe] && !(selling && (byId[i.recipe].unique || C.isEquipped(G.state, i.id))))
-      .sort((a, b) => C.isEquipped(G.state, b.id) - C.isEquipped(G.state, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot) || b.id - a.id);
-    const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(G.state, i.id) ? '  (worn)' : ''}`, color: GRADE_COLOR[i.grade] })),
-      selling ? 'Nothing to sell. Unique items and gear you are wearing are not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in Millbrook.');
+    const v = selling ? G.state : this.view(), me = this.ally(), mates = allAllies();
+    if (!selling && mates.length) { const all = [null, ...mates.map((a) => a.id)]; this.btn(LX + 95, 60, 190, `Gear for: ${me ? me.name : G.state.name}   (tap to switch)`, () => { this.who = all[(all.indexOf(this.who) + 1) % all.length]; this.sel = null; this.page = 0; this.msg = ''; this.draw(); }); }
+    const fits = (i) => { const r = byId[i.recipe]; return selling || C.wornHere(v, i.id) || (!C.wornByOther(v, i.id) && (!me || !r.classId || r.classId === me.classId)); };
+    const items = G.state.items.filter((i) => byId[i.recipe] && fits(i) && !(selling && (byId[i.recipe].unique || C.isEquipped(G.state, i.id))))
+      .sort((a, b) => C.wornHere(v, b.id) - C.wornHere(v, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot) || b.id - a.id);
+    const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.wornHere(v, i.id) ? '  (worn)' : ''}`, color: GRADE_COLOR[i.grade] })),
+      selling ? 'Nothing to sell. Unique items and gear you are wearing are not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in town.');
     if (!selling && items.length) { // one-tap helpers under the list
       const low = this.mode === 'forge' ? wornBehind(G.state, byId).length : 0, trash = junk(G.state, byId).length;
-      this.btn(LX + 95, 184, 190, 'Wear my best gear', () => this.act(() => { const x = wearBest(G.state, byId); G.state = x.state; this.msg = x.changed ? `Changed ${x.changed} item${x.changed > 1 ? 's' : ''}.` : 'You already wear your best.'; }));
+      this.btn(LX + 95, 184, 190, me ? `Give ${me.name} the best spare gear` : 'Wear my best gear', () => this.act(() => { const x = wearBest(this.view(), byId); this.setView(x.state); this.msg = x.changed ? `Changed ${x.changed} item${x.changed > 1 ? 's' : ''}.` : 'Already wearing the best.'; }));
       if (low) this.btn(LX + 95, 206, 190, `Reforge all worn: ${reforgeAllCost(G.state, byId)} gold`, () => this.act(() => { const x = reforgeAll(G.state, byId); G.state = x.state; this.msg = `Reforged ${x.done}.${x.left ? ` ${x.left} need more gold or materials.` : ''}`; }));
       if (this.mode === 'forge' && trash) this.confirmBtn(LX + 95, 228, 190, 'junk', `Salvage ${trash} spare Common/Uncommon`, () => { G.state = salvageJunk(G.state, byId); this.msg = `Salvaged ${trash}.`; });
     }
     if (id == null) return;
-    const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
+    const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.wornHere(v, id), wrong = !me && r.classId && r.classId !== G.state.classId;
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
     this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${C.itemLevel(item, r)}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(C.itemStats(item, r)), { wordWrap: { width: 252 } });
@@ -346,7 +381,7 @@ export class TownScene extends Phaser.Scene {
       return;
     }
     const low = G.state.level < C.itemLevel(item, r);
-    this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${C.itemLevel(item, r)}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
+    this.btn(RX + 60, 148, 120, on ? 'Take off' : wrong ? 'Only for an ally' : low ? `Needs level ${C.itemLevel(item, r)}` : 'Wear it', () => this.act(() => { const w = this.view(); this.setView(on ? C.unequip(w, r.slot) : C.equip(w, id, byId)); }), !wrong && (on || !low));
     if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade, reforge or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
     if (!on && !r.unique) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
     const rp = C.reforgeProblem(G.state, id, byId);
@@ -367,7 +402,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   drawBuyGear() {
-    const rows = S.shopRecipes(G.data.recipes, G.state.classId).sort((a, b) => a.tier - b.tier);
+    const rows = S.shopRecipes(G.data.recipes, G.state.classId, G.state).sort((a, b) => (worldOpen(G.state, 2) ? b.tier - a.tier : a.tier - b.tier));
     const id = this.list(rows.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: G.state.gold >= S.gearPrice(r, 0, diffOf(G.state)) ? '#f1e6c8' : '#8a8a92' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
@@ -386,8 +421,9 @@ export class TownScene extends Phaser.Scene {
 
   drawBuyMaterials() {
     this.t(LX, 58, 'Material', { color: '#f2c94c' }); this.t(150, 58, 'You have', { fontSize: '8px', color: DIM }).setOrigin(0.5, 0);
-    S.shopMaterials(G.data.materials).forEach((m, i) => {
-      const y = 84 + i * 24;
+    const goods = S.shopMaterials(G.data.materials, G.state), gap = Math.min(24, 178 / goods.length);
+    goods.forEach((m, i) => {
+      const y = 82 + i * gap;
       this.t(LX, y, m.name).setOrigin(0, 0.5); this.t(150, y, `${C.haveMaterial(G.state, m.id)}`).setOrigin(0.5);
       S.SHOP_QUALITIES.forEach((q, k) => {
         const p = S.materialPrice(m, q, diffOf(G.state));

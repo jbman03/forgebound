@@ -3,10 +3,21 @@
 // Maps are generated here from a definition and a seed, so new worlds are mostly data. Pure rules: no Phaser, no DOM.
 import { createRng } from './rng.js';
 import { rollAffixes } from './crafting.js';
+import { worldOpen } from './worlds.js';
 
 export const TOWN = 'millbrook';
+export const TOWNS = [{ id: 'millbrook', name: 'Millbrook', world: 1 }, { id: 'thornhollow', name: 'Thornhollow', world: 2 }];
+export const isTown = (id) => TOWNS.some((t) => t.id === id);
+// World number of any area or town id: '2-1', '2-R' and 'thornhollow' are all world 2.
+export const worldOf = (id) => TOWNS.find((t) => t.id === id)?.world || +(areaOf(id)?.parent || id)[0] || 1;
+export const townOf = (id) => TOWNS.find((t) => t.world === worldOf(id)).id;
 // Tile ids: 0 grass, 1 flowers, 2 path, 3 water, 4 tree, 7 bridge, 9 rock, 11 tent, 12 campfire, 13 tall grass, 15 stone wall, 16 dark floor, 17 dark rubble
-export const BLOCKING = [3, 4, 5, 6, 8, 9, 11, 12, 14, 15];
+// Ashwood: 18 ash, 19 ash tufts, 20 embers, 21 ash path, 22 burnt tree, 23 ember tree, 24 kiln, 25 slate roof, 26 stone house, 27 door, 28 sign, 29 ash rock, 30 black water
+export const BLOCKING = [3, 4, 5, 6, 8, 9, 11, 12, 14, 15, 22, 23, 24, 25, 26, 28, 29, 30];
+export const PATHS = [2, 7, 21];
+const GREEN = { ground: 0, deco: [1, 13], path: 2, solid: 4, clutter: [9, 4], water: 3, tent: 11, fire: 12 };
+const ASH = { ground: 18, deco: [20, 19], path: 21, solid: 22, clutter: [29, 23], water: 30, tent: 24, fire: 24 };
+const DARK = { ground: 16, deco: [17, 17], path: 16, solid: 15, clutter: [15, 15] };
 
 export const AREAS = [
   { id: '1-1', name: 'The Barley Fields', levels: [1, 3], seed: 1101, width: 78, next: '1-2', theme: 'field',
@@ -25,6 +36,22 @@ export const AREAS = [
     sections: [[['rift_bat'], [2, 2]], [['rift_bat', 'rift_shade'], [2, 2]]],
     guardian: ['vorl'], nodes: { copper_ore: 3 },
     text: 'Optional and hard. The layout changes every visit. Its keeper always drops a chest with Rare or better gear.' },
+  { id: '2-1', name: 'The Smoldering Wood', levels: [10, 13], seed: 3101, width: 88, next: '2-2', theme: 'field', pal: 'ash',
+    sections: [[['ash_wolf'], [1, 2]], [['ash_wolf', 'ember_moth'], [1, 2]], [['ash_wolf', 'ember_moth'], [2, 2]]],
+    guardian: ['cinderjaw', 'ash_wolf'], nodes: { emberwood: 5, blackiron_ore: 3, flax: 3 },
+    text: 'The forest is burning from underneath. The wolves have been pushed out of their dens, and the biggest one has stopped running.' },
+  { id: '2-2', name: 'Blackwater Webs', levels: [13, 16], seed: 3202, width: 92, next: '2-3', theme: 'river', pal: 'ash',
+    sections: [[['ember_moth', 'cinder_spider'], [1, 2]], [['cinder_spider'], [1, 2]], [['cinder_spider', 'coalback'], [2, 2]]],
+    guardian: ['smolder_queen', 'cinder_spider'], nodes: { emberwood: 4, blackiron_ore: 4, flax: 3 },
+    text: 'Creeks run black with ash here, and the webs between the trees glow at the edges. Something keeps them lit.' },
+  { id: '2-3', name: 'The Charcoal Kilns', levels: [16, 19], seed: 3303, width: 98, next: null, theme: 'camp', pal: 'ash', rift: '2-R',
+    sections: [[['coalback', 'order_hood'], [1, 2]], [['order_hood'], [1, 2]], [['order_hood', 'coalback'], [2, 2]]],
+    guardian: ['brask'], nodes: { emberwood: 5, blackiron_ore: 5 },
+    text: 'The Order of the Broken Anvil burns charcoal day and night. Foreman Brask counts every sack. A rift gate is hidden somewhere off the path.' },
+  { id: '2-R', name: 'Rift: The Burning Below', levels: [18, 21], width: 64, next: null, theme: 'rift', isRift: true, parent: '2-3', tier: 3,
+    sections: [[['rift_cinder'], [2, 2]], [['rift_cinder', 'rift_shade'], [2, 2]]],
+    guardian: ['vorl_ember'], nodes: { blackiron_ore: 4 },
+    text: 'Optional and hard. Vorl is here too, somehow. He always drops a chest with Rare or better World 2 gear.' },
 ];
 // One secret per world: a rustling bush in one of its areas hides a hollow. Its keeper is one level above that
 // area's guardian. After it is beaten, the bush moves somewhere else in the world.
@@ -32,7 +59,10 @@ export const SECRETS = [
   { id: 'S-1', parent: '1-1', levels: [1, 4], seed: 2101, sections: [[['field_rat'], [2, 2]], [['meadow_slime'], [2, 2]]], guardian: ['mimic_small'], tier: 1 },
   { id: 'S-2', parent: '1-2', levels: [3, 6], seed: 2202, sections: [[['meadow_slime'], [2, 2]], [['thicket_spider'], [1, 2]]], guardian: ['mimic_hungry'], tier: 2 },
   { id: 'S-3', parent: '1-3', levels: [5, 9], seed: 2303, sections: [[['thicket_spider'], [2, 2]], [['bandit_scout'], [2, 2]]], guardian: ['mimic_ancient'], tier: 2 },
-].map((s) => ({ name: 'The Hidden Hollow', width: 46, next: null, theme: 'hollow', isSecret: true, onePack: true, nodes: { flax: 2, copper_ore: 1 }, ...s }));
+  { id: 'S-4', parent: '2-1', levels: [10, 14], seed: 4101, sections: [[['ash_wolf'], [1, 2]], [['ember_moth'], [2, 2]]], guardian: ['mimic_scorched'], tier: 3, pal: 'ash' },
+  { id: 'S-5', parent: '2-2', levels: [13, 17], seed: 4202, sections: [[['ember_moth'], [2, 2]], [['cinder_spider'], [1, 2]]], guardian: ['mimic_ironbound'], tier: 3, pal: 'ash' },
+  { id: 'S-6', parent: '2-3', levels: [16, 20], seed: 4303, sections: [[['cinder_spider'], [2, 2]], [['order_hood'], [1, 2]]], guardian: ['mimic_hoard'], tier: 3, pal: 'ash' },
+].map((s) => ({ name: 'The Hidden Hollow', width: 46, next: null, theme: 'hollow', isSecret: true, onePack: true, nodes: s.pal === 'ash' ? { emberwood: 2, blackiron_ore: 1 } : { flax: 2, copper_ore: 1 }, ...s }));
 export const areaOf = (id) => AREAS.find((a) => a.id === id) || SECRETS.find((a) => a.id === id) || null;
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -51,9 +81,9 @@ export function reachable(zone, from) {
 
 export function buildArea(def, seed = def.seed) {
   const W = def.width, H = 20, rng = createRng(seed), rift = def.theme === 'rift';
-  const path = rift ? 16 : def.theme === 'hollow' ? 1 : 2, solid = rift ? 15 : 4, g = new Array(W * H).fill(rift ? 16 : 0);
+  const P = rift ? DARK : def.pal === 'ash' ? ASH : GREEN, path = def.theme === 'hollow' ? P.deco[0] : P.path, solid = P.solid, g = new Array(W * H).fill(P.ground);
   const get = (x, y) => g[y * W + x], set = (x, y, t) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = t; };
-  for (let i = 0; i < W * 3; i++) set(rng.int(0, W - 1), rng.int(0, H - 1), rift ? 17 : rng.chance(0.5) ? 1 : 13);
+  for (let i = 0; i < W * 3; i++) set(rng.int(0, W - 1), rng.int(0, H - 1), rift ? 17 : P.deco[rng.chance(0.5) ? 0 : 1]);
 
   // winding road: gentle steps, always inside the middle of the map
   const road = []; let y = 10, goal = 10;
@@ -66,7 +96,7 @@ export function buildArea(def, seed = def.seed) {
 
   // clutter, never on the road or in the arena
   for (let i = 0; i < W * 0.9; i++) {
-    const cx = rng.int(6, arenaX - 2), cy = rng.int(2, H - 3), t = rift ? 15 : rng.chance(0.25) ? 9 : 4;
+    const cx = rng.int(6, arenaX - 2), cy = rng.int(2, H - 3), t = rift ? 15 : P.clutter[rng.chance(0.25) ? 0 : 1];
     for (let k = 0; k < 4; k++) { const x = cx + rng.int(-1, 1), yy = cy + rng.int(-1, 1); if (!onRoad(x, yy, 2)) set(x, yy, t); }
   }
   for (let x = 0; x < W; x++) for (let d = -1; d <= 1; d++) set(x, road[x] + d, path);
@@ -76,22 +106,22 @@ export function buildArea(def, seed = def.seed) {
     const bx = s === n ? arenaX : Math.round(6 + s * len), river = def.theme === 'river' && s < n;
     for (let yy = 0; yy < H; yy++) for (let dx = 0; dx < (river ? 3 : 2); dx++) {
       const gap = Math.abs(yy - road[bx]) <= 1;
-      set(bx + dx, yy, gap ? (river ? 7 : path) : river ? 3 : solid);
+      set(bx + dx, yy, gap ? (river ? 7 : path) : river ? P.water : solid);
     }
-    for (let dx = -2; dx < 5; dx++) for (let d = -1; d <= 1; d++) if (![3, 7].includes(get(bx + dx, road[bx] + d))) set(bx + dx, road[bx] + d, path);
+    for (let dx = -2; dx < 5; dx++) for (let d = -1; d <= 1; d++) if (![P.water, 7].includes(get(bx + dx, road[bx] + d))) set(bx + dx, road[bx] + d, path);
   }
   // guardian's arena
   for (let x = arenaX + 2; x < W - 2; x++) for (let yy = 3; yy < H - 3; yy++) set(x, yy, path);
-  if (def.theme === 'camp') for (const [x, yy] of [[4, 4], [9, 4], [4, 15], [9, 15]]) set(arenaX + x, yy, 11);
-  if (def.theme === 'camp') for (let s = 1; s < n; s++) { const x = Math.round(6 + (s + 0.5) * len); set(x, road[x] - 3, 11); set(x + 3, road[x + 3] - 3, 12); }
+  if (def.theme === 'camp') for (const [x, yy] of [[4, 4], [9, 4], [4, 15], [9, 15]]) set(arenaX + x, yy, P.tent);
+  if (def.theme === 'camp') for (let s = 1; s < n; s++) { const x = Math.round(6 + (s + 0.5) * len); set(x, road[x] - 3, P.tent); set(x + 3, road[x + 3] - 3, P.fire); }
   // borders
   for (let x = 0; x < W; x++) for (const yy of [0, 1, H - 2, H - 1]) set(x, yy, solid);
-  for (let yy = 0; yy < H; yy++) for (const x of [0, W - 2, W - 1]) set(x, yy, rift ? 15 : x === 0 ? 4 : 15);
+  for (let yy = 0; yy < H; yy++) for (const x of [0, W - 2, W - 1]) set(x, yy, rift ? 15 : x === 0 ? solid : 15);
   const startY = road[1], endY = road[W - 3]; set(W - 2, endY, path);
   for (let x = 1; x < 6; x++) for (let d = -1; d <= 1; d++) set(x, startY + d, path);
 
   const block = new Set(BLOCKING);
-  const zone = { id: def.id, name: def.name, area: true, theme: def.theme, levels: def.levels, width: W, height: H, tileSize: 16, layers: { ground: g, collide: g.map((t) => +block.has(t)) },
+  const zone = { id: def.id, name: def.name, area: true, theme: def.theme, ...(def.pal ? { pal: def.pal } : {}), levels: def.levels, width: W, height: H, tileSize: 16, layers: { ground: g, collide: g.map((t) => +block.has(t)) },
     playerStart: { x: 3, y: startY }, backGate: { x: 1, y: startY }, endGate: { x: W - 2, y: endY }, spawns: [], nodes: [] };
   const open = reachable(zone, zone.playerStart);
   g.forEach((t, k) => { if (!block.has(t) && !open.has(k)) { g[k] = solid; zone.layers.collide[k] = 1; } }); // no sealed pockets
@@ -129,9 +159,11 @@ export function buildArea(def, seed = def.seed) {
 }
 
 // Where the rustling bush is right now: { area, x, y }. Locked areas are skipped so it can always be found.
-export function secretSpot(state, zoneOf) {
-  const rng = createRng(state.secretSeed), open = SECRETS.filter((s) => isUnlocked(state, s.parent)), def = rng.pick(open), z = zoneOf(def.parent);
-  const seen = reachable(z, z.playerStart), taken = [...z.nodes, ...(z.riftGate ? [z.riftGate] : [])], path = (x, y) => [2, 7].includes(z.layers.ground[y * z.width + x]);
+// Each world has its own bush, and both move when either keeper falls.
+export function secretSpot(state, zoneOf, world = 1) {
+  const open = SECRETS.filter((s) => +s.parent[0] === world && isUnlocked(state, s.parent)); if (!open.length) return null;
+  const rng = createRng(state.secretSeed + (world - 1) * 7919), def = rng.pick(open), z = zoneOf(def.parent);
+  const seen = reachable(z, z.playerStart), taken = [...z.nodes, ...(z.riftGate ? [z.riftGate] : [])], path = (x, y) => PATHS.includes(z.layers.ground[y * z.width + x]);
   const spots = [...seen].map((k) => ({ x: k % z.width, y: Math.floor(k / z.width) })).filter((p) => p.x > 14 && p.x < z.width - 18
     && DIRS.every(([a, b]) => seen.has((p.y + b) * z.width + p.x + a)) && taken.every((n) => Math.hypot(n.x - p.x, n.y - p.y) >= 3)
     && [-2, -1, 0, 1, 2].every((d) => !path(p.x, Math.min(z.height - 1, Math.max(0, p.y + d)))));
@@ -149,7 +181,7 @@ export function secretLoot(state, recipes, maxGrade, tier, rng) {
 // ---- progress: state.cleared is the list of areas whose guardian has fallen
 export const isCleared = (state, id) => state.cleared.includes(id);
 export function isUnlocked(state, id) {
-  const a = areaOf(id); if (!a) return id === TOWN;
+  const a = areaOf(id); if (!worldOpen(state, worldOf(id))) return false; if (!a) return isTown(id);
   if (a.isRift) return state.riftFound.includes(id);
   const before = AREAS.find((x) => x.next === id);
   return !before || isCleared(state, before.id);

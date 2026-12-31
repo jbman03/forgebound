@@ -106,8 +106,8 @@ test('saves: gear round-trips, old saves load, damaged gear is rejected', () => 
   }
 });
 
-test('off-hand gear: every class has two, shields raise blocking, daggers widen the parry line, both capped', () => {
-  for (const c of load('classes')) assert.equal(recipes.filter((r) => r.slot === 'offhand' && r.classId === c.id).length, 2, c.id);
+test('off-hand gear: every class has three, shields raise blocking, daggers widen the parry line, both capped', () => {
+  for (const c of load('classes')) assert.equal(recipes.filter((r) => r.slot === 'offhand' && r.classId === c.id).length, 3, c.id);
   const wear = (classId, id, grade, plus) => C.blockBonus(C.gearTotals(fresh({ classId, items: [{ id: 0, recipe: id, grade, plus, affixes: [] }], equipped: { ...C.emptyEquip(), offhand: 0 } }), R));
   assert.deepEqual(wear('warrior', 'warrior_o1', 0, 0), { block: 0.05, parryMs: 0 }); assert.equal(wear('warrior', 'warrior_o2', 5, 10).block, 0.35);
   assert.equal(wear('rogue', 'rogue_o1', 0, 0).parryMs, 6); assert.equal(wear('rogue', 'rogue_o2', 5, 10).parryMs, 40);

@@ -863,5 +863,202 @@
       "chance": 0.35,
       "power": 0
     }
+  },
+  {
+    "id": "wolf_bite",
+    "name": "Tearing Bite",
+    "kind": "physical",
+    "mult": 1.1,
+    "mp": 5,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 0,
+    "description": "A bite that keeps bleeding.",
+    "status": {
+      "id": "bleed",
+      "turns": 3,
+      "chance": 0.6,
+      "power": 0.04
+    }
+  },
+  {
+    "id": "ember_dust",
+    "name": "Ember Dust",
+    "kind": "magic",
+    "mult": 1.0,
+    "mp": 6,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 0,
+    "description": "Hot dust that clings and burns.",
+    "status": {
+      "id": "burn",
+      "turns": 3,
+      "chance": 0.6,
+      "power": 0.04
+    }
+  },
+  {
+    "id": "burning_web",
+    "name": "Burning Web",
+    "kind": "physical",
+    "mult": 0.9,
+    "mp": 5,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 0,
+    "description": "A web that slows whatever it sticks to.",
+    "status": {
+      "id": "slow",
+      "turns": 2,
+      "chance": 0.8,
+      "power": 0
+    }
+  },
+  {
+    "id": "order_mark",
+    "name": "The Order's Mark",
+    "kind": "physical",
+    "mult": 1.2,
+    "mp": 7,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 0,
+    "description": "A hot brand, pressed hard.",
+    "status": {
+      "id": "burn",
+      "turns": 3,
+      "chance": 0.6,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "cinder_howl",
+    "name": "Cinder Howl",
+    "kind": "physical",
+    "mult": 0.85,
+    "mp": 8,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 0,
+    "description": "A howl hot enough to hurt everyone."
+  },
+  {
+    "id": "kiln_blast",
+    "name": "Kiln Blast",
+    "kind": "physical",
+    "mult": 0.9,
+    "mp": 10,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 0,
+    "description": "The kiln door swings open on everyone.",
+    "status": {
+      "id": "burn",
+      "turns": 2,
+      "chance": 0.5,
+      "power": 0.04
+    }
+  },
+  {
+    "id": "hammer_blow",
+    "name": "Hammer Blow",
+    "kind": "physical",
+    "mult": 1.55,
+    "mp": 6,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 1,
+    "description": "One clean strike. Tap in the green."
+  },
+  {
+    "id": "brace_line",
+    "name": "Brace the Line",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 9,
+    "timed": false,
+    "target": "team",
+    "unlock": 1,
+    "description": "Tess shields the whole team.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.18
+    }
+  },
+  {
+    "id": "hot_iron",
+    "name": "Hot Iron",
+    "kind": "physical",
+    "mult": 1.25,
+    "mp": 8,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 1,
+    "description": "A glowing blow that keeps burning.",
+    "status": {
+      "id": "burn",
+      "turns": 3,
+      "chance": 0.9,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "ringing_strike",
+    "name": "Ringing Strike",
+    "kind": "physical",
+    "mult": 1.1,
+    "mp": 10,
+    "timed": false,
+    "target": "enemy",
+    "unlock": 16,
+    "description": "Can stun, and stop a wind-up.",
+    "status": {
+      "id": "stun",
+      "turns": 1,
+      "chance": 0.6,
+      "power": 0
+    }
+  },
+  {
+    "id": "stoke",
+    "name": "Stoke the Fire",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 12,
+    "timed": false,
+    "target": "team",
+    "unlock": 22,
+    "description": "The team hits harder.",
+    "status": {
+      "id": "might",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.2
+    }
+  },
+  {
+    "id": "sparks",
+    "name": "Shower of Sparks",
+    "kind": "physical",
+    "mult": 1.15,
+    "mp": 12,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 28,
+    "description": "Hits every enemy."
+  },
+  {
+    "id": "last_heat",
+    "name": "Her Father's Last Lesson",
+    "kind": "physical",
+    "mult": 3.0,
+    "mp": 18,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 38,
+    "description": "One perfect swing."
   }
 ]

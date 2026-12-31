@@ -1,0 +1,39 @@
+[
+  {
+    "id": "tess",
+    "classId": "smith",
+    "name": "Tess",
+    "role": "Smith. Front line, shields for the team",
+    "sprite": "npc_tess",
+    "icon": "mace",
+    "joins": "tess_joins",
+    "mainStats": [
+      "STR",
+      "VIT"
+    ],
+    "base": {
+      "STR": 8,
+      "DEX": 5,
+      "INT": 4,
+      "WIS": 6,
+      "VIT": 8
+    },
+    "skills": [
+      "hammer_blow",
+      "brace_line",
+      "hot_iron",
+      "ringing_strike",
+      "stoke",
+      "sparks",
+      "last_heat"
+    ],
+    "finisher": "Strike While Hot",
+    "kit": [
+      "tess_w2",
+      "iron_helm",
+      "iron_mail",
+      "silk_boots"
+    ],
+    "text": "She mends your gear more than you do, so she says. She is looking for her father, Halden."
+  }
+]

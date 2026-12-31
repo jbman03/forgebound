@@ -1,11 +1,11 @@
 // In-game menu over the world: resume, timed taps, save, export, quit.
 import { VIEW } from '../view.js';
-import { G, font, save } from '../game.js';
+import { G, font, save, allAllies } from '../game.js';
 import { exportCode } from '../../rules/save.js';
 import { domPrompt, copyText } from '../ui/dom.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { play } from '../sound.js';
-import { TOWN } from '../../rules/areas.js';
+import { isTown, townOf } from '../../rules/areas.js';
 import { button } from '../ui/button.js';
 import { startTutorial } from '../tutorial.js';
 
@@ -33,9 +33,10 @@ export class SettingsScene extends Phaser.Scene {
     });
     add(`Battle speed: ${s.speed === 2 ? 'Fast' : 'Normal'}`, (b) => { s.speed = s.speed === 2 ? 1 : 2; save(); b.setLabel(`Battle speed: ${s.speed === 2 ? 'Fast' : 'Normal'}`); });
     add(`Sound: ${s.sound === 'on' ? 'On' : 'Off'}`, (b) => { s.sound = s.sound === 'on' ? 'off' : 'on'; save(); b.setLabel(`Sound: ${s.sound === 'on' ? 'On' : 'Off'}`); play('coin'); });
+    if (allAllies().length) add(`Allies: ${s.allies === 'auto' ? 'Act alone' : 'You command'}`, (b) => { s.allies = s.allies === 'auto' ? 'command' : 'auto'; save(); b.setLabel(`Allies: ${s.allies === 'auto' ? 'Act alone' : 'You command'}`); });
     add('Return to town', (b) => {
-      if (G.state.pos.zone === TOWN) { b.setLabel('You are in town'); return; }
-      this.scene.stop(); this.scene.resume(this.from, { travel: TOWN });
+      if (isTown(G.state.pos.zone)) { b.setLabel('You are in town'); return; }
+      this.scene.stop(); this.scene.resume(this.from, { travel: townOf(G.state.pos.zone) });
     });
     if (this.scale.fullscreen.available) add(this.scale.isFullscreen ? 'Leave full screen' : 'Full screen', (b) => { this.scale.toggleFullscreen(); b.setLabel('Full screen'); });
     add('Save game', (b) => { b.setLabel(save() ? 'Saved' : "Couldn't save on this device"); });

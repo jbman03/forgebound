@@ -84,8 +84,44 @@ tiles = {
     'sign': over(kt(TOWN, 73), kt(TOWN, 83)),
     'stone': kt(DUN, 40), 'dark': tint(kt(DUN, 0)), 'rubble': tint(over(kt(DUN, 0), kt(DUN, 24))),
 }
+
+
+def ashen(im, k=1.0, warm=0):  # greens and sand become ash; oranges stay if asked
+    out = im.copy(); px = out.load()
+    for y in range(T):
+        for x in range(T):
+            r, g, b, a = px[x, y]
+            if not a: continue
+            l = (r * .3 + g * .5 + b * .2) * k
+            px[x, y] = (min(255, int(l * .62 + warm)), min(255, int(l * .56)), min(255, int(l * .60)), a)
+    return out
+
+
+def dots(im, spots):
+    out = im.copy(); px = out.load()
+    for x, y, c in spots: px[x, y] = hexc(c)
+    return out
+
+
+ASHG = ashen(GRASS)
+black = Image.new('RGBA', (T, T), hexc('#262b44')); p = black.load()
+for (x0, y) in [(2, 4), (9, 10), (5, 13)]:
+    for x in range(x0, x0 + 4): p[x % T, y] = hexc('#4a5270')
+kiln = from_grid(['', '', '......oooo......', '.....oKKKko.....', '....oKKKKkko....', '...oKKKKKkkko...', '...oKKKKKkkko...', '..oKKKooooKkko..', '..oKKooEEookko..', '..oKKoEYYEokko..',
+                  '.oKKKoEYYEokkko.', '.oKKKoEEEEokkko.', '.oooooooooooooo.'], {'o': '#262b44', 'K': '#6b6470', 'k': '#4d4858', 'E': '#f77622', 'Y': '#ffe066'}, ASHG.copy())
+ash_path = DIRT.copy(); p = ash_path.load()
+for y in range(T):
+    for x in range(T): r, g, b, a = p[x, y]; p[x, y] = (int(r * .66), int(g * .76), int(b * .9), a)
+tiles.update({
+    'ash': ASHG, 'ash_tuft': ashen(kt(TOWN, 1), .92),
+    'embers': dots(ASHG, [(3, 4, '#f77622'), (4, 4, '#e8432f'), (10, 9, '#f77622'), (11, 10, '#feae34'), (6, 13, '#e8432f'), (13, 3, '#a83a2a')]),
+    'ash_path': ash_path, 'burnt_tree': over(ASHG, ashen(kt(TOWN, 4), .55)), 'ember_tree': over(ASHG, kt(TOWN, 3)), 'kiln': kiln,
+    'slate_roof': kt(TOWN, 49), 'stone_house': kt(TOWN, 77), 'door2': kt(TOWN, 89), 'sign2': over(kt(TOWN, 77), kt(TOWN, 83)),
+    'ash_rock': over(ASHG, ashen(kt(TOWN, 5), .8)), 'black_water': black,
+})
 TILE_ORDER = ['grass', 'flowers', 'dirt', 'water', 'tree', 'wall', 'roof', 'bridge', 'fence', 'rock', 'door', 'tent',
-              'campfire', 'tall_grass', 'sign', 'stone', 'dark', 'rubble']
+              'campfire', 'tall_grass', 'sign', 'stone', 'dark', 'rubble',
+              'ash', 'ash_tuft', 'embers', 'ash_path', 'burnt_tree', 'ember_tree', 'kiln', 'slate_roof', 'stone_house', 'door2', 'sign2', 'ash_rock', 'black_water']
 sheet = Image.new('RGBA', (T * len(TILE_ORDER), T))
 for i, k in enumerate(TILE_ORDER): sheet.paste(tiles[k], (i * T, 0))
 sheet.save('assets/tiles.png')
@@ -164,18 +200,34 @@ def recolor(im, pairs):  # swap close colours: [(match test, new colour maker)]
     return out
 
 
+def toned(im, mr, mg, mb):  # keep the outline, push everything else toward one colour
+    return recolor(im, [(lambda r, g, b: r + g + b > 170, lambda r, g, b: (min(255, int(r * mr)), min(255, int(g * mg)), min(255, int(b * mb))))])
+
+
+wolf = from_grid(['', '....o..o........', '...oGooGo.......', '...oGGGGo.....oo', '..oGeGGGgo...oGo', 'ooGGGGGGgoo..oGo', 'okGGGGGGGGGoooGo', 'oWWWoGGGGGGGGggo', '.ooo.oWGGGGGGgo.',
+                  '.....oWWGGGGGgo.', '......oWGGGGGgo.', '......oGgoooGgo.', '......oGgo.oGgo.', '......oGgo.oGgo.', '......oooo.oooo.'], {'o': '#262b44', 'G': '#9a93a6', 'g': '#6b6470', 'e': '#ffb13c', 'k': '#262b44', 'W': '#e8e2ea'})
+coalback = toned(kt(DUN, 124), .62, .58, .66); px = coalback.load()
+for x, y, c in [(7, 5, '#f77622'), (8, 6, '#ffe066'), (10, 7, '#f77622'), (6, 8, '#e8432f')]: px[x, y] = hexc(c)
+MON2 = {'mon_wolf': wolf, 'mon_moth': toned(kt(DUN, 120), 1.15, .75, .35), 'mon_cinder': toned(kt(DUN, 122), 1.35, .62, .35), 'mon_coalback': coalback,
+        'mon_hood': toned(kt(DUN, 111), .55, .6, 1.25), 'mon_wisp': toned(kt(DUN, 121), 1.2, .62, .3), 'mon_brask': toned(kt(DUN, 87), .95, .55, .45)}
 purple = lambda r, g, b: b > g + 25 and r > g
 brown = lambda r, g, b: r > g + 40 and g > b + 10 and r < 215
 NPCS = {
     'npc_maren': recolor(kt(DUN, 100), [(brown, lambda r, g, b: (int(r * .45), int(g * .7), min(255, int(r * .95))))]),
     'npc_tess': recolor(kt(DUN, 99), [(purple, lambda r, g, b: (min(255, int(r * 1.0)), int(b * .5), 40))]),
     'npc_oda': recolor(kt(DUN, 99), [(purple, lambda r, g, b: (int(r * .35), min(255, int(b * .95)), int(b * .6)))]),
+    'npc_wren': recolor(kt(DUN, 112), [(lambda r, g, b: g > r + 20, lambda r, g, b: (int(g * .75), int(g * .5), int(g * .45)))]),
+    'npc_nan': recolor(kt(DUN, 100), [(brown, lambda r, g, b: (min(255, int(r * 1.1)), int(g * .75), int(b * .6)))]),
+    'npc_fenn': recolor(kt(DUN, 84), [(purple, lambda r, g, b: (int(r * .55), int(r * .55), int(r * .42)))]),
     'npc_pip': kt(DUN, 85), 'npc_corrin': kt(DUN, 86),
 }
 secret = shade(kt(TOWN, 5), 0.92); px = secret.load()
 for x, y in [(4, 5), (9, 4), (11, 8), (6, 9)]:  # a few pale berries: the one bush that is different
     px[x, y] = hexc('#ffd1e8'); px[x + 1, y] = hexc('#e86a9a')
-for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
+for name, im in MON2.items():
+    add(name + '0', im); add(name + '1', bob(im)); frames[name] = frames[name + '0']
+black_ore = recolor(ore, [(lambda r, g, b: r > 200 and b < 90, lambda r, g, b: (232, 67, 47)), (lambda r, g, b: b > r, lambda r, g, b: (int(r * .55), int(g * .5), int(b * .55)))])
+for name, im in {'node_copper_ore': ore, 'node_blackiron_ore': black_ore, 'node_emberwood': toned(kt(TOWN, 106), 1.05, .62, .5), 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
                  'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, **NPCS, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': secret, 'cauldron': kt(DUN, 82),

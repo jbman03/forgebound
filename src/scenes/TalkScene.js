@@ -2,7 +2,7 @@
 import { G, font, frame } from '../game.js';
 import { button } from '../ui/button.js';
 
-const EXTRA = { vorl: { name: 'Vorl', sprite: 'mon_vorl' } };
+const EXTRA = { vorl: { name: 'Vorl', sprite: 'mon_vorl' }, journal: { name: "Halden's journal", sprite: 'icon_book' } };
 const speaker = (id) => EXTRA[id] || G.data.story.npcs.find((n) => n.id === id);
 
 export class TalkScene extends Phaser.Scene {

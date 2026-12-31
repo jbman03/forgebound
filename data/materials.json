@@ -45,5 +45,39 @@
     "id": "ogre_tusk",
     "name": "Ogre Tusk",
     "source": "Dropped by Grask One-Eye"
+  },
+  {
+    "id": "emberwood",
+    "name": "Emberwood",
+    "source": "Cut from logs in Ashwood",
+    "world": 2,
+    "price": 16
+  },
+  {
+    "id": "blackiron_ore",
+    "name": "Blackiron Ore",
+    "source": "Mined in Ashwood",
+    "world": 2,
+    "price": 20
+  },
+  {
+    "id": "wolf_pelt",
+    "name": "Ash Pelt",
+    "source": "Dropped by ash wolves",
+    "world": 2,
+    "price": 18
+  },
+  {
+    "id": "ember_core",
+    "name": "Ember Core",
+    "source": "Dropped by moths, spiders and coalbacks",
+    "world": 2,
+    "price": 26
+  },
+  {
+    "id": "kiln_heart",
+    "name": "Kiln Heart",
+    "source": "Dropped by Foreman Brask",
+    "world": 2
   }
 ]

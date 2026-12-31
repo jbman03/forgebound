@@ -1,19 +1,20 @@
 // Millbrook general store: what gold buys, and what the shopkeeper pays. Pure rules.
 import { DIFFICULTIES, diffOf } from './difficulty.js';
+import { worldOpen } from './worlds.js';
 import { addMaterials, rollAffixes, BAG_LIMIT, isEquipped } from './crafting.js';
 
-const GEAR_PRICE = { 1: [40, 90, 200, 420], 2: [160, 340, 700, 1500] }; // Common to Epic; difficulty decides how many are on sale
-const SELL_PRICE = { 1: [8, 14, 22, 32, 50, 80], 2: [20, 36, 60, 90, 140, 220] }; // by grade
+const GEAR_PRICE = { 1: [40, 90, 200, 420], 2: [160, 340, 700, 1500], 3: [420, 900, 1900, 4000] }; // Common to Epic; difficulty decides how many are on sale
+const SELL_PRICE = { 1: [8, 14, 22, 32, 50, 80], 2: [20, 36, 60, 90, 140, 220], 3: [50, 90, 150, 230, 360, 560] }; // by grade
 export const SHOP_QUALITIES = [1, 2]; // Standard and Fine
 
 export const gearPrice = (recipe, grade, diff = DIFFICULTIES.normal) => Math.round(GEAR_PRICE[recipe.tier][grade] * diff.price);
 export const materialPrice = (mat, quality, diff = DIFFICULTIES.normal) => Math.round(mat.price * (quality === 2 ? 2.5 : 1) * diff.price);
 export const sellPrice = (item, recipe) => SELL_PRICE[recipe.tier][item.grade];
-export const shopRecipes = (recipes, classId) => recipes.filter((r) => !r.notSold && (!r.classId || r.classId === classId));
-export const shopMaterials = (materials) => materials.filter((m) => m.price);
+export const shopRecipes = (recipes, classId, state) => recipes.filter((r) => !r.notSold && (!r.world || (state && worldOpen(state, r.world))) && (!r.classId || r.classId === classId));
+export const shopMaterials = (materials, state) => materials.filter((m) => m.price && (!m.world || (state && worldOpen(state, m.world))));
 
 export function buyGearProblem(state, recipe, grade) {
-  if (recipe.notSold || !(grade in GEAR_PRICE[recipe.tier]) || grade > diffOf(state).shopMax) return 'Not sold here';
+  if (recipe.notSold || !worldOpen(state, recipe.world) || !(grade in GEAR_PRICE[recipe.tier]) || grade > diffOf(state).shopMax) return 'Not sold here';
   if (state.items.length >= BAG_LIMIT) return 'Bag is full';
   if (state.gold < gearPrice(recipe, grade, diffOf(state))) return 'Not enough gold';
   return null;

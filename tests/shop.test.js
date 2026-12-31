@@ -31,7 +31,7 @@ test('no money loops: reselling, salvaging or forging bought goods never profits
     assert.ok(S.sellPrice({ grade: 1 }, r) < cheapest, `${r.id}: materials ${cheapest}`);
     for (const g of [0, 1]) {
       assert.ok(S.sellPrice({ grade: g }, r) < S.gearPrice(r, g));
-      const { state, item } = S.buyGear(rich(), r, g, createRng(1));
+      const { state, item } = S.buyGear({ ...rich(), quests: { active: {}, done: ['m5'] } }, r, g, createRng(1));
       const back = salvage(state, item.id, R).finds.reduce((a, f) => a + f.qty * (f.quality ? S.materialPrice(M[f.id], f.quality) : 0), 0);
       assert.ok(back < S.gearPrice(r, g), r.id);
     }

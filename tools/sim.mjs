@@ -9,10 +9,11 @@ import { DIFFICULTIES, scaleEnemy } from '../rules/difficulty.js';
 import { atDepth, toLevel } from '../rules/depths.js';
 import { addMomentum, MOMENTUM_MAX, FINISHER_MULT } from '../rules/momentum.js';
 import { gearTotals } from '../rules/crafting.js';
+import { allyRank, scaleGuardian } from '../rules/team.js';
 import { unlockedSkills } from '../rules/skills.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
-export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json'), recipes: load('data/recipes.json') };
+export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json'), allies: load('data/allies.json'), recipes: load('data/recipes.json') };
 const RECIPES = Object.fromEntries(DATA.recipes.map((r) => [r.id, r]));
 
 // Best gear a class can wear at this level, all at one grade and upgrade (no extra bonuses). Skips the boss's own charm.
@@ -38,12 +39,15 @@ export function enemy(monsterId, i, diff = DIFFICULTIES.normal) {
   return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }
 
-export function fight(classId, level, pack, seed, gear, style = 'auto', diff = DIFFICULTIES.normal) {
+const allyKits = {};
+export function fight(classId, level, pack, seed, gear, style = 'auto', diff = DIFFICULTIES.normal, allyIds = []) {
   // 'manual' is an ordinary player: 25% perfect taps, 45% good, 30% off target.
   const tapRng = createRng(seed + 17), tap = () => { if (style === 'auto') return 'auto'; const r = tapRng.next(); return r < 0.25 ? 'perfect' : r < 0.7 ? 'good' : 'miss'; };
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
-  const b = createBattle({ player: hero(cls, level, gear), enemies: pack.map((id, i) => enemy(id, i, diff)), rng, skills: DATA.skills });
+  const allies = allyIds.map((id) => { const a = DATA.allies.find((x) => x.id === id), h = hero(a, level, allyKits[`${id}${level}`] ??= kit(a.classId, level, 1, 1, level)); return { ...h, id, ranks: Object.fromEntries(h.skills.map((s) => [s, allyRank(level)])) }; });
+  const foes = pack.map((id, i) => enemy(id, i, diff)).map((e) => { if (!e.boss || !allies.length) return e; const stats = scaleGuardian(e.stats, 1 + allies.length); return { ...e, stats, hp: stats.maxHp }; });
+  const b = createBattle({ players: [hero(cls, level, gear), ...allies], enemies: foes, rng, skills: DATA.skills });
   let heroTurns = 0, mo = 0;
   for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {
     if (!startTurn(b).canAct) continue;
@@ -65,9 +69,9 @@ export function fight(classId, level, pack, seed, gear, style = 'auto', diff = D
   return { result: battleResult(b), heroTurns, hpLeft: b.combatants[0].hp / b.combatants[0].stats.maxHp };
 }
 
-export function winRate(classId, level, pack, n = 200, gear = {}, style = 'auto', diff) {
+export function winRate(classId, level, pack, n = 200, gear = {}, style = 'auto', diff, allies) {
   let wins = 0, turns = 0;
-  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919, gear, style, diff); if (r.result === 'won') wins++; turns += r.heroTurns; }
+  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919, gear, style, diff, allies); if (r.result === 'won') wins++; turns += r.heroTurns; }
   return { win: wins / n, avgTurns: turns / n };
 }
 

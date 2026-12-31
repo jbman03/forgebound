@@ -19,5 +19,11 @@ export function atDepth(def, depth) {
 // An area's own level is the minimum, so walking somewhere too early is still dangerous.
 export const MOB_SHARE = 0.78, BOSS_SHARE = 1.15;
 export const paced = (def, heroLevel) => toLevel(def, Math.round(heroLevel * (def.boss ? BOSS_SHARE : MOB_SHARE)));
-export const clearDepth = (state) => (state.riftDepth === state.riftAt ? { ...state, riftDepth: Math.min(MAX_DEPTH, state.riftDepth + 1) } : state);
-export const recommendedDepth = (state) => Math.min(state.riftDepth, Math.max(1, 1 + Math.round((state.level * BOSS_SHARE - 10) / DEPTH_STEP)));
+// World 1's rift keeps its depth in riftDepth; later rifts each have their own entry in depths.
+export const depthOf = (state, rift = '1-R') => (rift === '1-R' ? state.riftDepth : state.depths[rift] || 1);
+export function clearDepth(state, rift = '1-R') {
+  const now = depthOf(state, rift); if (now !== state.riftAt) return state;
+  const next = Math.min(MAX_DEPTH, now + 1);
+  return rift === '1-R' ? { ...state, riftDepth: next } : { ...state, depths: { ...state.depths, [rift]: next } };
+}
+export const recommendedDepth = (state, rift = '1-R', keeper = 10) => Math.min(depthOf(state, rift), Math.max(1, 1 + Math.round((state.level * BOSS_SHARE - keeper) / DEPTH_STEP)));

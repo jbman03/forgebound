@@ -1,21 +1,22 @@
 // Town and area exploration: tile map, free movement, roaming monsters, gates, encounters.
 import { VIEW, ZOOM } from '../view.js';
-import { G, zoneFor, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
+import { G, zoneFor, classOf, monsterOf, frame, save, playerHp, font, team, outfitTeam } from '../game.js';
 import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
 import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
 import { diffOf } from '../../rules/difficulty.js';
-import { BLOCKING, TOWN, areaOf, isCleared, clearArea, findRift, secretSpot } from '../../rules/areas.js';
+import { BLOCKING, TOWN, TOWNS, isTown, townOf, worldOf, areaOf, isCleared, clearArea, findRift, secretSpot } from '../../rules/areas.js';
 import { rollElite, asElite } from '../../rules/elites.js';
 import { lineFor, hasNews, heard, nextScene, seeScene } from '../../rules/story.js';
 import { drink, drinkProblem, potionCount } from '../../rules/potions.js';
 import { play } from '../sound.js';
-import { atDepth, paced } from '../../rules/depths.js';
+import { worldOpen, inReach } from '../../rules/worlds.js';
+import { atDepth, paced, depthOf } from '../../rules/depths.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
 import { TutorialOverlay } from '../ui/TutorialOverlay.js';
-import { mainQuest, questProgress, isActive, isDone } from '../../rules/quests.js';
+import { mainQuest, questReach, questProgress, isActive, isDone } from '../../rules/quests.js';
 import { goalText } from './TownScene.js';
 import { tutorialEvent } from '../tutorial.js';
 
@@ -30,10 +31,12 @@ export class WorldScene extends Phaser.Scene {
     this.inBattle = false; this.atInn = false;
     if (G.tutorialReset) { G.tutorialReset = false; G.state.pos = { zone: TOWN, x: null, y: null }; }
     const zone = this.zone = zoneFor(G.state.pos.zone);
+    this.world_ = worldOf(zone.id); this.town = zoneFor(townOf(zone.id));
+    outfitTeam(); if (isTown(zone.id)) G.state = questReach(G.state, G.data.quests, zone.id);
     this.area = areaOf(zone.id); this.emptied = !!this.area?.isSecret && !G.state.secretOpen; // beaten already: nothing left inside
     this.bush = null; this.leaving = false; this.gateAsk = false;
     this.rng = createRng(G.state.rngState);
-    this.cameras.main.setBackgroundColor(zone.theme === 'rift' ? '#14121f' : '#2e6b2a');
+    this.cameras.main.setBackgroundColor(zone.theme === 'rift' ? '#14121f' : zone.pal === 'ash' ? '#3a3438' : '#2e6b2a');
 
     // map
     const rows = [];
@@ -58,6 +61,7 @@ export class WorldScene extends Phaser.Scene {
     this.layer.skipCull = true;
     this.followPlayer(true);
 
+    this.buildFollowers();
     this.buildPlaces();
     this.buildPeople();
     this.buildGates();
@@ -91,9 +95,14 @@ export class WorldScene extends Phaser.Scene {
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
     const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) { this.levelUpFx(); play('level'); } if (data?.travel) { this.travelTo(data.travel); return; } this.onBattleEnd(data); };
     this.events.on('resume', onResume);
+    this.events.on('resume', () => { // someone new, or a changed line-up
+      if (this.leaving || this.lineup === team().map((a) => a.id).join()) return;
+      this.followers.forEach((f) => f.sprite.destroy()); this.buildFollowers();
+      if (this.joinedNow) { this.zoneBanner(`${G.data.allies.find((a) => a.id === this.joinedNow).name.toUpperCase()} JOINS YOUR TEAM!\nSee HERO, then Team.`, 90); play('level'); this.joinedNow = null; }
+    });
     this.events.once('shutdown', () => {
       this.autosave();
-      this.events.off('resume', onResume);
+      this.events.off('resume');
       this.input.keyboard.removeAllKeys(true);
       this.touch.destroy();
     });
@@ -132,7 +141,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   spawnPack(sp) {
-    const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]));
+    const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]) + (sp.guardian ? 0 : team().length)); // a team draws a bigger crowd
     const center = sp.guardian ? { x: (sp.area.x + sp.area.w / 2) * 16, y: (sp.area.y + sp.area.h / 2) * 16 } : this.randomOpenTile(sp.area);
     for (let i = 0; i < n; i++) {
       const plain = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds)), elite = sp.guardian ? null : rollElite(plain, G.state.level, this.rng);
@@ -204,14 +213,14 @@ export class WorldScene extends Phaser.Scene {
       this.qText.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openTown('hero', 'Quests'); });
       this.arrow = this.add.triangle(0, 0, 0, 0, 0, 10, 9, 5, 0xf2c94c).setStrokeStyle(1, 0x3a2a10).setDepth(13).setVisible(false);
     }
-    const all = G.data.quests, active = all.filter((q) => isActive(G.state, q.id)), main = mainQuest(G.state, all);
+    const all = inReach(G.state, G.data.quests), active = all.filter((q) => isActive(G.state, q.id)), main = mainQuest(G.state, all);
     const line = (q) => { const p = questProgress(G.state, q); return p.ready ? `${q.name}: done! Go to QUESTS board` : `${goalText(q)}  ${p.n}/${p.need}`; };
     const shown = [main, ...active.filter((q) => !q.main).sort((a, b) => questProgress(G.state, b).ready - questProgress(G.state, a).ready)].filter(Boolean).slice(0, 3);
     this.qText.setText(shown.map(line).join('\n')).setVisible(shown.length > 0);
     const ready = active.filter((q) => questProgress(G.state, q).ready).map((q) => q.id);
     if (this.readySeen) for (const id of ready) if (!this.readySeen.includes(id)) this.zoneBanner(`Quest done: ${all.find((q) => q.id === id).name}. Return to the QUESTS board!`, 200);
     this.readySeen = ready;
-    this.boardMark?.setVisible(ready.length > 0 || all.some((q) => !q.main && !isActive(G.state, q.id) && !isDone(G.state, q.id)));
+    this.boardMark?.setVisible(ready.length > 0 || all.some((q) => !q.main && (q.world || 1) === this.world_ && !isActive(G.state, q.id) && !isDone(G.state, q.id)));
     this.boardMark?.setColor(ready.length ? '#7cff8a' : '#f2c94c');
     this.questGoal = main || shown[0] || null;
   }
@@ -222,6 +231,7 @@ export class WorldScene extends Phaser.Scene {
     const area = this.area, away = area ? at(z.backGate) : at(z.travelGate), ready = questProgress(G.state, q).ready;
     if (ready) return area ? away : at(z.board);
     if (['wear', 'craft', 'upgrade'].includes(q.goal.type)) return area ? away : at(z.forge);
+    if (q.goal.type === 'reach') return away;
     if (q.goal.type === 'secret') return null; // it's a secret
     if (q.goal.type === 'clear') return area?.id === q.goal.area || (area && this.gateOpen && area.next) ? at(z.endGate) : away;
     const here = z.spawns.some((s) => s.monsterIds.includes(q.goal.monster)) || (q.goal.type === 'bring' && z.nodes.some((n) => n.material === q.goal.material));
@@ -265,8 +275,11 @@ export class WorldScene extends Phaser.Scene {
   // Townspeople. A gold mark means they have something new to say.
   buildPeople() {
     this.people = []; this.nearNpc = null;
-    if (this.zone.id !== TOWN) return;
-    for (const n of G.data.story.npcs) {
+    if (!isTown(this.zone.id)) return;
+    for (const who of G.data.story.npcs) {
+      // someone travelling with you is wherever you are resting
+      const away = who.also && worldOf(who.also.town) === this.world_ && G.state.scenesSeen.includes(`${who.id}_joins`) ? who.also : who, n = { ...who, x: away.x, y: away.y };
+      if ((away.town || TOWN) !== this.zone.id) continue;
       const x = n.x * 16 + 8, y = n.y * 16 + 8, sprite = this.add.sprite(x, y, 'sprites', frame(n.sprite)).setDepth(9).setScale(n.scale || 1);
       this.tweens.add({ targets: sprite, y: y - 1, duration: 700 + n.x * 13, yoyo: true, repeat: -1 });
       this.people.push({ ...n, px: x, py: y, sprite, mark: this.add.text(x, y - 12, '...', font({ fontSize: '10px', color: '#f2c94c', stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 1).setDepth(12) });
@@ -282,9 +295,10 @@ export class WorldScene extends Phaser.Scene {
 
   // Story scenes play in town, one at a time, when nothing else is going on.
   checkStory() {
-    if (this.zone.id !== TOWN || this.leaving || this.inBattle || G.state.tutorial === 'active' || this.time.now < this.storyAfter) return false;
+    if (!isTown(this.zone.id) || this.leaving || this.inBattle || G.state.tutorial === 'active' || this.time.now < this.storyAfter) return false;
     const s = nextScene(G.state, G.data.story.scenes); if (!s) return false;
-    G.state = seeScene(G.state, s.id);
+    G.state = seeScene(G.state, s.id); outfitTeam();
+    if (s.id.endsWith('_joins')) this.joinedNow = s.id.replace('_joins', '');
     this.player.setVelocity(0, 0); this.autosave(); this.scene.pause();
     this.scene.launch('Talk', { title: s.title, lines: s.lines });
     this.storyAfter = this.time.now + 800;
@@ -297,6 +311,20 @@ export class WorldScene extends Phaser.Scene {
     if (!pick) return this.floatText(this.player.x, this.player.y, 'No healing potions', '#ff9a8a');
     const why = drinkProblem(G.state, pick, max); if (why) return this.floatText(this.player.x, this.player.y, why, '#a8a8b0');
     G.state = drink(G.state, pick, max); play('potion'); this.refreshHud(); this.floatText(this.player.x, this.player.y, `${pick.name}`, '#7cff8a');
+  }
+
+  // Allies walk a few steps behind you. In town they have their own spot, where you can talk to them.
+  buildFollowers() {
+    this.lineup = team().map((a) => a.id).join();
+    this.trail = []; this.followers = (isTown(this.zone.id) ? [] : team()).map((a, i) => ({ id: a.id, gap: 11 * (i + 1), sprite: this.add.sprite(this.player.x - 12 * (i + 1), this.player.y, 'sprites', frame(a.sprite)).setDepth(9.5) }));
+  }
+  moveFollowers(moving) {
+    if (moving) { this.trail.unshift({ x: this.player.x, y: this.player.y }); this.trail.length = Math.min(this.trail.length, 60); }
+    for (const f of this.followers) {
+      const p = this.trail[Math.min(f.gap, this.trail.length - 1)]; if (!p || this.trail.length <= f.gap) continue;
+      if (Math.abs(p.x - f.sprite.x) > 0.3) f.sprite.setFlipX(p.x < f.sprite.x);
+      f.sprite.setPosition(p.x, p.y - (moving && Math.floor(this.time.now / 130) % 2 ? 1 : 0));
+    }
   }
 
   // Forge, store and gathering spots.
@@ -348,7 +376,7 @@ export class WorldScene extends Phaser.Scene {
     this.refreshQuest();
     this.floatText(n.tx, n.ty, `+${find.qty} ${QUALITIES[find.quality]} ${G.data.materialsById[find.id].name}`, '#9ad08a');
     play('gather');
-    if (first) this.zoneBanner('Take materials to the FORGE in Millbrook to make gear.', 72);
+    if (first) this.zoneBanner('Take materials to the FORGE in town to make gear.', 72);
     this.autosave();
     return true;
   }
@@ -408,7 +436,7 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.flash(180, 255, 255, 255);
     this.time.delayedCall(200, () => {
       this.scene.pause();
-      this.scene.launch('Battle', { enemies: pack.map((m) => m.def), opener, theme: this.zone.theme });
+      this.scene.launch('Battle', { enemies: pack.map((m) => m.def), opener, theme: this.zone.theme === 'rift' ? 'rift' : this.zone.pal || this.zone.theme });
     });
   }
 
@@ -427,8 +455,8 @@ export class WorldScene extends Phaser.Scene {
       }
       if (pack[0]?.spawn.guardian) this.openGate();
     } else if (data.result === 'lost') {
-      const inn = G.data.zones[TOWN].inn;
-      this.travelTo(TOWN, { x: inn.x * 16 + 8, y: inn.y * 16 + 8 });
+      const inn = this.town.inn;
+      this.travelTo(this.town.id, { x: inn.x * 16 + 8, y: inn.y * 16 + 8 });
       return;
     }
     this.safeUntil = this.time.now + 1500;
@@ -467,7 +495,7 @@ export class WorldScene extends Phaser.Scene {
   buildGates() {
     const z = this.zone, put = (p, key) => this.add.sprite(this.at(p).x, this.at(p).y, 'sprites', frame(key)).setDepth(7);
     const sign = (p, text, dy = -13) => this.add.text(this.at(p).x, this.at(p).y + dy, text, font({ fontSize: '7px', align: 'center', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12);
-    if (z.travelGate) { put(z.travelGate, 'gate_open'); sign(z.travelGate, 'EAST GATE').setX(this.at(z.travelGate).x - 14); }
+    if (z.travelGate) { put(z.travelGate, 'gate_open'); sign(z.travelGate, z.id === TOWN ? 'EAST GATE' : 'GATE').setX(this.at(z.travelGate).x - 14); }
     if (!this.area) return;
     put(z.backGate, 'gate_open'); sign(z.backGate, this.sub() ? 'LEAVE' : 'TOWN').setX(this.at(z.backGate).x + 4);
     const open = this.emptied || (!this.sub() && isCleared(G.state, z.id));
@@ -486,8 +514,8 @@ export class WorldScene extends Phaser.Scene {
   // The bush only stirs when you are near, so you have to be curious.
   buildSecret() {
     if (!this.area || this.sub()) return;
-    const s = secretSpot(G.state, zoneFor);
-    if (s.area !== this.area.id) return;
+    const s = secretSpot(G.state, zoneFor, this.world_);
+    if (s?.area !== this.area.id) return;
     const p = this.at(s), sprite = this.add.sprite(p.x, p.y, 'sprites', frame('secret_bush')).setDepth(8);
     this.bush = { ...p, def: s.def, sprite };
     this.time.addEvent({ delay: 1100, loop: true, callback: () => {
@@ -503,7 +531,9 @@ export class WorldScene extends Phaser.Scene {
     this.travelTo(this.bush.def.id);
   }
 
-  nextName() { return this.sub() ? 'EXIT' : this.area.next || 'TOWN'; }
+  // The last gate of a world leads to the next world's town once the story opens it.
+  beyond() { const t = TOWNS.find((x) => x.world === this.world_ + 1); return t && worldOpen(G.state, t.world) ? zoneFor(t.id) : this.town; }
+  nextName() { return this.sub() ? 'EXIT' : this.area.next || (this.beyond() === this.town ? 'TOWN' : this.beyond().name); }
 
   openGate() {
     const first = !this.area.isSecret && !isCleared(G.state, this.area.id);
@@ -511,8 +541,8 @@ export class WorldScene extends Phaser.Scene {
     play('gate');
     this.gateOpen = true; this.gateWall.body.enable = false;
     this.endGate.setFrame(frame('gate_open')); this.endSign.setText(this.nextName());
-    const text = this.area.isSecret ? 'The hollow is quiet. The way out is open.' : this.area.isRift ? `The rift is quiet. The way out is open.${G.state.riftDepth > G.state.riftAt ? `\nDepth ${G.state.riftAt + 1} is unlocked!` : ''}`
-      : !this.area.next ? (first ? 'WORLD 1 CLEARED!\nThe road to Ashwood is coming next.' : 'The gate is open.')
+    const text = this.area.isSecret ? 'The hollow is quiet. The way out is open.' : this.area.isRift ? `The rift is quiet. The way out is open.${depthOf(G.state, this.area.id) > G.state.riftAt ? `\nDepth ${G.state.riftAt + 1} is unlocked!` : ''}`
+      : !this.area.next ? (first ? `WORLD ${this.world_} CLEARED!\nTell the QUESTS board in ${this.town.name}.` : 'The gate is open.')
         : first ? `AREA ${this.area.id} CLEARED!\nThe gate to ${this.area.next} is open.` : 'The gate is open.';
     this.time.delayedCall(this.banner?.active ? 2600 : 0, () => { if (!this.leaving) this.zoneBanner(text, 100); });
   }
@@ -521,8 +551,9 @@ export class WorldScene extends Phaser.Scene {
     const z = this.zone, near = (p, d = 13) => p && Math.hypot(this.player.x - this.at(p).x, this.player.y - this.at(p).y) < d;
     if (!this.area || this.leaving) return;
     const parent = () => { if (this.area.isSecret) return this.travelTo(this.area.parent, G.state.subReturn); const p = zoneFor(this.area.parent).riftGate; this.travelTo(this.area.parent, { x: p.x * 16 + 8, y: p.y * 16 + 28 }); };
-    if (near(z.backGate, 11)) return this.sub() ? parent() : this.travelTo(TOWN, this.at({ x: 26, y: 18 }));
-    if (this.gateOpen && near(z.endGate)) return this.sub() ? parent() : this.area.next ? this.travelTo(this.area.next) : this.travelTo(TOWN, this.at({ x: 26, y: 18 }));
+    const home = (t = this.town) => this.travelTo(t.id, this.at({ x: t.travel.x - 2, y: t.travel.y }));
+    if (near(z.backGate, 11)) return this.sub() ? parent() : home();
+    if (this.gateOpen && near(z.endGate)) return this.sub() ? parent() : this.area.next ? this.travelTo(this.area.next) : home(this.beyond());
     const atRift = near(z.riftGate);
     if (atRift && !this.gateAsk) this.askRift();
     if (!atRift) this.gateAsk = false;
@@ -567,6 +598,7 @@ export class WorldScene extends Phaser.Scene {
     const len = Math.hypot(vx, vy);
     if (len > 1) { vx /= len; vy /= len; }
     this.player.setVelocity(vx * SPEED, vy * SPEED);
+    this.moveFollowers(len > 0.1);
     if (len > 0.1) {
       this.facing = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
       const d = this.facing === 'left' || this.facing === 'right' ? 'side' : this.facing;

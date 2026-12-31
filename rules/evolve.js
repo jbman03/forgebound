@@ -2,6 +2,7 @@
 // Iron Longsword), then it climbs the grades. Nothing is lost: upgrades, level and bonus stats all stay. No luck involved.
 import { GRADES, pickMaterials, rollAffixes, itemLevel } from './crafting.js';
 import { diffOf } from './difficulty.js';
+import { worldOpen } from './worlds.js';
 
 export const FORM_PLUS = 3; // upgrades needed to change form
 export const gradePlus = (grade) => grade + 2; // Common needs +2, Uncommon +3, ... Legendary +6
@@ -10,7 +11,7 @@ export const itemName = (item, recipe) => recipe.evolved?.[item.grade] || recipe
 // What this item can become next, or null at the very top.
 export function nextEvolution(state, item, recipesById) {
   const r = recipesById[item.recipe], into = r.into && recipesById[r.into];
-  if (into) return { kind: 'form', recipe: into, grade: item.grade, plus: FORM_PLUS, level: into.level, gold: 60, needs: into.needs };
+  if (into && worldOpen(state, into.world)) return { kind: 'form', recipe: into, grade: item.grade, plus: FORM_PLUS, level: into.level, gold: into.tier === 3 ? 240 : 60, needs: into.needs };
   if (item.grade >= GRADES.length - 1) return null;
   const g = item.grade + 1, main = Object.keys(r.needs)[0], tusks = Math.max(0, g - 2);
   return { kind: 'grade', recipe: r, grade: g, plus: gradePlus(item.grade), level: 1, gold: 60 * r.tier * g * g, needs: { [main]: 3 + g * 2, ...(tusks && main !== 'ogre_tusk' ? { ogre_tusk: tusks } : {}) } };
