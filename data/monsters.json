@@ -1105,5 +1105,30 @@
         "bonus": 0.35
       }
     ]
+  },
+  {
+    "id": "unfinished",
+    "name": "The Unfinished",
+    "family": "construct",
+    "level": 14,
+    "boss": true,
+    "trial": true,
+    "base": {
+      "STR": 35,
+      "DEX": 8,
+      "INT": 20,
+      "WIS": 18,
+      "VIT": 56
+    },
+    "xp": 0,
+    "gold": [
+      0,
+      0
+    ],
+    "skills": [
+      "ogre_slam"
+    ],
+    "sprite": "mon_golem",
+    "drops": []
   }
 ]

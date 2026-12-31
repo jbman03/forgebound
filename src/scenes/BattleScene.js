@@ -9,6 +9,7 @@ import { attackMult, blockFraction, attackEdge, blockEdge, PARRY_MS } from '../.
 import { xpFromKill, teamShare, defeatPenalty } from '../../rules/rewards.js';
 import { waveEnemies, clearWave, ARENA_REST, ARENA_MAX } from '../../rules/training.js';
 import { paced } from '../../rules/depths.js';
+import { runeEffects, secondSkills, secondRank, becomeRunesmith, trialLevel, gainSecond, SECOND_XP } from '../../rules/runes.js';
 import { button } from '../ui/button.js';
 import { ROLES } from '../../rules/squads.js';
 import { applyXp, LEVEL_CAP, xpToNext } from '../../rules/leveling.js';
@@ -33,7 +34,7 @@ const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace',
 export class BattleScene extends Phaser.Scene {
   constructor() { super('Battle'); }
 
-  // special: a fight that is not part of the world. { kind: 'dummy' } or { kind: 'arena', wave, hp, mp, auto }.
+  // special: a fight that is not part of the world. { kind: 'dummy' }, { kind: 'arena', wave, hp, mp, auto } or { kind: 'trial' }.
   // Nothing in it touches your HP, gold or XP, except what the arena pays for a new best.
   init(data) {
     this.theme = data.theme; this.opener = data.opener || null; this.special = data.special || null; this.tally = { last: 0, best: 0, total: 0, turns: 0 };
@@ -42,6 +43,7 @@ export class BattleScene extends Phaser.Scene {
   specialEnemies() {
     const byId = Object.fromEntries(G.data.monsters.map((m) => [m.id, m]));
     if (this.special.kind === 'arena') return waveEnemies(G.state, this.special.wave, byId, team().length);
+    if (this.special.kind === 'trial') return [paced(byId.unfinished, trialLevel(G.state.level))];
     const like = paced(byId[G.state.level >= 15 ? 'order_hood' : 'bandit_scout'], G.state.level); // as sturdy as an ordinary enemy at your level
     return [{ ...like, id: 'dummy', name: 'Dummy', boss: true, family: 'dummy', skills: [], sprite: 'mon_dummy', dummy: true }];
   }
@@ -56,7 +58,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawBackdrop();
 
     const cls = classOf(), stats = playerStats(), h = this.special ? { hp: Math.round(stats.maxHp * (this.special.hp ?? 1)), mp: Math.round(stats.maxMp * (this.special.mp ?? 1)) } : playerHp();
-    const allies = this.allies = team(), size = 1 + allies.length;
+    const allies = this.allies = this.special?.kind === 'trial' ? [] : team(), size = 1 + allies.length;
     const counts = {};
     const enemies = this.enemyDefs.map((def, i) => {
       counts[def.id] = (counts[def.id] || 0) + 1;
@@ -65,10 +67,10 @@ export class BattleScene extends Phaser.Scene {
     });
     for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
     this.skillsById = Object.fromEntries(G.data.skills.map((x) => [x.id, x]));
-    const known = unlockedSkills(cls, G.state.level, this.skillsById).map((x) => x.id);
-    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: known, effects: gearEffects(G.state, G.data.recipesById), finisher: cls.finisher };
+    const known = unlockedSkills(cls, G.state.level, this.skillsById).map((x) => x.id), extra = secondSkills(G.state); // the second class adds its own
+    const player = { id: 'hero', name: G.state.name, side: 'player', level: G.state.level, stats, hp: h.hp, mp: h.mp, skills: [...known, ...extra], effects: gearEffects(G.state, G.data.recipesById), runes: runeEffects(G.state), finisher: cls.finisher };
     if (player.effects.includes('kindled')) this.momentum = MOMENTUM_MAX / 2;
-    this.battle = createBattle({ players: [player, ...allies.map((a) => allyFighter(G.state, a, G.data.recipesById, this.skillsById))], enemies, opener: this.opener, rng: this.rng, skills: G.data.skills, ranks: G.state.skillRanks || {} });
+    this.battle = createBattle({ players: [player, ...allies.map((a) => allyFighter(G.state, a, G.data.recipesById, this.skillsById))], enemies, opener: this.opener, rng: this.rng, skills: G.data.skills, ranks: { ...(G.state.skillRanks || {}), ...Object.fromEntries(extra.map((id) => [id, secondRank(G.state)])) } });
 
     // sprites
     this.views = {};
@@ -107,7 +109,7 @@ export class BattleScene extends Phaser.Scene {
     this.refresh();
 
     if (this.special?.kind === 'dummy') this.tallyText = this.add.text(W / 2, 40, '', font({ fontSize: '9px', align: 'center', color: '#ffe9a8', stroke: '#10131c', strokeThickness: 3, lineSpacing: 2 })).setOrigin(0.5, 0);
-    const intro = this.special?.kind === 'arena' ? `Wave ${this.special.wave}!` : this.special ? 'Hit it as hard as you like.' : this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
+    const intro = this.special?.kind === 'arena' ? `Wave ${this.special.wave}!` : this.special?.kind === 'trial' ? 'The Unfinished turns to look at you.' : this.special ? 'Hit it as hard as you like.' : this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
     this.say(intro);
     this.queueStep(700);
   }
@@ -207,18 +209,20 @@ export class BattleScene extends Phaser.Scene {
     this.momentum = 0; this.moBar.width = 0;
   }
 
-  openSkills() {
+  openSkills(page = 0) {
     const hero = this.me(), mates = this.battle.combatants.filter((c) => c.side === 'player' && c.hp > 0);
     this.skillMenu.removeAll(true);
     const list = hero.skills.map((id) => this.skillsById[id]).filter(Boolean);
-    const stars = (id) => '*'.repeat(hero.ranks ? hero.ranks[id] : rankOf(G.state, id));
-    const entries = [...list.map((sk) => ({ text: `${sk.name} ${stars(sk.id)}\n${sk.mp} MP`, ok: hero.mp >= sk.mp && !(sk.kind === 'heal' && mates.every((m) => m.hp >= m.stats.maxHp)), fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
+    const stars = (id) => '*'.repeat(hero.ranks ? hero.ranks[id] : this.battle.ranks[id] || rankOf(G.state, id));
+    const paged = list.length > 9, shown = paged ? list.slice(page * 8, page * 8 + 8) : list; // more than one screen of skills
+    const entries = [...shown.map((sk) => ({ text: `${sk.name} ${stars(sk.id)}\n${sk.mp} MP`, ok: hero.mp >= sk.mp && !(sk.kind === 'heal' && mates.every((m) => m.hp >= m.stats.maxHp)), fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
+      ...(paged ? [{ text: page ? 'Earlier skills' : 'More skills', ok: true, stay: true, fn: () => this.openSkills(page ? 0 : 1) }] : []),
       { text: 'Back', ok: true, fn: () => this.showMain() }];
     entries.forEach((e, i) => {
       const x = 5 + (i % 5) * 94, y = 203 + Math.floor(i / 5) * 33;
       const bg = this.add.rectangle(x, y, 91, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
       const t = this.add.text(x + 45, y + 15, e.text, font({ fontSize: '7px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
-      bg.on('pointerdown', () => { if (e.ok && !this.busy) { this.showMain(); e.fn(); } });
+      bg.on('pointerdown', () => { if (e.ok && !this.busy) { if (!e.stay) this.showMain(); e.fn(); } });
       this.skillMenu.add([bg, t]);
     });
     this.menu.setVisible(false); this.skillMenu.setVisible(true);
@@ -470,7 +474,10 @@ export class BattleScene extends Phaser.Scene {
     const sp = this.special, hero = this.c('hero'), won = !stopped && battleResult(this.battle) === 'won', t = this.tally;
     let title, body, next = null;
     if (sp.kind === 'dummy') { title = 'Good practice'; body = t.turns ? `Best turn: ${t.best} damage\nAverage: ${Math.round(t.total / t.turns)} damage per turn, over ${t.turns} turns` : 'Come back any time.'; }
-    else if (won) {
+    else if (sp.kind === 'trial') {
+      if (won) { G.state = becomeRunesmith(G.state); save(); play('level'); }
+      title = won ? 'You are a Runesmith!' : stopped ? 'You step back' : 'Not yet'; body = won ? 'Your second class. You have a new skill, Rune Strike, and a second rune slot on every weapon.' : 'The golem goes back to standing very still. Nothing lost. Try again whenever you like.';
+    } else if (won) {
       const r = clearWave(G.state, sp.wave); G.state = r.state; save(); if (r.reward) play('level');
       title = `Wave ${sp.wave} cleared!`;
       body = r.reward ? `New best!  +${r.reward.gold} gold, ${r.reward.qty} ${QUALITIES[r.reward.quality]} ${G.data.materialsById[r.reward.id].name}${r.reward.potion ? `, 1 ${G.data.potions.find((p) => p.id === r.reward.potion).name}` : ''}` : `Your best is wave ${G.state.training.arena}.`;
@@ -483,8 +490,8 @@ export class BattleScene extends Phaser.Scene {
       this.add.text(W / 2, 70, title, font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5).setDepth(401);
       this.add.text(W / 2, 102, body, font({ fontSize: '9px', align: 'center', lineSpacing: 4, wordWrap: { width: 280 } })).setOrigin(0.5).setDepth(401);
       const b = (x, w, label, fn) => { const k = button(this, x, 148, w, 24, label, fn, { size: '10px' }); k.bg.setDepth(401); k.t.setDepth(402); };
-      const leave = () => { this.scene.stop(); this.scene.resume('World', { training: sp.kind === 'arena' ? 'Arena' : 'Dummy' }); };
-      if (next) { b(170, 126, `Wave ${next.wave}`, () => this.scene.restart({ special: next, theme: this.theme })); b(310, 126, 'Leave', leave); } else b(W / 2, 140, 'Back to the yard', leave);
+      const leave = () => { this.scene.stop(); this.scene.resume('World', sp.kind === 'trial' ? {} : { training: sp.kind === 'arena' ? 'Arena' : 'Dummy' }); };
+      if (next) { b(170, 126, `Wave ${next.wave}`, () => this.scene.restart({ special: next, theme: this.theme })); b(310, 126, 'Leave', leave); } else b(W / 2, 140, sp.kind === 'trial' ? 'Continue' : 'Back to the yard', leave);
     });
   }
 
@@ -518,7 +525,9 @@ export class BattleScene extends Phaser.Scene {
       if (this.enemyDefs.some((d) => d.boss)) G.state = restock(G.state, this.rng); // new finds at the store
       xpFrom = G.state.xp / xpToNext(G.state.level);
       const r = applyXp(G.state, classOf(), xp);
-      G.state = r.state; ups = r.levelsGained;
+      const second = gainSecond(r.state, SECOND_XP.battle * (this.enemyDefs.some((d) => d.boss) ? 3 : 1));
+      G.state = second.state; ups = r.levelsGained;
+      if (second.ups) { play('level'); this.add.text(W / 2, 196, `Runesmith level ${G.state.second.level}!`, font({ fontSize: '11px', color: '#7af0f8', stroke: '#10131c', strokeThickness: 3 })).setOrigin(0.5).setDepth(401); }
       title = r.levelsGained ? `LEVEL UP!  Level ${G.state.level}` : 'Victory!';
       const gains = classOf().mainStats.map((m) => `+${r.levelsGained} ${m}`).join(', ');
       body = `+${xp} XP   +${gold} gold${r.levelsGained ? `\n${gains}. HP and MP fully restored.` : ''}`;

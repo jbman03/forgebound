@@ -407,6 +407,36 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ysra",
+      "name": "Ysra the Runesmith",
+      "sprite": "npc_ysra",
+      "town": "thornhollow",
+      "x": 23,
+      "y": 12,
+      "lines": [
+        {
+          "when": "second:runesmith",
+          "text": [
+            "Your lines are better. Still ugly, but they're honest now.",
+            "Every good rune says one thing. Beginners always try to make it say two."
+          ]
+        },
+        {
+          "when": "forged:25",
+          "text": [
+            "Twenty-five pieces. I counted. Your hands know what iron wants, so now we find out if they know what you want.",
+            "I made a golem once and never finished it. It has opinions about that. Go and settle them."
+          ]
+        },
+        {
+          "text": [
+            "Runes are a quiet sort of smithing. You carve a word into a thing, and the thing believes you.",
+            "Any smith can carve a small one at the forge. To carve a real one, forge twenty-five pieces first. I don't teach people who are only curious."
+          ]
+        }
+      ]
     }
   ],
   "scenes": [
@@ -735,6 +765,33 @@
         {
           "who": "tess",
           "text": "Then we'll go and ask him why."
+        }
+      ]
+    },
+    {
+      "id": "runesmith",
+      "when": "second:runesmith",
+      "title": "A Second Trade",
+      "lines": [
+        {
+          "who": "ysra",
+          "text": "It stopped. It's never stopped for anyone but me."
+        },
+        {
+          "who": "tess",
+          "text": "You left it standing out there? For how long?"
+        },
+        {
+          "who": "ysra",
+          "text": "Since the Order came asking for a runesmith and I said no. I couldn't finish anything for a while after that."
+        },
+        {
+          "who": "ysra",
+          "text": "Halden asked me too, you know. Politely. He wanted to know how you'd carve a word big enough to close a sky. I told him nobody can spell it."
+        },
+        {
+          "who": "ysra",
+          "text": "Anyway. You're a runesmith now. Wash your hands."
         }
       ]
     },

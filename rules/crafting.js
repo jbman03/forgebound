@@ -2,6 +2,7 @@
 import { STAT_KEYS } from './stats.js';
 import { diffOf } from './difficulty.js';
 import { worldOpen } from './worlds.js';
+import { runeStats, runesProblem } from './runes.js';
 
 export const QUALITIES = ['Crude', 'Standard', 'Fine', 'Pristine'];
 export const GRADES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic']; // how high you can go depends on difficulty
@@ -144,6 +145,7 @@ export function gearTotals(state, recipesById) {
     const item = state.items.find((i) => i.id === state.equipped[slot]), recipe = item && recipesById[item.recipe];
     if (!recipe) continue;
     for (const [k, v] of Object.entries(itemStats(item, recipe))) t[k] = (t[k] || 0) + v;
+    for (const rune of item.runes || []) for (const [k, v] of Object.entries(runeStats(state, rune))) t[k] = Math.round(((t[k] || 0) + v) * 1000) / 1000;
   }
   return t;
 }
@@ -235,6 +237,7 @@ export function craftStateProblem(o) {
     if (!whole(i.grade) || i.grade >= GRADES.length || !whole(i.plus) || i.plus > MAX_PLUS || !Array.isArray(i.affixes)) return 'item';
     if (i.lv !== undefined && (!whole(i.lv) || i.lv > 100)) return 'item';
     if (!i.affixes.every((a) => obj(a) && [...STAT_KEYS, 'hp', 'crit'].includes(a.stat) && Number.isFinite(a.value) && a.value >= 0)) return 'affix';
+    if (runesProblem(i.runes)) return 'runes';
     ids.add(i.id);
   }
   if (!obj(o.equipped) || !SLOTS.every((s) => o.equipped[s] === null || ids.has(o.equipped[s]))) return 'equipped';

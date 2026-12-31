@@ -90,6 +90,10 @@ export function startTurn(state) {
     s.turns -= 1;
     if (s.turns <= 0) { delete st[id]; events.push({ kind: 'status_off', targetId: actor.id, status: id }); }
   }
+  if (actor.runes?.regen && alive(actor) && actor.hp < actor.stats.maxHp) {
+    const amount = Math.min(actor.stats.maxHp - actor.hp, Math.max(1, Math.round(actor.stats.maxHp * actor.runes.regen)));
+    actor.hp += amount; events.push({ kind: 'status_tick', targetId: actor.id, status: 'regen', amount });
+  }
   secondWind(actor, events);
   if (!alive(actor)) {
     events.push({ kind: 'defeated', actorId: actor.id, targetId: actor.id });
@@ -189,6 +193,9 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
     if (heal > 0) { actor.hp += heal; events.push({ kind: 'life_steal', targetId: actor.id, amount: heal }); }
   }
   if (has(actor, 'searing') && target.hp > 0) applyStatus(state, actor, target, { id: 'burn', turns: 3, chance: 0.25, power: 0.04 }, 1, events);
+  if (actor.runes && target.hp > 0) for (const [id, power, turns] of [['burn', 0.03, 2], ['slow', 0, 2]]) {
+    if (actor.runes[id] && !target.statuses[id]) applyStatus(state, actor, target, { id, turns, chance: actor.runes[id], power }, 1, events);
+  }
   if (has(target, 'thorns') && amount > 0) {
     const back = Math.max(1, Math.round(amount * 0.25));
     actor.hp = Math.max(0, actor.hp - back);
@@ -202,6 +209,8 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
   return true;
 }
 
+// Rune skills use whichever is higher, attack or magic.
+const isMagic = (skill, actor) => skill.kind === 'magic' || (skill.kind === 'rune' && actor.stats.matk > actor.stats.atk);
 export function performAction(state, action, timingMult = 1, edge = {}) {
   if (battleResult(state) !== 'ongoing') throw new BattleOverError();
   const start = startTurn(state);
@@ -235,7 +244,7 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
       } else {
         const targets = skill.target === 'all_enemies' ? foesOf(state, actor) : [pickTarget(state, actor, action.targetId)];
         for (const t of targets) {
-          const hit = skill.mult <= 0 || strike(state, actor, t, { mult, kind: skill.kind === 'magic' ? 'magic' : 'physical' }, timingMult, events, { ...edge, area: targets.length > 1 || skill.target === 'all_enemies' });
+          const hit = skill.mult <= 0 || strike(state, actor, t, { mult, kind: isMagic(skill, actor) ? 'magic' : 'physical' }, timingMult, events, { ...edge, area: targets.length > 1 || skill.target === 'all_enemies' });
           if (hit) applyStatus(state, actor, t, skill.status, rank, events);
         }
       }
@@ -311,7 +320,7 @@ export function chooseAutoAction(state) {
   const shield = usable.find((s) => ['self', 'team'].includes(s.target) && s.status?.id === 'shield');
   if (shield && !actor.statuses.shield && actor.hp < actor.stats.maxHp * 0.6) return { type: 'skill', skillId: shield.id };
   const expected = (s) => {
-    const magic = s.kind === 'magic';
+    const magic = isMagic(s, actor);
     const per = Math.max(1, (magic ? actor.stats.matk : actor.stats.atk) * s.mult * rankMult((actor.ranks || state.ranks)[s.id])
       - (magic ? target.stats.mdef : target.stats.def) * 0.5);
     return per * (s.target === 'all_enemies' ? foes.length : 1);

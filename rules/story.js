@@ -8,6 +8,8 @@ export function holds(state, when) {
   if (kind === 'secret') return state.secretsFound >= +arg;
   if (kind === 'depth') return state.riftDepth > +arg;
   if (kind === 'level') return state.level >= +arg;
+  if (kind === 'second') return state.second?.id === arg;
+  if (kind === 'forged') return Object.values(state.path.crafts).reduce((a, b) => a + b, 0) >= +arg;
   return false;
 }
 // Lines are listed newest first; the first one that fits is what they say now.

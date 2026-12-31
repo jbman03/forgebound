@@ -7,6 +7,7 @@ import { TOWN, migrateProgress, progressProblem } from './areas.js';
 import { newShelf, shelfProblem } from './shelf.js';
 import { migrateStory, storyProblem } from './story.js';
 import { potionsProblem } from './potions.js';
+import { secondProblem } from './runes.js';
 import { emptyTraining, trainingProblem } from './training.js';
 import { emptyTeam, teamProblem } from './team.js';
 import { emptyQuests, questsProblem, resumeStory } from './quests.js';
@@ -14,7 +15,7 @@ import { emptyCraftState, craftStateProblem } from './crafting.js';
 
 export const SAVE_VERSION = 1;
 // Story scenes in order, needed to place older saves in the story (checked against data/story.json by a test).
-export const SCENE_KEYS = [{ id: 'start' }, ...['m1', 'm2', 'm3', 'c1', 'c2', 'm4', 'm5'].map((id) => ({ id, when: `done:${id}` })), { id: 'tess_joins', when: 'done:m5' }, ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id) => ({ id, when: `done:${id}` })), ...[['rift1', 1], ['rift5', 5], ['rift10', 10]].map(([id, d]) => ({ id, when: `depth:${d}` }))];
+export const SCENE_KEYS = [{ id: 'start' }, ...['m1', 'm2', 'm3', 'c1', 'c2', 'm4', 'm5'].map((id) => ({ id, when: `done:${id}` })), { id: 'tess_joins', when: 'done:m5' }, ...['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id) => ({ id, when: `done:${id}` })), { id: 'runesmith', when: 'second:runesmith' }, ...[['rift1', 1], ['rift5', 5], ['rift10', 10]].map(([id, d]) => ({ id, when: `depth:${d}` }))];
 
 export class SaveError extends Error {
   constructor(reason, message) { super(message || reason); this.name = 'SaveError'; this.reason = reason; }
@@ -29,7 +30,7 @@ export function newGameState({ name, classId, seed, difficulty = 'normal', now =
     settings: { timedTaps: 'on', sound: 'on', speed: 1, allies: 'command' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, riftDepth: 1, riftAt: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null, scenesSeen: [], talked: {}, team: emptyTeam(), depths: {}, training: emptyTraining(), potions: { hp1: 2 }, shelf: newShelf((seed >>> 0) || 1, 1),
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, riftDepth: 1, riftAt: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null, scenesSeen: [], talked: {}, team: emptyTeam(), depths: {}, training: emptyTraining(), second: null, potions: { hp1: 2 }, shelf: newShelf((seed >>> 0) || 1, 1),
     createdAt: now, updatedAt: now,
   };
 }
@@ -64,6 +65,7 @@ function validate(o, classIds) {
   const craftBad = craftStateProblem(o); if (craftBad) bad(craftBad);
   const teamBad = teamProblem(o); if (teamBad) bad(teamBad);
   if (!isObj(o.depths) || !Object.values(o.depths).every((n) => Number.isInteger(n) && n >= 1)) bad('depths');
+  if (secondProblem(o.second)) bad('second');
   if (trainingProblem(o.training)) bad('training');
   if (questsProblem(o.quests)) bad('quests');
   if (!DIFFICULTY_IDS.includes(o.difficulty)) bad('difficulty');
@@ -92,6 +94,7 @@ export function migrate(obj, { classIds } = {}) {
   if (isObj(obj.settings)) { obj.settings.sound ??= 'on'; obj.settings.speed ??= 1; obj.settings.allies ??= 'command'; }
   if (obj.team === undefined) obj.team = emptyTeam(); // World 2
   if (obj.depths === undefined) obj.depths = {};
+  if (obj.second === undefined) obj.second = null;
   if (obj.training === undefined) obj.training = emptyTraining();
   resumeStory(obj.quests);
   if (obj.shelf === undefined && Number.isInteger(obj.level)) obj.shelf = newShelf(1 + ((obj.rngState || 0) % 1e6), Math.max(1, obj.level));

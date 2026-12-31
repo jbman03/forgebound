@@ -40,6 +40,11 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
+## 0.6 — Runes and the Runesmith
+- **Runes:** once World 2 is open, the forge has a Runes tab. Any hero can carve one rank I rune into each item. Ten kinds, for you and for Tess.
+- **Runesmith:** a second class. Forge 25 pieces, then talk to Ysra in Thornhollow and beat her golem alone. It adds rank II and III runes, second slots and three skills, over 10 levels.
+- `rules/runes.js`; items carry `runes: [{ id, rank }]`, and the save carries `second`.
+
 ## 0.5.1 — Training yard
 - North-east corner of Millbrook, run by Sergeant Hale. **Drills** (strike, block, parry) give medals, and each new medal raises a stat for good. The **Arena** is endless waves that pay only for a new best. The **Dummy** never falls and counts your damage.
 - `rules/training.js`, `src/scenes/TrainingScene.js`; yard fights are "special" battles in `BattleScene` that never touch your HP, gold or XP.

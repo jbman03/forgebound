@@ -1071,5 +1071,44 @@
     "target": "self",
     "unlock": 0,
     "description": "Glowing dust that closes wounds."
+  },
+  {
+    "id": "rune_strike",
+    "name": "Rune Strike",
+    "kind": "rune",
+    "mult": 1.6,
+    "mp": 8,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 1,
+    "description": "A carved blow. Uses your Attack or Magic, whichever is higher."
+  },
+  {
+    "id": "ward_rune",
+    "name": "Ward Rune",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 14,
+    "timed": false,
+    "target": "team",
+    "unlock": 4,
+    "description": "A shield for everyone on your side.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.16
+    }
+  },
+  {
+    "id": "rune_storm",
+    "name": "Rune Storm",
+    "kind": "rune",
+    "mult": 1.25,
+    "mp": 18,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 8,
+    "description": "Every rune you know, all at once, at everyone."
   }
 ]

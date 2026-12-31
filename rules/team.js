@@ -1,6 +1,7 @@
 // The team: allies who fight beside the hero, each with their own class, skills and worn gear. An ally is always
 // the hero's level and starts every battle rested. All gear shares one bag. Pure rules: no Phaser, no DOM.
 import { deriveStats, emptyAlloc } from './stats.js';
+import { runeEffects } from './runes.js';
 import { emptyEquip, gearTotals, gearEffects, SLOTS } from './crafting.js';
 
 export const MAX_TEAM = 3; // the hero and two allies
@@ -31,7 +32,7 @@ export const allyRank = (level) => Math.min(5, 1 + Math.floor(level / 10));
 export function allyFighter(state, ally, recipesById, skillsById) {
   const stats = allyStats(state, ally, recipesById), skills = allySkills(ally, state.level, skillsById).map((s) => s.id), rank = allyRank(state.level);
   return { id: ally.id, name: ally.name, side: 'player', level: state.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills,
-    ranks: Object.fromEntries(skills.map((s) => [s, rank])), effects: gearEffects(viewAs(state, ally), recipesById), finisher: ally.finisher };
+    ranks: Object.fromEntries(skills.map((s) => [s, rank])), effects: gearEffects(viewAs(state, ally), recipesById), runes: runeEffects(viewAs(state, ally)), finisher: ally.finisher };
 }
 
 // New allies arrive wearing something decent. Safe to call at any time.

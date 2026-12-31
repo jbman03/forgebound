@@ -94,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
     this.tutorial = new TutorialOverlay(this);
     this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) { this.levelUpFx(); play('level'); } if (data?.travel) { this.travelTo(data.travel); return; } if (data?.training) { this.time.delayedCall(60, () => this.openTown('training', data.training)); return; } this.onBattleEnd(data); };
+    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) { this.levelUpFx(); play('level'); } if (data?.travel) { this.travelTo(data.travel); return; } if (data?.talked && this.afterTalk) { const m = this.afterTalk; this.afterTalk = null; this.time.delayedCall(60, () => this.openTown(m)); return; } if (data?.training) { this.time.delayedCall(60, () => this.openTown('training', data.training)); return; } this.onBattleEnd(data); };
     this.events.on('resume', onResume);
     this.events.on('resume', () => { // someone new, or a changed line-up
       if (this.leaving || this.lineup === team().map((a) => a.id).join()) return;
@@ -297,6 +297,7 @@ export class WorldScene extends Phaser.Scene {
   talk(npc) {
     const l = lineFor(G.state, npc);
     G.state = heard(G.state, npc);
+    this.afterTalk = npc.id === 'ysra' ? 'runesmith' : null;
     this.player.setVelocity(0, 0); this.autosave(); this.scene.pause();
     this.scene.launch('Talk', { lines: l.text.map((text) => ({ who: npc.id, text })) });
   }

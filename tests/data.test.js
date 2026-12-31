@@ -40,7 +40,7 @@ test('every class has nine skills unlocking at 1,3,5,8,11,14,20,30,40 and all sk
   const skills = Object.fromEntries(JSON.parse(readFileSync('data/skills.json', 'utf8')).map((s) => [s.id, s]));
   const classes = JSON.parse(readFileSync('data/classes.json', 'utf8'));
   const monsters = JSON.parse(readFileSync('data/monsters.json', 'utf8'));
-  const KINDS = ['physical', 'magic', 'heal', 'buff', 'debuff'], STATUS = ['poison', 'burn', 'bleed', 'stun', 'slow', 'shield', 'regen', 'might'];
+  const KINDS = ['physical', 'magic', 'heal', 'buff', 'debuff', 'rune'], STATUS = ['poison', 'burn', 'bleed', 'stun', 'slow', 'shield', 'regen', 'might'];
   for (const c of classes) {
     assert.equal(c.enabled, true, c.id);
     assert.deepEqual(c.skills.map((id) => skills[id]?.unlock), [1, 3, 5, 8, 11, 14, 20, 30, 40], c.id);

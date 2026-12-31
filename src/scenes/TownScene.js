@@ -13,6 +13,7 @@ import { evolve, evolveProblem, nextEvolution, itemName } from '../../rules/evol
 import { shelfItems, buyShelf, payRestock, restockCost } from '../../rules/shelf.js';
 import { wearBest, wornBehind, reforgeAll, reforgeAllCost, junk, salvageJunk } from '../../rules/tidy.js';
 import { bestStats, suits } from '../../rules/advice.js';
+import * as R from '../../rules/runes.js';
 import { play } from '../sound.js';
 import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
@@ -20,9 +21,9 @@ import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests', 'Story'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1', 'World 2'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials', 'Guide'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
-const title = (mode) => ({ hero: 'Hero', forge: `${homeTown().name} Forge`, shop: 'General Store', apothecary: 'Apothecary', board: `${homeTown().name} Quest Board`, travel: 'Where to?', rift: 'Rift Gate' }[mode]);
-const tabsOf = (mode) => (mode === 'hero' && allAllies().length ? ['Hero', 'Team', ...TABS.hero.slice(1)] : TABS[mode]);
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests', 'Story'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1', 'World 2'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials', 'Guide'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'], runesmith: ['Runesmith', 'Runes'] };
+const title = (mode) => ({ hero: 'Hero', forge: `${homeTown().name} Forge`, shop: 'General Store', apothecary: 'Apothecary', board: `${homeTown().name} Quest Board`, travel: 'Where to?', rift: 'Rift Gate', runesmith: 'Ysra the Runesmith' }[mode]);
+const tabsOf = (mode) => (mode === 'forge' && worldOpen(G.state, 2) ? ['Forge', 'Gear', 'Evolve', 'Runes', 'Materials', 'Guide'] : mode === 'hero' && allAllies().length ? ['Hero', 'Team', ...TABS.hero.slice(1)] : TABS[mode]);
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
@@ -39,7 +40,7 @@ export class TownScene extends Phaser.Scene {
 
   create({ mode = 'hero', tab } = {}) {
     this.mode = mode; this.tab = tab || (mode === 'travel' ? `World ${worldOpen(G.state, 2) ? Q.mainQuest(G.state, G.data.quests)?.world || worldNow() : 1}` : tabsOf(mode)[0]); this.who = null;
-    this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null; this.levels = 0;
+    this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null; this.levels = 0; this.runeSlot = 0; this.runeId = null; this.runeRank = 1;
     this.depth = 0;
     this.rng = createRng((G.state.rngState ^ Date.now()) >>> 0);
     this.input.keyboard.on('keydown-ESC', () => this.close());
@@ -73,7 +74,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), Story: () => this.drawStory(), Team: () => this.drawTeam(), 'World 1': () => this.drawTravel(1), 'World 2': () => this.drawTravel(2), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), Guide: () => this.drawGuide(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), Story: () => this.drawStory(), Team: () => this.drawTeam(), 'World 1': () => this.drawTravel(1), 'World 2': () => this.drawTravel(2), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), Guide: () => this.drawGuide(), Runes: () => this.drawRunes(), Runesmith: () => this.drawRunesmith(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, this.tab === 'Gear' && this.mode === 'forge' ? 211 : 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -105,6 +106,7 @@ export class TownScene extends Phaser.Scene {
     const s = G.state, cls = classOf(), full = playerStats(), bare = deriveStats(cls, s.level, s.alloc), max = s.level >= LEVEL_CAP;
     this.add.sprite(46, 92, 'sprites', frame(`hero_${cls.id}_down0`)).setScale(3.5);
     this.t(86, 60, s.name, { fontSize: '12px' });
+    if (R.isRunesmith(s)) this.t(276, 63, `Runesmith ${s.second.level}`, { fontSize: '8px', color: '#7af0f8' }).setOrigin(1, 0);
     this.t(86, 76, `Level ${s.level} ${cls.name}`, { fontSize: '14px', color: '#f2c94c' });
     this.add.rectangle(86, 102, 190, 12, 0x2a2410).setOrigin(0, 0.5).setStrokeStyle(1, 0x8a7a4a);
     this.add.rectangle(86, 102, 190 * (max ? 1 : Math.min(1, s.xp / xpToNext(s.level))), 12, 0xf2c94c).setOrigin(0, 0.5);
@@ -238,6 +240,64 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 163, `Cost: ${e.gold} gold`, { color: s.gold >= e.gold ? '#9ad08a' : '#ff9a8a' }); this.needsText(e.needs, RX + 110, 163);
     this.t(RX, 204, 'It keeps its upgrades, level and bonus stats.', { fontSize: '8px', color: DIM });
     this.btn(RX + 126, 228, 252, problem || 'Evolve', () => this.act(() => { play('level'); G.state = evolve(G.state, id, byId, this.rng); this.result = { ...G.state.items.find((i) => i.id === id), evolved: true }; }), !problem);
+  }
+
+  // What a rune does for this hero, in words.
+  runeText(rune) {
+    const pct = (v) => `${Math.round(v * 1000) / 10}%`, b = R.runeBattle(G.state, rune);
+    return [statText(R.runeStats(G.state, rune)), b.burn && `${pct(b.burn)} chance to burn`, b.slow && `${pct(b.slow)} chance to slow`, b.regen && `${pct(b.regen)} of max HP back each turn`].filter(Boolean).join('  ');
+  }
+
+  drawRunes() {
+    const s = G.state, byId = G.data.recipesById;
+    const items = s.items.filter((i) => byId[i.recipe]).sort((a, b) => C.isEquipped(s, b.id) - C.isEquipped(s, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot));
+    const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(s, i.id) ? '  (worn)' : ''}${i.runes?.length ? `  *${i.runes.length}` : ''}`, color: GRADE_COLOR[i.grade] })), 'No gear yet. Forge something first, then carve a rune into it.');
+    if (id == null) return;
+    const item = s.items.find((i) => i.id === id), r = byId[item.recipe], n = R.slotCount(s, r), runes = item.runes || [];
+    this.runeSlot = Math.min(this.runeSlot, n - 1, runes.length);
+    this.t(RX, 54, this.title(item), { fontSize: '11px', color: GRADE_COLOR[item.grade] });
+    const mark = (b, on) => { if (on) { b.bg.setFillStyle(0xf2c94c).setStrokeStyle(1, 0xffe9a8).off('pointerover').off('pointerout'); b.t.setColor('#1a1d29').setFontStyle('bold'); } };
+    [0, 1].forEach((k) => {
+      const x = runes[k], locked = k >= n, label = locked ? `Slot 2: Runesmith ${r.slot === 'weapon' ? 1 : 5}` : `Slot ${k + 1}: ${x ? `${R.RUNES[x.id].name} ${R.RANKS[x.rank - 1]}` : 'empty'}`;
+      mark(this.btn(RX + 62 + k * 128, 80, 124, label, () => { this.runeSlot = k; this.msg = ''; this.draw(); }, !locked && k <= runes.length), !locked && k === this.runeSlot);
+    });
+    const fits = R.RUNE_IDS.filter((x) => R.runeFits(r, x)); if (!fits.includes(this.runeId)) this.runeId = runes[this.runeSlot]?.id || fits[0];
+    fits.forEach((x, i) => {
+      const b = this.btn(RX + 41 + (i % 3) * 85, 103 + Math.floor(i / 3) * 22, 82, R.RUNES[x].name, () => { this.runeId = x; this.msg = ''; this.draw(); });
+      b.t.setColor(R.RUNES[x].color); if (x === this.runeId) b.bg.setStrokeStyle(2, 0xf2c94c);
+    });
+    const def = R.RUNES[this.runeId], rune = { id: this.runeId, rank: this.runeRank }, cost = R.carveCost(this.runeId, this.runeRank), problem = R.carveProblem(s, id, byId, this.runeSlot, this.runeId, this.runeRank), old = runes[this.runeSlot];
+    this.t(RX, 168, 'Rank:', { fontSize: '8px', color: DIM }).setOrigin(0, 0.5);
+    [1, 2, 3].forEach((k) => mark(this.btn(RX + 58 + (k - 1) * 48, 168, 44, R.RANKS[k - 1], () => { this.runeRank = k; this.msg = ''; this.draw(); }), k === this.runeRank));
+    this.t(RX, 182, `${def.name}: ${def.text}  ${this.runeText(rune)}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 }, lineSpacing: 1 });
+    this.t(RX, 206, `${cost.gold} gold`, { fontSize: '8px', color: s.gold >= cost.gold ? '#9ad08a' : '#ff9a8a' });
+    Object.entries(cost.needs).forEach(([m, k], i) => { const have = C.haveMaterial(s, m); this.t(RX + 58 + i * 100, 206, `${G.data.materialsById[m].name} ${have}/${k}`, { fontSize: '8px', color: have >= k ? '#9ad08a' : '#ff9a8a' }); });
+    const go = () => { const x = R.carve(G.state, id, byId, this.runeSlot, this.runeId, this.runeRank); G.state = x.state; play('hammer'); if (x.ups) play('level'); this.msg = x.ups ? `Carved! Runesmith level ${x.state.second.level}!` : 'Carved!'; };
+    if (problem) this.btn(RX + 126, 228, 252, problem, () => {}, false);
+    else if (old) this.confirmBtn(RX + 126, 228, 252, 'carve', `Replace ${R.RUNES[old.id].name} ${R.RANKS[old.rank - 1]}`, go);
+    else this.btn(RX + 126, 228, 252, 'Carve it', () => this.act(go));
+  }
+
+  drawRunesmith() {
+    const s = G.state, on = R.isRunesmith(s), lv = R.runeLevel(s), made = R.forgedCount(s), CY = '#7af0f8';
+    this.add.sprite(44, 88, 'sprites', frame(on ? 'npc_ysra' : 'mon_golem')).setScale(3.5);
+    if (on) {
+      const max = lv >= R.SECOND_CAP, need = R.secondNeed(lv);
+      this.t(84, 60, `Runesmith level ${lv}`, { fontSize: '14px', color: CY });
+      this.add.rectangle(84, 86, 190, 10, 0x10262a).setOrigin(0, 0.5).setStrokeStyle(1, 0x4a8a90); this.add.rectangle(84, 86, 190 * (max ? 1 : s.second.xp / need), 10, 0x7af0f8).setOrigin(0, 0.5);
+      this.t(84, 95, max ? 'Highest level' : `${s.second.xp} / ${need}`, { fontSize: '8px' });
+      this.t(290, 60, 'You earn it by winning battles, forging gear and carving runes. Higher ranks earn more.', { fontSize: '8px', color: DIM, wordWrap: { width: 176 }, lineSpacing: 2 });
+      this.t(84, 108, `Your runes are ${Math.round((R.runeStrength(s) - 1) * 100)}% stronger than an ordinary smith's.`, { fontSize: '8px', color: '#9ad08a' });
+    } else {
+      this.t(84, 60, 'A second class', { fontSize: '14px', color: CY });
+      this.t(84, 80, 'You stay what you are and learn a second trade on top: stronger runes, more rune slots, and three new skills in battle.', { fontSize: '8px', wordWrap: { width: 380 }, lineSpacing: 2 });
+      this.t(84, 106, `Gear forged: ${Math.min(made, R.FORGED_NEEDED)} / ${R.FORGED_NEEDED}`, { color: made >= R.FORGED_NEEDED ? '#9ad08a' : '#ffb35c' });
+    }
+    R.PERKS.forEach(([l, text], i) => { this.t(LX, 128 + i * 13, `Level ${l}`, { fontSize: '8px', color: lv >= l ? CY : '#7a7a84' }); this.t(LX + 52, 128 + i * 13, text, { fontSize: '8px', color: lv >= l ? '#f1e6c8' : '#8a8a92' }); });
+    if (!on) {
+      this.t(292, 146, 'The trial: beat The Unfinished, a golem, on your own. No allies and no potions. You can try as often as you like.', { fontSize: '8px', color: '#ffe9a8', wordWrap: { width: 174 }, lineSpacing: 2 });
+      this.btn(240, 236, 300, R.trialReady(s) ? 'Begin the trial' : `Forge ${R.FORGED_NEEDED - made} more to begin the trial`, () => { save(); this.scene.stop(); this.scene.launch('Battle', { special: { kind: 'trial' }, theme: 'ash' }); }, R.trialReady(s));
+    } else this.btn(240, 236, 300, 'Carve runes', () => { this.tab = 'Runes'; this.sel = null; this.page = 0; this.msg = ''; this.draw(); });
   }
 
   drawShelf() {
@@ -378,7 +438,8 @@ export class TownScene extends Phaser.Scene {
         if (setting !== 'off') await new Promise((ok) => this.time.delayedCall(650, ok));
       }
       const { state, item } = C.craft(G.state, recipe, { prefer: this.prefer, anvil: C.anvilScore(taps), rng: this.rng });
-      G.state = Q.questCraft(state, G.data.quests, item); save(); this.result = item;
+      const up = R.gainSecond(Q.questCraft(state, G.data.quests, item), R.SECOND_XP.forge * recipe.tier);
+      G.state = up.state; save(); this.result = item; if (up.ups) { play('level'); this.msg = `Runesmith level ${up.state.second.level}!`; }
     } catch (e) { this.msg = e.message; this.bad = true; }
     this.busy = false; this.draw();
   }
@@ -416,6 +477,7 @@ export class TownScene extends Phaser.Scene {
     const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.wornHere(v, id), wrong = !me && r.classId && r.classId !== G.state.classId;
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
     this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${C.itemLevel(item, r)}`, { fontSize: '8px', color: DIM });
+    if (item.runes?.length) this.t(466, 74, item.runes.map((x) => `${R.RUNES[x.id].name} ${R.RANKS[x.rank - 1]}`).join(', '), { fontSize: '8px', color: '#7af0f8' }).setOrigin(1, 0);
     this.t(RX, 87, statText(C.itemStats({ ...item, affixes: [] }, r)), { fontSize: '8px', wordWrap: { width: 252 } });
     this.bonusLine(item, v.classId, RX, 100);
     if (r.unique) this.t(RX, item.affixes.length ? 111 : 104, `UNIQUE: ${r.effectText}`, { fontSize: '8px', color: '#ffa53c', wordWrap: { width: 252 } });
