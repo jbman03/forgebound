@@ -54,3 +54,6 @@ Tell Claude what felt good or bad. Export your save from the Menu if something b
 - No build step. `npm test` runs the rules tests (Node 22). `npm run serve` serves the game locally.
 - Game rules live in `rules/` (no Phaser), screens in `src/`, content in `data/`, art in `assets/` (`tools/make-art.py`).
 - Design: `docs/superpowers/specs/`. Plans: `docs/superpowers/plans/`.
+
+## Secrets
+One bush in each world hides a hollow. Look for the one that rustles when you walk by. It moves after you beat what's inside.

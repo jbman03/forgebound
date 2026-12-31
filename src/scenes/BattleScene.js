@@ -8,7 +8,7 @@ import { attackMult, blockFraction, attackEdge, blockEdge } from '../../rules/ti
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
-import { openChest } from '../../rules/areas.js';
+import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
 import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
 import { gearEffects, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
@@ -299,9 +299,15 @@ export class BattleScene extends Phaser.Scene {
       G.state = questKills(addMaterials(G.state, loot), G.data.quests, this.enemyDefs.map((d) => d.id));
       const won = claimUnique(G.state, this.enemyDefs.map((d) => d.id), G.data.recipesById);
       G.state = won.state; unique = won.item && { ...G.data.recipesById[won.item.recipe], tag: 'UNIQUE' };
+      const TAGS = ['', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
+      if (this.enemyDefs.some((d) => d.secret)) {
+        const c = secretLoot(G.state, G.data.recipes, diff.forgeMax, areaOf(G.state.pos.zone)?.tier || 1, this.rng);
+        G.state = finishSecret(c.state, this.rng);
+        if (c.item) unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: TAGS[c.item.grade] };
+      }
       if (this.enemyDefs.some((d) => d.chest)) {
         const c = openChest(G.state, G.data.recipes, diff.forgeMax, this.rng);
-        G.state = c.state; unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: ['', '', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'][c.item.grade] };
+        G.state = c.state; unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: TAGS[c.item.grade] };
       }
       xpFrom = G.state.xp;
       const r = applyXp(G.state, classOf(), xp);
@@ -350,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
     fill(ups);
     const byId = G.data.materialsById;
     const text = loot.length ? `Found: ${loot.map((l) => `${l.qty} ${QUALITIES[l.quality]} ${byId[l.id].name}`).join(', ')}` : 'No materials dropped.';
+    if (!unique && G.state.secretsFound && this.enemyDefs.some((d) => d.secret)) panel.add(this.add.text(0, 54, 'No gear inside this time. The bush will move, so look again.', font({ fontSize: '8px', color: '#a8a8b0' })).setOrigin(0.5));
     if (unique) panel.add(this.add.text(0, 52, `${unique.tag}: ${unique.name}! ${this.sys.game.device.input.touch ? 'Wear it from HERO.' : 'Press G to wear it.'}`, font({ fontSize: '10px', color: GRADE_COLOR[unique.grade] })).setOrigin(0.5));
     panel.add(this.add.text(0, unique ? 27 : 34, text, font({ fontSize: '9px', align: 'center', color: '#9ad08a', wordWrap: { width: 266 } })).setOrigin(0.5));
   }

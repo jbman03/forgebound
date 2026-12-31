@@ -22,7 +22,7 @@ export function newGameState({ name, classId, seed, difficulty = 'normal', now =
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1,
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null,
     createdAt: now, updatedAt: now,
   };
 }

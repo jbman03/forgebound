@@ -14,6 +14,7 @@ export function questProgress(state, q) {
   if (g.type === 'wear') n = g.slots.filter((s) => state.equipped[s] !== null).length;
   if (g.type === 'bring') n = haveMaterial(state, g.material);
   if (g.type === 'clear') n = state.cleared.includes(g.area) ? 1 : 0;
+  if (g.type === 'secret') n = state.secretsFound;
   if (g.type === 'upgrade') n = state.items.some((i) => i.plus >= g.plus) ? 1 : 0;
   n = Math.min(n, g.n);
   return { n, need: g.n, ready: isActive(state, q.id) && n >= g.n };

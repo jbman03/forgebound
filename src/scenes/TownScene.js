@@ -21,7 +21,7 @@ const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' ? `
 export const goalText = (q) => {
   const g = q.goal, mon = G.data.monsters.find((m) => m.id === g.monster);
   return { kill: () => `Defeat ${g.n > 1 ? `${g.n} ` : ''}${mon?.name}${g.n > 1 ? 's' : ''}`, bring: () => `Bring ${g.n} ${G.data.materialsById[g.material]?.name}`,
-    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}`, clear: () => `Beat the guardian of area ${g.area}` }[g.type]();
+    wear: () => (g.slots.length > 1 ? `Wear gear: ${g.slots.join(', ')}` : `Forge or buy a ${g.slots[0]}, then wear it`), craft: () => `Forge an ${['', 'Uncommon', 'Rare', 'Epic'][g.grade]} or better item`, upgrade: () => `Upgrade any gear to +${g.plus}`, secret: () => 'Find what is hiding behind the rustling bush', clear: () => `Beat the guardian of area ${g.area}` }[g.type]();
 };
 
 export class TownScene extends Phaser.Scene {

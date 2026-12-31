@@ -92,7 +92,7 @@ sheet.save('assets/tiles.png')
 
 # --- characters and monsters: Kenney Tiny Dungeon (front-facing; walk = 1px bob) ---
 HEROES = {'warrior': 97, 'ranger': 112, 'mage': 84, 'cleric': 100, 'rogue': 98, 'warden': 87}
-MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111, 'mon_ogre': 109, 'mon_bat': 120, 'mon_shade': 121, 'mon_vorl': 110}
+MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111, 'mon_ogre': 109, 'mon_bat': 120, 'mon_shade': 121, 'mon_vorl': 110, 'mon_mimic': 92}
 
 frames, images = {}, []
 
@@ -144,7 +144,7 @@ dice = from_grid(['', '..oooooooooooo..', '.oWWWWWWWWWWWWo.', '.oWkkWWWWWWkkwo.'
 for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
-                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20)}.items(): add(name, im)
+                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': shade(kt(TOWN, 5), 0.8)}.items(): add(name, im)
 
 cols = 8; rows_n = (len(images) + cols - 1) // cols
 sp = Image.new('RGBA', (cols * T, rows_n * T))

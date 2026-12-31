@@ -235,5 +235,21 @@
       }
     },
     "after": "The smith's daughter: Three folds. It will hold when you need it to."
+  },
+  {
+    "id": "s6",
+    "level": 2,
+    "name": "No Wind Today",
+    "goal": {
+      "type": "secret",
+      "n": 1
+    },
+    "text": "A village child: One of the bushes past the gate shakes when there isn't any wind. Nobody believes me. Will you go and look behind it?",
+    "reward": {
+      "xp": 400,
+      "gold": 40,
+      "skillPoints": 1
+    },
+    "after": "The village child: I KNEW it! They say it moves around, you know. There might be another."
   }
 ]

@@ -26,7 +26,14 @@ export const AREAS = [
     guardian: ['vorl'], nodes: { copper_ore: 3 },
     text: 'Optional and hard. The layout changes every visit. Its keeper always drops a chest with Rare or better gear.' },
 ];
-export const areaOf = (id) => AREAS.find((a) => a.id === id) || null;
+// One secret per world: a rustling bush in one of its areas hides a hollow. Its keeper is one level above that
+// area's guardian. After it is beaten, the bush moves somewhere else in the world.
+export const SECRETS = [
+  { id: 'S-1', parent: '1-1', levels: [1, 4], seed: 2101, sections: [[['field_rat'], [2, 2]], [['meadow_slime'], [2, 2]]], guardian: ['mimic_small'], tier: 1 },
+  { id: 'S-2', parent: '1-2', levels: [3, 6], seed: 2202, sections: [[['meadow_slime'], [2, 2]], [['thicket_spider'], [1, 2]]], guardian: ['mimic_hungry'], tier: 2 },
+  { id: 'S-3', parent: '1-3', levels: [5, 9], seed: 2303, sections: [[['thicket_spider'], [2, 2]], [['bandit_scout'], [2, 2]]], guardian: ['mimic_ancient'], tier: 2 },
+].map((s) => ({ name: 'The Hidden Hollow', width: 46, next: null, theme: 'hollow', isSecret: true, onePack: true, nodes: { flax: 2, copper_ore: 1 }, ...s }));
+export const areaOf = (id) => AREAS.find((a) => a.id === id) || SECRETS.find((a) => a.id === id) || null;
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function reachable(zone, from) {
@@ -44,7 +51,7 @@ export function reachable(zone, from) {
 
 export function buildArea(def, seed = def.seed) {
   const W = def.width, H = 20, rng = createRng(seed), rift = def.theme === 'rift';
-  const path = rift ? 16 : 2, solid = rift ? 15 : 4, g = new Array(W * H).fill(rift ? 16 : 0);
+  const path = rift ? 16 : def.theme === 'hollow' ? 1 : 2, solid = rift ? 15 : 4, g = new Array(W * H).fill(rift ? 16 : 0);
   const get = (x, y) => g[y * W + x], set = (x, y, t) => { if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = t; };
   for (let i = 0; i < W * 3; i++) set(rng.int(0, W - 1), rng.int(0, H - 1), rift ? 17 : rng.chance(0.5) ? 1 : 13);
 
@@ -92,8 +99,8 @@ export function buildArea(def, seed = def.seed) {
   // packs: one roaming mid-section, one right before each break
   def.sections.forEach(([ids, size], s) => {
     const from = 6 + s * len;
-    [0.35, 0.8].forEach((f, i) => {
-      if (s === 0 && i === 0 && !rift) f = 0.5; // breathing room at the start
+    (def.onePack ? [0.7] : [0.35, 0.8]).forEach((f, i) => {
+      if (s === 0 && i === 0 && !rift && !def.onePack) f = 0.5; // breathing room at the start
       const cx = Math.round(from + f * len), w = 7, h = 6;
       zone.spawns.push({ packId: `s${s}_${i}`, monsterIds: ids, size, max: 3, respawnMs: 60000,
         area: { x: Math.max(7, cx - 3), y: Math.min(H - 2 - h, Math.max(2, road[cx] - 3)), w, h } });
@@ -121,6 +128,24 @@ export function buildArea(def, seed = def.seed) {
   return zone;
 }
 
+// Where the rustling bush is right now: { area, x, y }. Locked areas are skipped so it can always be found.
+export function secretSpot(state, zoneOf) {
+  const rng = createRng(state.secretSeed), open = SECRETS.filter((s) => isUnlocked(state, s.parent)), def = rng.pick(open), z = zoneOf(def.parent);
+  const seen = reachable(z, z.playerStart), taken = [...z.nodes, ...(z.riftGate ? [z.riftGate] : [])], path = (x, y) => [2, 7].includes(z.layers.ground[y * z.width + x]);
+  const spots = [...seen].map((k) => ({ x: k % z.width, y: Math.floor(k / z.width) })).filter((p) => p.x > 14 && p.x < z.width - 18
+    && DIRS.every(([a, b]) => seen.has((p.y + b) * z.width + p.x + a)) && taken.every((n) => Math.hypot(n.x - p.x, n.y - p.y) >= 3)
+    && [-2, -1, 0, 1, 2].every((d) => !path(p.x, Math.min(z.height - 1, Math.max(0, p.y + d)))));
+  return { def, area: def.parent, ...rng.pick(spots) };
+}
+// The keeper is beaten: count it and move the bush.
+export const finishSecret = (state, rng) => ({ ...state, secretsFound: state.secretsFound + 1, secretOpen: false, secretSeed: rng.int(1, 1e9) });
+// Loot is only sometimes gear (always the first time): Uncommon or better, capped by the difficulty.
+export const SECRET_GEAR_CHANCE = 0.35;
+export function secretLoot(state, recipes, maxGrade, tier, rng) {
+  if (state.secretsFound > 0 && !rng.chance(SECRET_GEAR_CHANCE)) return { state, item: null };
+  return openChest(state, recipes, maxGrade, rng, { tier, minGrade: state.secretsFound > 0 ? 1 : 2, luck: 0.4 });
+}
+
 // ---- progress: state.cleared is the list of areas whose guardian has fallen
 export const isCleared = (state, id) => state.cleared.includes(id);
 export function isUnlocked(state, id) {
@@ -133,10 +158,10 @@ export const clearArea = (state, id) => (isCleared(state, id) ? state : { ...sta
 export const findRift = (state, id) => (state.riftFound.includes(id) ? state : { ...state, riftFound: [...state.riftFound, id] });
 
 // Rift chest: always gear this class can use, Rare or better, up to the difficulty's best grade.
-export function openChest(state, recipes, maxGrade, rng) {
-  const recipe = rng.pick(recipes.filter((r) => r.tier === 2 && !r.unique && (!r.classId || r.classId === state.classId)));
-  let grade = Math.min(2, maxGrade);
-  while (grade < maxGrade && rng.chance(0.3)) grade++;
+export function openChest(state, recipes, maxGrade, rng, { tier = 2, minGrade = 2, luck = 0.3 } = {}) {
+  const recipe = rng.pick(recipes.filter((r) => r.tier === tier && !r.unique && (!r.classId || r.classId === state.classId)));
+  let grade = Math.min(minGrade, maxGrade);
+  while (grade < maxGrade && rng.chance(luck)) grade++;
   const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng) };
   return { state: { ...state, items: [...state.items, item], nextItemId: state.nextItemId + 1 }, item };
 }
@@ -149,9 +174,15 @@ export function migrateProgress(o) {
   }
   if (o.riftFound === undefined) o.riftFound = [];
   if (o.riftSeed === undefined) o.riftSeed = 1;
+  if (o.secretSeed === undefined) o.secretSeed = 1 + ((o.rngState || 0) % 1e6);
+  if (o.secretsFound === undefined) o.secretsFound = 0;
+  if (o.secretOpen === undefined) o.secretOpen = false;
+  if (o.subReturn === undefined) o.subReturn = null;
   for (const k of ['pos', 'respawn']) if (o[k]?.zone === 'greenvale') o[k] = { zone: TOWN, x: null, y: null };
 }
 export function progressProblem(o) {
   const list = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
-  return !list(o.cleared) || !list(o.riftFound) || !Number.isFinite(o.riftSeed) ? 'progress' : null;
+  return !list(o.cleared) || !list(o.riftFound) || !Number.isFinite(o.riftSeed) || !Number.isInteger(o.secretSeed) || o.secretSeed < 1
+    || !Number.isInteger(o.secretsFound) || o.secretsFound < 0 || typeof o.secretOpen !== 'boolean'
+    || !(o.subReturn === null || (Number.isFinite(o.subReturn?.x) && Number.isFinite(o.subReturn?.y))) ? 'progress' : null;
 }

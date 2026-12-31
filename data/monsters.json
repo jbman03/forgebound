@@ -400,5 +400,137 @@
         "bonus": 0.4
       }
     ]
+  },
+  {
+    "id": "mimic_small",
+    "name": "Snapping Chest",
+    "family": "mimic",
+    "level": 4,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 14,
+      "DEX": 7,
+      "INT": 2,
+      "WIS": 5,
+      "VIT": 17
+    },
+    "xp": 420,
+    "gold": [
+      40,
+      60
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "copper_ore",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "rough_hide",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
+  },
+  {
+    "id": "mimic_hungry",
+    "name": "Hungry Chest",
+    "family": "mimic",
+    "level": 6,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 18,
+      "DEX": 8,
+      "INT": 3,
+      "WIS": 8,
+      "VIT": 25
+    },
+    "xp": 650,
+    "gold": [
+      60,
+      90
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "spider_silk",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "greenwood",
+        "chance": 1,
+        "qty": [
+          2,
+          4
+        ],
+        "bonus": 0.35
+      }
+    ]
+  },
+  {
+    "id": "mimic_ancient",
+    "name": "Ancient Chest",
+    "family": "mimic",
+    "level": 9,
+    "boss": true,
+    "secret": true,
+    "base": {
+      "STR": 23,
+      "DEX": 9,
+      "INT": 4,
+      "WIS": 10,
+      "VIT": 34
+    },
+    "xp": 1000,
+    "gold": [
+      90,
+      130
+    ],
+    "skills": [
+      "gulp"
+    ],
+    "sprite": "mon_mimic",
+    "drops": [
+      {
+        "id": "scrap_iron",
+        "chance": 1,
+        "qty": [
+          3,
+          4
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "spider_silk",
+        "chance": 1,
+        "qty": [
+          2,
+          3
+        ],
+        "bonus": 0.35
+      }
+    ]
   }
 ]

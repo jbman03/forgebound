@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRng } from '../rules/rng.js';
 import { newGameState, serialize, deserialize } from '../rules/save.js';
-import { AREAS, BLOCKING, areaOf, buildArea, reachable, isUnlocked, clearArea, findRift, openChest } from '../rules/areas.js';
+import { AREAS, BLOCKING, areaOf, buildArea, reachable, isUnlocked, clearArea, findRift, openChest, SECRETS, secretSpot, secretLoot, finishSecret } from '../rules/areas.js';
 import { winRate, kit, DATA } from '../tools/sim.mjs';
 
 const recipes = JSON.parse(readFileSync('data/recipes.json', 'utf8'));
@@ -58,4 +58,29 @@ test('guardians get harder in order, and every class can beat them at the right 
     assert.ok(w(10, '1-R', [2, 3]) >= 0.6, `${c.id} 1-R ${w(10, '1-R', [2, 3])}`);
   }
   const same = AREAS.map((a) => avg(6, a.guardian, [0, 0])); for (let i = 1; i < same.length; i++) assert.ok(same[i] <= same[i - 1], `${same}`);
+});
+
+test('secret hollows can be finished; the bush is always reachable, off the road and in an open area', () => {
+  for (const d of SECRETS) { const z = buildArea(d); check(d, z, d.id); assert.equal(z.spawns.length, 3, 'two small batches and the keeper'); }
+  const cache = {}, zoneOf = (id) => (cache[id] ??= buildArea(areaOf(id))), all = findRift(clearArea(clearArea(fresh(), '1-1'), '1-2'), '1-R'), areas = new Set();
+  for (let i = 1; i <= 400; i++) {
+    assert.equal(secretSpot(fresh({ secretSeed: i * 7919 }), zoneOf).area, '1-1', 'only the open area at first');
+    const s = secretSpot({ ...all, secretSeed: i * 7919 }, zoneOf), z = zoneOf(s.area); areas.add(s.area);
+    assert.ok(reachable(z, z.playerStart).has(s.y * z.width + s.x)); assert.notEqual(z.layers.ground[s.y * z.width + s.x], 2);
+    for (const n of z.nodes) assert.ok(Math.hypot(n.x - s.x, n.y - s.y) >= 3);
+  }
+  assert.equal(areas.size, 3);
+});
+test('secret loot: always gear the first time, about a third of the time after; the bush moves', () => {
+  for (let i = 1; i < 60; i++) { const x = secretLoot(fresh(), recipes, 3, 1, createRng(i * 7919)); assert.ok(x.item.grade >= 2); }
+  let got = 0; for (let i = 1; i <= 2000; i++) { const x = secretLoot(fresh({ secretsFound: 1 }), recipes, 5, 2, createRng(i * 7919)); if (x.item) { got++; assert.ok(x.item.grade >= 1); } }
+  assert.ok(got > 560 && got < 840, `${got}`);
+  const s = fresh(), t = finishSecret(s, createRng(5)); assert.notEqual(t.secretSeed, s.secretSeed); assert.equal(t.secretsFound, 1); assert.deepEqual(deserialize(serialize(t)), t);
+});
+test('secret keepers are one level above their area guardian, harder, and beatable by hand', () => {
+  const lv = (id) => DATA.monsters.find((m) => m.id === id).level;
+  [[4, [0, 0]], [6, [1, 1]], [9, [1, 3]]].forEach(([l, g], i) => {
+    const d = SECRETS[i]; assert.equal(lv(d.guardian[0]), lv(areaOf(d.parent).guardian[0]) + 1);
+    for (const c of DATA.classes) { const win = winRate(c.id, l, d.guardian, 100, kit(c.id, l, ...g), 'manual').win; assert.ok(win >= 0.6, `${c.id} ${d.id} ${win}`); }
+  });
 });
