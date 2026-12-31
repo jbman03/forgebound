@@ -2,6 +2,7 @@
 // The gold strip in the middle of the green zone is a perfect hit. Resolves to a grade.
 import { judgeTap } from '../../rules/timing.js';
 
+const IGNORE_MS = 350;
 export const BAR = { durationMs: 1100, windowStartMs: 650, windowEndMs: 950, perfectMs: 80 };
 
 export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', color = 0xf2c94c, parryMs = 0 } = {}) {
@@ -37,7 +38,8 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
       scene.tweens.add({ targets: objs, alpha: 0, duration: 250, delay: 350, onComplete: () => objs.forEach((o) => o.destroy()) });
       resolve(grade);
     };
-    const onTap = () => finish(scene.time.now - start);
+    // Leftover taps right as the bar appears are ignored; the marker is nowhere near the green yet.
+    const onTap = () => { const t = scene.time.now - start; if (t > IGNORE_MS) finish(t); };
     // listen from the next frame so the tap that chose the action can't count as the timing tap
     scene.time.delayedCall(60, () => { if (!done) { scene.input.on('pointerdown', onTap); scene.input.keyboard?.on('keydown-SPACE', onTap); } });
     const tick = scene.time.addEvent({

@@ -30,7 +30,9 @@ export class BattleScene extends Phaser.Scene {
 
   create() {
     this.rng = createRng((G.state.rngState ^ Math.floor(this.time.now)) >>> 0);
-    this.auto = false; this.busy = false; this.ended = false;
+    this.auto = false; this.ended = false;
+    this.busy = true; // nobody can act until the first turn is handed out
+    this.pending = null; this.resolving = false; this.openedAt = 0;
     this.drawBackdrop();
 
     const cls = classOf(), stats = playerStats(), h = playerHp();
@@ -75,7 +77,7 @@ export class BattleScene extends Phaser.Scene {
 
     const intro = this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
     this.say(intro);
-    this.time.delayedCall(700, () => this.step());
+    this.queueStep(700);
   }
 
   drawBackdrop() {
@@ -113,7 +115,7 @@ export class BattleScene extends Phaser.Scene {
       const x = 10 + i * 93, y = 212;
       const bg = this.add.rectangle(x, y, 88, 44, 0x2a2f45).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
       const t = this.add.text(x + 44, y + 22, text, font({ fontSize: '12px' })).setOrigin(0.5);
-      bg.on('pointerdown', () => { if (!this.busy && !this.auto) fn(); });
+      bg.on('pointerdown', () => { if (this.canAct()) fn(); });
       bg.on('pointerover', () => bg.setFillStyle(0x3a4160)); bg.on('pointerout', () => bg.setFillStyle(0x2a2f45));
       this.menu.add([bg, t]);
       return { bg, t };
@@ -128,12 +130,12 @@ export class BattleScene extends Phaser.Scene {
     this.skillMenu = this.add.container(0, 0).setVisible(false);
     const autoBg = this.add.rectangle(W - 8, 8, 58, 18, 0x2a2f45).setOrigin(1, 0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
     this.autoTxt = this.add.text(W - 37, 17, 'AUTO: OFF', font({ fontSize: '8px' })).setOrigin(0.5);
-    autoBg.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.auto = !this.auto; this.autoTxt.setText(`AUTO: ${this.auto ? 'ON' : 'OFF'}`); if (this.auto && !this.busy) this.step(); });
-    this.input.keyboard.on('keydown-ONE', () => !this.busy && !this.auto && this.playerAct({ type: 'attack' }));
-    this.input.keyboard.on('keydown-TWO', () => !this.busy && !this.auto && this.openSkills());
-    this.input.keyboard.on('keydown-THREE', () => !this.busy && !this.auto && this.openItems());
-    this.input.keyboard.on('keydown-FOUR', () => !this.busy && !this.auto && this.playerAct({ type: 'defend' }));
-    this.input.keyboard.on('keydown-FIVE', () => !this.busy && !this.auto && this.playerAct({ type: 'flee' }));
+    autoBg.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.auto = !this.auto; this.autoTxt.setText(`AUTO: ${this.auto ? 'ON' : 'OFF'}`); if (this.auto && !this.busy && !this.resolving) { this.showMain(); this.step(); } });
+    this.input.keyboard.on('keydown-ONE', () => this.canAct() && this.playerAct({ type: 'attack' }));
+    this.input.keyboard.on('keydown-TWO', () => this.canAct() && this.openSkills());
+    this.input.keyboard.on('keydown-THREE', () => this.canAct() && this.openItems());
+    this.input.keyboard.on('keydown-FOUR', () => this.canAct() && this.playerAct({ type: 'defend' }));
+    this.input.keyboard.on('keydown-FIVE', () => this.canAct() && this.playerAct({ type: 'flee' }));
   }
 
   openSkills() {
@@ -200,15 +202,27 @@ export class BattleScene extends Phaser.Scene {
     this.menu.setAlpha(this.busy || this.auto ? 0.45 : 1);
   }
 
+  // There is only ever one next step. Queuing another replaces it, so turns can never run on top of each other.
+  queueStep(ms) {
+    this.pending?.remove();
+    this.pending = this.time.delayedCall(ms, () => { this.pending = null; this.step(); });
+  }
+
+  // True when a tap on the command menu should count: it is your turn, and the menu has been up a moment,
+  // so a tap meant for the block bar can't pick a command by accident.
+  canAct() {
+    return !this.busy && !this.auto && !this.ended && !this.resolving && currentActor(this.battle)?.side === 'player' && this.time.now - this.openedAt > 250;
+  }
+
   async step() {
-    if (this.ended) return;
+    if (this.ended || this.resolving) return;
     if (battleResult(this.battle) !== 'ongoing') return this.finish();
     const actor = currentActor(this.battle);
     const start = startTurn(this.battle);
     if (start.events.length) { this.trackPath(actor, { type: 'start' }, start.events); this.showEvents(actor, { type: 'start' }, start.events); this.refresh(); }
-    if (!start.canAct || battleResult(this.battle) !== 'ongoing') { this.busy = true; this.time.delayedCall(700, () => this.step()); return; }
+    if (!start.canAct || battleResult(this.battle) !== 'ongoing') { this.busy = true; this.queueStep(700); return; }
     if (actor.side === 'player') {
-      this.busy = false; this.refresh();
+      this.busy = false; this.openedAt = this.time.now; this.refresh();
       if (this.auto) { this.busy = true; this.refresh(); this.time.delayedCall(350, () => this.resolve(chooseAutoAction(this.battle), 'auto')); }
       else this.say(this.log.text.includes('Your turn') ? this.log.text : `${this.log.text}  Your turn.`);
     } else {
@@ -218,7 +232,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   playerAct(action) {
-    if (this.busy || this.ended) return;
+    if (!this.canAct()) return;
     const sk = action.type === 'skill' ? this.skillsById[action.skillId] : null;
     if (action.type === 'attack' || (sk && sk.target === 'enemy')) {
       if (!this.c(this.target) || this.c(this.target).hp <= 0) this.setTarget(this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0).id);
@@ -229,6 +243,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   async resolve(action, forcedGrade) {
+    if (this.resolving || this.ended) return;
+    this.resolving = true;
+    try { await this.playOut(action, forcedGrade); } catch (e) {
+      console.error(e); // never leave a battle stuck
+      this.resolving = false; this.queueStep(300);
+    }
+  }
+
+  async playOut(action, forcedGrade) {
     const actor = currentActor(this.battle);
     const setting = G.state.settings.timedTaps;
     let timing = 1, edge = {};
@@ -253,7 +276,8 @@ export class BattleScene extends Phaser.Scene {
     this.trackPath(actor, action, events);
     this.showEvents(actor, action, events);
     this.refresh();
-    this.time.delayedCall(650, () => this.step());
+    this.resolving = false;
+    this.queueStep(650);
   }
 
   lunge(sprite, dx) { this.tweens.add({ targets: sprite, x: sprite.x + dx, duration: 90, yoyo: true }); }
@@ -379,9 +403,14 @@ export class BattleScene extends Phaser.Scene {
     panel.add(this.add.text(0, won ? -62 : -34, title, font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5));
     panel.add(this.add.text(0, won ? -37 : 0, body, font({ fontSize: '10px', align: 'center', lineSpacing: 3, wordWrap: { width: 250 } })).setOrigin(0.5));
     panel.add(this.add.text(0, won ? 67 : 38, 'Tap or press Enter to continue', font({ fontSize: '9px', color: '#a8a8b0' })).setOrigin(0.5));
-    this.time.delayedCall(400, () => {
-      const go = () => { this.scene.stop(); this.scene.resume('World', { result, levels: ups }); };
-      this.input.once('pointerdown', go);
+    // Someone still tapping from the fight shouldn't dismiss the results: wait, then need a fresh, separate tap.
+    let lastTap = this.time.now;
+    this.input.on('pointerdown', () => { const gap = this.time.now - lastTap; lastTap = this.time.now; if (this.leave && gap > 400) this.leave(); });
+    this.leave = null;
+    this.time.delayedCall(900, () => {
+      const go = () => {
+        this.leave = null; this.scene.stop(); this.scene.resume('World', { result, levels: ups }); };
+      this.leave = go;
       this.input.keyboard.once('keydown-ENTER', go); // not Space: it is the world's attack key
     });
   }
