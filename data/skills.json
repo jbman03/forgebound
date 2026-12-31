@@ -1110,5 +1110,197 @@
     "target": "all_enemies",
     "unlock": 8,
     "description": "Every rune you know, all at once, at everyone."
+  },
+  {
+    "id": "iron_oath",
+    "name": "Iron Oath",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 20,
+    "timed": false,
+    "target": "team",
+    "unlock": 60,
+    "description": "A vow that shields everyone who fights beside you.",
+    "status": {
+      "id": "shield",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.24
+    }
+  },
+  {
+    "id": "worldbreaker",
+    "name": "Worldbreaker",
+    "kind": "physical",
+    "mult": 4.0,
+    "mp": 30,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "The blow the old smiths were afraid of."
+  },
+  {
+    "id": "pinning_rain",
+    "name": "Pinning Rain",
+    "kind": "physical",
+    "mult": 1.7,
+    "mp": 24,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 60,
+    "description": "Arrows that nail every enemy to the ground.",
+    "status": {
+      "id": "slow",
+      "turns": 3,
+      "chance": 0.8,
+      "power": 0
+    }
+  },
+  {
+    "id": "last_arrow",
+    "name": "The Last Arrow",
+    "kind": "physical",
+    "mult": 3.8,
+    "mp": 28,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "You only ever carry one of these.",
+    "status": {
+      "id": "bleed",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "time_slip",
+    "name": "Time Slip",
+    "kind": "magic",
+    "mult": 1.8,
+    "mp": 28,
+    "timed": false,
+    "target": "all_enemies",
+    "unlock": 60,
+    "description": "Everyone but you loses a moment.",
+    "status": {
+      "id": "slow",
+      "turns": 3,
+      "chance": 0.9,
+      "power": 0
+    }
+  },
+  {
+    "id": "unmaking",
+    "name": "Unmaking",
+    "kind": "magic",
+    "mult": 4.0,
+    "mp": 34,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "Take one thing out of the world."
+  },
+  {
+    "id": "morning_vow",
+    "name": "Morning Vow",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 24,
+    "timed": false,
+    "target": "team",
+    "unlock": 60,
+    "description": "Everyone mends a little, every turn.",
+    "status": {
+      "id": "regen",
+      "turns": 4,
+      "chance": 1,
+      "power": 0.07
+    }
+  },
+  {
+    "id": "last_light",
+    "name": "Last Light",
+    "kind": "magic",
+    "mult": 3.7,
+    "mp": 30,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "The kind of light that ends things.",
+    "status": {
+      "id": "burn",
+      "turns": 3,
+      "chance": 0.8,
+      "power": 0.04
+    }
+  },
+  {
+    "id": "vanishing_act",
+    "name": "Vanishing Act",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 20,
+    "timed": false,
+    "target": "self",
+    "unlock": 60,
+    "description": "Hit harder while nobody can find you.",
+    "status": {
+      "id": "might",
+      "turns": 4,
+      "chance": 1,
+      "power": 0.45
+    }
+  },
+  {
+    "id": "thousand_cuts",
+    "name": "A Thousand Cuts",
+    "kind": "physical",
+    "mult": 4.0,
+    "mp": 28,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "You stop counting. They do not.",
+    "status": {
+      "id": "bleed",
+      "turns": 3,
+      "chance": 1,
+      "power": 0.05
+    }
+  },
+  {
+    "id": "deep_roots",
+    "name": "Deep Roots",
+    "kind": "buff",
+    "mult": 0,
+    "mp": 22,
+    "timed": false,
+    "target": "team",
+    "unlock": 60,
+    "description": "The forest holds everyone up.",
+    "status": {
+      "id": "shield",
+      "turns": 4,
+      "chance": 1,
+      "power": 0.22
+    }
+  },
+  {
+    "id": "wrath_of_seasons",
+    "name": "Wrath of Seasons",
+    "kind": "magic",
+    "mult": 3.8,
+    "mp": 30,
+    "timed": true,
+    "target": "enemy",
+    "unlock": 80,
+    "description": "A whole year, all at once.",
+    "status": {
+      "id": "slow",
+      "turns": 3,
+      "chance": 0.8,
+      "power": 0
+    }
   }
 ]

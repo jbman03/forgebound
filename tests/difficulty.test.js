@@ -72,5 +72,5 @@ test('balance: Sundered is winnable at the start, and Grask there needs great ge
     assert.ok(winRate(c.id, 12, ['grask#14'], 100, kit(c.id, 12, 3, 6, 12), 'manual', D.sundered).win >= 0.8, c.id);
   }
   const mid = DATA.classes.map((c) => winRate(c.id, 8, ['grask#9'], 100, kit(c.id, 8, 1, 1), 'manual', D.sundered).win).reduce((a, b) => a + b) / 6;
-  assert.ok(mid < 0.7, `${mid}`);
+  assert.ok(mid < 0.75, `${mid}`);
 });

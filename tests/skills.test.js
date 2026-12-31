@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { unlockedSkills, rankOf, rankUp, MAX_RANK } from '../rules/skills.js';
+import { unlockedSkills, rankOf, rankUp, rankCap, MAX_RANK } from '../rules/skills.js';
 import { applyXp } from '../rules/leveling.js';
 import { newGameState, deserialize } from '../rules/save.js';
 
@@ -21,13 +21,13 @@ test('each level gained gives one skill point', () => {
   assert.equal(r.state.level, 4); assert.equal(r.state.skillPoints, 3);
 });
 
-test('rankUp spends a point, caps at the top rank, and refuses locked skills or no points', () => {
-  let s = { ...fresh(), level: 5, skillPoints: 3 };
+test('rankUp spends a point, caps at the top rank for your level, and refuses locked skills or no points', () => {
+  assert.deepEqual([5, 50, 59, 60, 100].map(rankCap), [5, 5, 5, 6, MAX_RANK]); let s = { ...fresh(), level: 5, skillPoints: 3 };
   assert.equal(rankOf(s, 'firebolt'), 1);
   s = rankUp(s, 'firebolt', mage, skills);
   assert.equal(rankOf(s, 'firebolt'), 2); assert.equal(s.skillPoints, 2);
-  s.skillPoints = 9; for (let r = 2; r < MAX_RANK; r++) s = rankUp(s, 'firebolt', mage, skills);
-  assert.equal(rankOf(s, 'firebolt'), MAX_RANK);
+  s.skillPoints = 9; for (let r = 2; r < 5; r++) s = rankUp(s, 'firebolt', mage, skills);
+  assert.equal(rankOf(s, 'firebolt'), 5);
   assert.throws(() => rankUp(s, 'firebolt', mage, skills), /max/);
   assert.throws(() => rankUp(s, 'meteor', mage, skills), /locked/);
   assert.throws(() => rankUp({ ...s, skillPoints: 0 }, 'frost_lance', mage, skills), /points/);

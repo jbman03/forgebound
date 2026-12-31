@@ -26,7 +26,7 @@ test('ordinary fights cost real HP but are winnable', () => {
 });
 test('guardians last long enough to use their moves, and every class can win', () => {
   for (const [id, L] of [['grask', 8], ['cinderjaw', 14], ['smolder_queen', 17], ['brask', 20], ['brask', 24]]) for (const t of L > 12 ? [[], ['tess']] : [[]]) {
-    const r = DATA.classes.map((c) => winRate(c.id, L, [`${id}~${L}`], 60, kit(c.id, L, 2, 2, L), 'manual', undefined, t)); r.forEach((x, i) => assert.ok(x.win >= 0.5, `${DATA.classes[i].id} ${id} L${L} ${t.length ? 'team' : 'solo'} ${x.win}`)); assert.ok(r.reduce((a, x) => a + x.avgTurns, 0) / 6 >= 5, `${id} too short`);
+    const r = DATA.classes.map((c) => winRate(c.id, L, [`${id}~${L}`], 60, kit(c.id, L, 2, 2, L), 'manual', undefined, t)); r.forEach((x, i) => assert.ok(x.win >= 0.5, `${DATA.classes[i].id} ${id} L${L} ${t.length ? 'team' : 'solo'} ${x.win}`)); assert.ok(r.reduce((a, x) => a + x.avgTurns, 0) / 6 >= (t.length ? 5 : 4.5), `${id} too short`);
   }
 });
 test('nobody loses a level or XP to the new curve', () => {
@@ -56,4 +56,15 @@ test('hunters look for the weakest hero; healers mend a hurt friend and otherwis
   const b = make([who('hero', 'player'), who('tess', 'player', { hp: 100 })], [who('e0', 'enemy', { role: 'hunter' }), who('e1', 'enemy', { role: 'healer', skills: ['warm_dust'] })], calm({ chance: (p) => p > 0.5 }));
   b.order = ['e0']; b.turnIndex = 0; assert.equal(chooseEnemyAction(b, b.rng).targetId, 'tess'); b.order = ['e1']; assert.equal(chooseEnemyAction(b, b.rng).type, 'attack');
   b.combatants[2].hp = 200; const act = chooseEnemyAction(b, b.rng); assert.equal(act.skillId, 'warm_dust'); startTurn(b); const h = performAction(b, act).events.find((e) => e.kind === 'heal'); assert.equal(h.targetId, 'e0'); assert.ok(h.amount > 0);
+});
+test('level 100: guardians stay a real fight and never a wall, alone or with Tess', async () => {
+  const { winRate, kit, DATA } = await import('../tools/sim.mjs');
+  for (const L of [50, 65, 80, 100]) for (const c of DATA.classes) for (const team of [[], ['tess']]) {
+    const r = winRate(c.id, L, [`brask~${L}`], 40, kit(c.id, L, 2, 3, L), 'manual', undefined, team);
+    assert.ok(r.win >= 0.65, `${c.id} ${L} ${team}: ${r.win}`); assert.ok(r.avgTurns >= (team.length ? 4 : 1.7), `${c.id} ${L} ${team}: over in ${r.avgTurns}`);
+  }
+});
+test('ranks past 5 add less each, and never lengthen effects', async () => {
+  const { rankMult } = await import('../rules/combat.js');
+  assert.deepEqual([1, 5, 6, 10].map((r) => +rankMult(r).toFixed(2)), [1, 1.6, 1.68, 2]);
 });

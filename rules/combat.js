@@ -10,7 +10,8 @@ const alive = (c) => c.hp > 0;
 const living = (state, side) => state.combatants.filter((c) => alive(c) && (!side || c.side === side));
 export const effectiveSpeed = (c) => c.stats.speed * (c.statuses?.slow ? 0.7 : 1);
 const bySpeed = (a, b) => (effectiveSpeed(b) - effectiveSpeed(a)) || (a.side === 'player' ? -1 : b.side === 'player' ? 1 : 0);
-const rankMult = (rank) => 1 + 0.15 * ((rank || 1) - 1);
+// Ranks 1 to 5 add 15% each, 6 to 10 add 8% each. Extra turns on effects stop at rank 5.
+export const rankMult = (rank) => 1 + 0.15 * (Math.min(5, rank || 1) - 1) + 0.08 * Math.max(0, (rank || 1) - 5);
 
 function roundOrder(state) {
   const all = living(state).sort(bySpeed);
@@ -137,7 +138,7 @@ function applyStatus(state, caster, target, status, rank, events) {
   if (!status || !alive(target)) return;
   if (status.id === 'stun' && target.stunImmune) return;
   if (status.chance < 1 && !state.rng.chance(status.chance)) return;
-  const turns = status.turns + ((rank || 1) - 1);
+  const turns = status.turns + Math.min(4, (rank || 1) - 1);
   const power = status.id === 'shield' ? Math.round(caster.stats.maxHp * status.power * rankMult(rank)) : status.power;
   target.statuses[status.id] = { turns, power };
   events.push({ kind: 'status_on', actorId: caster.id, targetId: target.id, status: status.id, turns });

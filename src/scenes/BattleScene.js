@@ -213,15 +213,15 @@ export class BattleScene extends Phaser.Scene {
     const hero = this.me(), mates = this.battle.combatants.filter((c) => c.side === 'player' && c.hp > 0);
     this.skillMenu.removeAll(true);
     const list = hero.skills.map((id) => this.skillsById[id]).filter(Boolean);
-    const stars = (id) => '*'.repeat(hero.ranks ? hero.ranks[id] : this.battle.ranks[id] || rankOf(G.state, id));
+    const stars = (id) => { const r = hero.ranks ? hero.ranks[id] : this.battle.ranks[id] || rankOf(G.state, id); return r > 5 ? `R${r}` : '*'.repeat(r); };
     const paged = list.length > 9, shown = paged ? list.slice(page * 8, page * 8 + 8) : list; // more than one screen of skills
-    const entries = [...shown.map((sk) => ({ text: `${sk.name} ${stars(sk.id)}\n${sk.mp} MP`, ok: hero.mp >= sk.mp && !(sk.kind === 'heal' && mates.every((m) => m.hp >= m.stats.maxHp)), fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
+    const entries = [...shown.map((sk) => ({ text: `${sk.name}\n${stars(sk.id)}  ${sk.mp} MP`, ok: hero.mp >= sk.mp && !(sk.kind === 'heal' && mates.every((m) => m.hp >= m.stats.maxHp)), fn: () => this.playerAct({ type: 'skill', skillId: sk.id }) })),
       ...(paged ? [{ text: page ? 'Earlier skills' : 'More skills', ok: true, stay: true, fn: () => this.openSkills(page ? 0 : 1) }] : []),
       { text: 'Back', ok: true, fn: () => this.showMain() }];
     entries.forEach((e, i) => {
       const x = 5 + (i % 5) * 94, y = 203 + Math.floor(i / 5) * 33;
       const bg = this.add.rectangle(x, y, 91, 30, e.ok ? 0x2a2f45 : 0x1a1d29).setOrigin(0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
-      const t = this.add.text(x + 45, y + 15, e.text, font({ fontSize: '7px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5);
+      const t = this.add.text(x + 45, y + 15, e.text, font({ fontSize: '7px', align: 'center', color: e.ok ? '#f1e6c8' : '#6a6a70' })).setOrigin(0.5); if (t.width > 87) t.setScale(87 / t.width);
       bg.on('pointerdown', () => { if (e.ok && !this.busy) { if (!e.stay) this.showMain(); e.fn(); } });
       this.skillMenu.add([bg, t]);
     });
@@ -266,7 +266,7 @@ export class BattleScene extends Phaser.Scene {
       const v = this.views[cb.id];
       v.hp.width = 44 * (cb.hp / cb.stats.maxHp);
       if (v.mp) v.mp.width = 44 * (cb.mp / cb.stats.maxMp);
-      if (v.num) v.num.setText(`${cb.hp}/${cb.stats.maxHp}`);
+      if (v.num) v.num.setText(cb.stats.maxHp > 999 ? `${cb.hp}\n/${cb.stats.maxHp}` : `${cb.hp}/${cb.stats.maxHp}`); // four digits need two lines
       const tagText = cb.hp > 0 ? Object.entries(cb.statuses || {}).map(([k, x]) => `${STATUS_TAG[k]}${k === 'stun' ? '' : x.turns}`).join(' ') : '';
       v.tags.setText(tagText).setVisible(tagText !== '');
     }

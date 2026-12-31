@@ -23,7 +23,9 @@
       "earthshaker",
       "bulwark",
       "whirlsteel",
-      "founders_blow"
+      "founders_blow",
+      "iron_oath",
+      "worldbreaker"
     ],
     "sprite": "hero_warrior",
     "enabled": true,
@@ -53,7 +55,9 @@
       "piercing_shot",
       "snare_shot",
       "arrow_storm",
-      "heartseeker"
+      "heartseeker",
+      "pinning_rain",
+      "last_arrow"
     ],
     "sprite": "hero_ranger",
     "enabled": true,
@@ -84,7 +88,9 @@
       "meteor",
       "mana_shell",
       "firestorm",
-      "starfall"
+      "starfall",
+      "time_slip",
+      "unmaking"
     ],
     "sprite": "hero_mage",
     "enabled": true,
@@ -114,7 +120,9 @@
       "judgment",
       "sanctuary",
       "dawnburst",
-      "miracle"
+      "miracle",
+      "morning_vow",
+      "last_light"
     ],
     "sprite": "hero_cleric",
     "enabled": true,
@@ -145,7 +153,9 @@
       "death_mark",
       "smoke_step",
       "knife_fan",
-      "final_cut"
+      "final_cut",
+      "vanishing_act",
+      "thousand_cuts"
     ],
     "sprite": "hero_rogue",
     "enabled": true,
@@ -175,7 +185,9 @@
       "storm_call",
       "ironbark",
       "briar_storm",
-      "ancients_wrath"
+      "ancients_wrath",
+      "deep_roots",
+      "wrath_of_seasons"
     ],
     "sprite": "hero_warden",
     "enabled": true,

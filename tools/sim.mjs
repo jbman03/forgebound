@@ -11,7 +11,7 @@ import { atDepth, toLevel, paced } from '../rules/depths.js';
 import { addMomentum, MOMENTUM_MAX, FINISHER_MULT } from '../rules/momentum.js';
 import { gearTotals } from '../rules/crafting.js';
 import { allyRank, scaleGuardian } from '../rules/team.js';
-import { unlockedSkills } from '../rules/skills.js';
+import { unlockedSkills, rankCap } from '../rules/skills.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json'), allies: load('data/allies.json'), recipes: load('data/recipes.json') };
@@ -30,8 +30,8 @@ export function hero(cls, level, gear = {}) {
   const alloc = emptyAlloc();
   for (const m of cls.mainStats) alloc[m] += level - 1;
   const stats = deriveStats(cls, level, alloc, gear);
-  return { id: 'hero', name: cls.name, side: 'player', level, stats, hp: stats.maxHp, mp: stats.maxMp,
-    skills: unlockedSkills(cls, level, SK).map((s) => s.id) };
+  const skills = unlockedSkills(cls, level, SK).map((s) => s.id), rank = Math.min(rankCap(level), 1 + Math.floor((level - 1) / skills.length)); // an ordinary player: points spread evenly
+  return { id: 'hero', name: cls.name, side: 'player', level, stats, hp: stats.maxHp, mp: stats.maxMp, skills, ranks: Object.fromEntries(skills.map((s) => [s, rank])) };
 }
 
 const boxed = (def, i, stats, leads) => ({ id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: leads, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills });

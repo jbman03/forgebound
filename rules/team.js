@@ -2,6 +2,7 @@
 // the hero's level and starts every battle rested. All gear shares one bag. Pure rules: no Phaser, no DOM.
 import { deriveStats, emptyAlloc } from './stats.js';
 import { runeEffects } from './runes.js';
+import { rankCap } from './skills.js';
 import { emptyEquip, gearTotals, gearEffects, SLOTS } from './crafting.js';
 
 export const MAX_TEAM = 3; // the hero and two allies
@@ -28,7 +29,7 @@ export function allyStats(state, ally, recipesById) {
   return deriveStats(ally, state.level, alloc, gearTotals(viewAs(state, ally), recipesById));
 }
 export const allySkills = (ally, level, skillsById) => ally.skills.map((id) => skillsById[id]).filter((s) => s && s.unlock <= level);
-export const allyRank = (level) => Math.min(5, 1 + Math.floor(level / 10));
+export const allyRank = (level) => (level < 60 ? Math.min(5, 1 + Math.floor(level / 10)) : rankCap(level));
 export function allyFighter(state, ally, recipesById, skillsById) {
   const stats = allyStats(state, ally, recipesById), skills = allySkills(ally, state.level, skillsById).map((s) => s.id), rank = allyRank(state.level);
   return { id: ally.id, name: ally.name, side: 'player', level: state.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills,

@@ -36,14 +36,14 @@ test('every sprite used in data exists in the art manifest', () => {
   assert.equal(m.tiles.order.length, 31, 'one art tile per logical tile id 0..30');
 });
 
-test('every class has nine skills unlocking at 1,3,5,8,11,14,20,30,40 and all skill refs exist', () => {
+test('every class has eleven skills unlocking at 1,3,5,8,11,14,20,30,40,60,80 and all skill refs exist', () => {
   const skills = Object.fromEntries(JSON.parse(readFileSync('data/skills.json', 'utf8')).map((s) => [s.id, s]));
   const classes = JSON.parse(readFileSync('data/classes.json', 'utf8'));
   const monsters = JSON.parse(readFileSync('data/monsters.json', 'utf8'));
   const KINDS = ['physical', 'magic', 'heal', 'buff', 'debuff', 'rune'], STATUS = ['poison', 'burn', 'bleed', 'stun', 'slow', 'shield', 'regen', 'might'];
   for (const c of classes) {
     assert.equal(c.enabled, true, c.id);
-    assert.deepEqual(c.skills.map((id) => skills[id]?.unlock), [1, 3, 5, 8, 11, 14, 20, 30, 40], c.id);
+    assert.deepEqual(c.skills.map((id) => skills[id]?.unlock), [1, 3, 5, 8, 11, 14, 20, 30, 40, 60, 80], c.id);
   }
   for (const m of monsters) for (const id of m.skills) assert.ok(skills[id], id);
   for (const s of Object.values(skills)) {
