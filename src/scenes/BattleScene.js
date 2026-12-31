@@ -190,7 +190,7 @@ export class BattleScene extends Phaser.Scene {
     let timing = 1, edge = {};
     const skill = action.type === 'skill' ? this.skillsById[action.skillId] : null;
     if (actor.side === 'player' && (skill?.timed || action.type === 'attack')) {
-      const grade = forcedGrade || await timingBar(this, { setting, label: 'Tap in the GREEN: more damage, GOLD can't miss', color: 0xf2c94c });
+      const grade = forcedGrade || await timingBar(this, { setting, label: 'GREEN hits harder, GOLD never misses', color: 0xf2c94c });
       timing = attackMult(grade); edge = attackEdge(grade);
       if (!this.auto) tutorialEvent('timing_used');
     } else if (actor.side === 'enemy' && (action.type === 'attack' || (skill && skill.mult > 0))) {
