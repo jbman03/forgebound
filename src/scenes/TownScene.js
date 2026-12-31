@@ -316,7 +316,12 @@ export class TownScene extends Phaser.Scene {
     this.t(RX, 74, `${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${r.level}.  ${statText(r.stats)}`, { fontSize: '8px' });
     this.wornLine(r.slot, 86);
     const y = this.needsText(r.needs, RX, 112);
-    this.btn(RX + 78, y + 14, 156, `Use: ${this.prefer === 'best' ? 'best quality first' : 'lowest quality first'}`, () => { this.prefer = this.prefer === 'best' ? 'lowest' : 'best'; this.draw(); });
+    // Both choices are always on screen; the one in use is filled gold.
+    this.t(RX, y + 14, 'Spend:', { fontSize: '8px', color: DIM }).setOrigin(0, 0.5);
+    [['best', 'Best quality'], ['lowest', 'Lowest quality']].forEach(([key, label], i) => {
+      const on = this.prefer === key, b = this.btn(RX + 86 + i * 112, y + 14, 106, label, () => { this.prefer = key; this.draw(); });
+      if (on) { b.bg.setFillStyle(0xf2c94c).setStrokeStyle(1, 0xffe9a8).off('pointerover').off('pointerout'); b.t.setColor('#1a1d29').setFontStyle('bold'); }
+    });
     const pick = C.pickMaterials(G.state, r.needs, this.prefer), problem = C.craftProblem(G.state, r, this.prefer);
     if (pick) {
       const ch = C.gradeChances({ avg: pick.avg, smithing: C.profLevel(G.state.professions.smithing), cap: diffOf(G.state).forgeMax }).slice(0, diffOf(G.state).forgeMax + 1), w = 256 / ch.length;
