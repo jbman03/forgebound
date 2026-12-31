@@ -141,6 +141,10 @@ charm = from_grid(['', '...o......o.....', '...o......o.....', '....o....o......
 dice = from_grid(['', '..oooooooooooo..', '.oWWWWWWWWWWWWo.', '.oWkkWWWWWWkkwo.', '.oWkkWWWWWWkkwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWkkWWWWwo.',
                   '.oWWWWWkkWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWkkWWWWWWkkwo.', '.oWkkWWWWWWkkwo.', '.oWwwwwwwwwwwwo.', '..oooooooooooo..'],
                  {'o': OUT, 'W': '#ffffff', 'w': '#c0cbdc', 'k': '#262b44'})
+book = from_grid(['', '', '..oooooooooo....', '.oPPPPPPPPPPo...', '.oPpppYYpppPo...', '.oPppYYYYppPo...', '.oPpppYYpppPo...', '.oPppppppppPo...', '.oPppppppppPo...', '.oPPPPPPPPPPo...',
+                  '.owwwwwwwwwwo...', '.oWWWWWWWWWWo...', '..oooooooooo....'], {'o': OUT, 'P': '#5a4bb5', 'p': '#7a68d8', 'Y': '#feae34', 'w': '#c0cbdc', 'W': '#ffffff'})
+
+
 def hue(im):  # red potion -> orange
     out = im.copy(); px = out.load()
     for y in range(T):
@@ -157,6 +161,7 @@ for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
                  'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': secret, 'cauldron': kt(DUN, 82),
+                 'icon_shield1': kt(DUN, 101), 'icon_shield2': kt(DUN, 102), 'icon_parry': kt(DUN, 105), 'icon_quiver': kt(TOWN, 119), 'icon_book': book,
                  'icon_hp1': kt(DUN, 127), 'icon_mp1': kt(DUN, 128), 'icon_cure': kt(DUN, 126), 'icon_smoke': kt(TOWN, 105), 'icon_stone': kt(DUN, 113),
                  'icon_troll': kt(DUN, 114), 'icon_might': hue(kt(DUN, 115)), 'icon_hp2': kt(DUN, 115), 'icon_mp2': kt(DUN, 116)}.items(): add(name, im)
 

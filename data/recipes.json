@@ -417,5 +417,222 @@
     "grade": 5,
     "effect": "life_steal",
     "effectText": "Your hits heal you for 15% of the damage."
+  },
+  {
+    "id": "warrior_o1",
+    "name": "Wooden Shield",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "warrior",
+    "stats": {
+      "def": 3,
+      "hp": 5,
+      "block": 0.05
+    },
+    "needs": {
+      "greenwood": 3,
+      "copper_ore": 1
+    },
+    "icon": "shield1"
+  },
+  {
+    "id": "warrior_o2",
+    "name": "Iron Shield",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "warrior",
+    "stats": {
+      "def": 6,
+      "hp": 14,
+      "block": 0.1
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "greenwood": 2,
+      "rough_hide": 1
+    },
+    "icon": "shield2"
+  },
+  {
+    "id": "cleric_o1",
+    "name": "Wooden Shield",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "cleric",
+    "stats": {
+      "def": 3,
+      "hp": 5,
+      "block": 0.05
+    },
+    "needs": {
+      "greenwood": 3,
+      "copper_ore": 1
+    },
+    "icon": "shield1"
+  },
+  {
+    "id": "cleric_o2",
+    "name": "Iron Shield",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "cleric",
+    "stats": {
+      "def": 6,
+      "hp": 14,
+      "block": 0.1
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "greenwood": 2,
+      "rough_hide": 1
+    },
+    "icon": "shield2"
+  },
+  {
+    "id": "warden_o1",
+    "name": "Wooden Shield",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "warden",
+    "stats": {
+      "def": 3,
+      "hp": 5,
+      "block": 0.05
+    },
+    "needs": {
+      "greenwood": 3,
+      "copper_ore": 1
+    },
+    "icon": "shield1"
+  },
+  {
+    "id": "warden_o2",
+    "name": "Iron Shield",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "warden",
+    "stats": {
+      "def": 6,
+      "hp": 14,
+      "block": 0.1
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "greenwood": 2,
+      "rough_hide": 1
+    },
+    "icon": "shield2"
+  },
+  {
+    "id": "rogue_o1",
+    "name": "Copper Parrying Dagger",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "rogue",
+    "stats": {
+      "power": 2,
+      "parry": 6
+    },
+    "needs": {
+      "copper_ore": 3,
+      "flax": 1
+    },
+    "icon": "parry"
+  },
+  {
+    "id": "rogue_o2",
+    "name": "Iron Parrying Dagger",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "rogue",
+    "stats": {
+      "power": 4,
+      "parry": 12,
+      "speed": 1
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "spider_silk": 1,
+      "rough_hide": 1
+    },
+    "icon": "parry"
+  },
+  {
+    "id": "ranger_o1",
+    "name": "Hide Quiver",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "ranger",
+    "stats": {
+      "power": 2,
+      "crit": 0.02
+    },
+    "needs": {
+      "rough_hide": 3,
+      "greenwood": 1
+    },
+    "icon": "quiver"
+  },
+  {
+    "id": "ranger_o2",
+    "name": "Silk-lined Quiver",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "ranger",
+    "stats": {
+      "power": 5,
+      "crit": 0.04
+    },
+    "needs": {
+      "spider_silk": 2,
+      "rough_hide": 3,
+      "greenwood": 2
+    },
+    "icon": "quiver"
+  },
+  {
+    "id": "mage_o1",
+    "name": "Flax-bound Book",
+    "slot": "offhand",
+    "tier": 1,
+    "level": 1,
+    "classId": "mage",
+    "stats": {
+      "power": 2,
+      "mp": 10
+    },
+    "needs": {
+      "flax": 3,
+      "slime_gel": 1
+    },
+    "icon": "book"
+  },
+  {
+    "id": "mage_o2",
+    "name": "Silk-bound Book",
+    "slot": "offhand",
+    "tier": 2,
+    "level": 5,
+    "classId": "mage",
+    "stats": {
+      "power": 5,
+      "mp": 22,
+      "mdef": 2
+    },
+    "needs": {
+      "spider_silk": 3,
+      "flax": 3
+    },
+    "icon": "book"
   }
 ]

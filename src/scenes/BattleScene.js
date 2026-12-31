@@ -11,7 +11,7 @@ import { questKills } from '../../rules/quests.js';
 import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
 import { potionCount, spendPotion } from '../../rules/potions.js';
 import { diffOf, scaleEnemy, claimUnique } from '../../rules/difficulty.js';
-import { gearEffects, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
+import { gearEffects, gearTotals, blockBonus, rollLoot, addMaterials, QUALITIES } from '../../rules/crafting.js';
 import { timingBar } from '../ui/TimingBar.js';
 import { tutorialEvent } from '../tutorial.js';
 import { recordPath } from '../../rules/path.js';
@@ -55,6 +55,9 @@ export class BattleScene extends Phaser.Scene {
     const ps = this.add.sprite(360, 140, 'sprites', frame(`hero_${cls.id}_side0`)).setScale(SCALE).setFlipX(true);
     const worn = G.data.recipesById[G.state.items.find((i) => i.id === G.state.equipped.weapon)?.recipe];
     if (worn) this.add.sprite(331, 146, 'sprites', frame(`icon_${worn.icon}`)).setScale(2).setAngle(-35); // the weapon you forged
+    const off = G.data.recipesById[G.state.items.find((i) => i.id === G.state.equipped.offhand)?.recipe];
+    if (off) this.add.sprite(384, 154, 'sprites', frame(`icon_${off.icon}`)).setScale(2).setDepth(1);
+    this.guard = blockBonus(gearTotals(G.state, G.data.recipesById));
     this.views.hero = { sprite: ps, ...this.makeBar(360, 106, G.state.name, true) };
     this.targetMark = this.add.triangle(0, 0, 0, 0, 8, 0, 4, 6, 0xf2c94c).setDepth(50);
     this.setTarget(enemies[0].id);
@@ -229,9 +232,11 @@ export class BattleScene extends Phaser.Scene {
       if (!this.auto) tutorialEvent('timing_used');
     } else if (actor.side === 'enemy' && (action.type === 'attack' || (skill && skill.mult > 0))) {
       this.say(skill ? `${actor.name} uses ${skill.name}!` : `${actor.name} attacks!`);
-      const grade = this.auto ? 'auto' : await timingBar(this, { setting, label: 'GREEN blocks, WHITE parries', color: 0x7ab8ff, parryMs: PARRY_MS });
-      timing = 1 - blockFraction(grade); edge = blockEdge(grade);
-      this.blocked = edge.parry ? 0 : blockFraction(grade);
+      const grade = this.auto ? 'auto' : await timingBar(this, { setting, label: 'GREEN blocks, WHITE parries', color: 0x7ab8ff, parryMs: PARRY_MS + this.guard.parryMs });
+      // a shield adds to every block you time well; AUTO and missed taps still block nothing
+      const cut = blockFraction(grade) > 0 ? Math.min(1, blockFraction(grade) + this.guard.block) : 0;
+      timing = 1 - cut; edge = blockEdge(grade);
+      this.blocked = edge.parry ? 0 : cut;
     }
     if (action.type === 'item') { G.state = spendPotion(G.state, action.potion.id); }
     if (actor.side === 'player') { if (action.type !== 'item') this.lunge(this.views.hero.sprite, -18); }

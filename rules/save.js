@@ -76,6 +76,7 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.difficulty === undefined) obj.difficulty = 'normal';
   if (obj.uniques === undefined) obj.uniques = [];
   migrateProgress(obj);
+  if (isObj(obj.equipped) && obj.equipped.offhand === undefined) obj.equipped.offhand = null;
   if (obj.potions === undefined) obj.potions = { hp1: 2 };
   if (isObj(obj.professions) && obj.professions.alchemy === undefined) obj.professions.alchemy = 0;
   if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};

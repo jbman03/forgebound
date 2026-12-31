@@ -14,10 +14,10 @@ import { timingBar } from '../ui/TimingBar.js';
 
 const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
 const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?' };
-const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit' };
+const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
 
-const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' ? `${Math.round(v * 100)}%` : v} ${LABEL[k] || k}`).join('  ');
+const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' || k === 'block' ? `${Math.round(v * 100)}%` : v} ${LABEL[k] || k}`).join('  ');
 
 export const goalText = (q) => {
   const g = q.goal, mon = G.data.monsters.find((m) => m.id === g.monster);
@@ -107,6 +107,9 @@ export class TownScene extends Phaser.Scene {
     this.btn(74, 230, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
     this.t(300, 60, 'Stats', { color: '#f2c94c' }); this.t(466, 60, 'from gear', { fontSize: '8px', color: DIM }).setOrigin(1, 0);
     const rows = [['Max HP', 'maxHp'], ['Max MP', 'maxMp'], ['Attack', 'atk'], ['Magic', 'matk'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'speed'], ['Crit', 'crit']];
+    const guard = C.blockBonus(C.gearTotals(s, G.data.recipesById));
+    if (guard.block) this.t(300, 224, `Good blocks stop ${Math.round(guard.block * 100)}% more`, { fontSize: '8px', color: '#7cdb7c' });
+    if (guard.parryMs) this.t(300, 224, `Parry line ${Math.round((guard.parryMs / 35) * 100)}% wider`, { fontSize: '8px', color: '#7cdb7c' });
     rows.forEach(([label, k], i) => {
       const y = 78 + i * 18, pct = (v) => (k === 'crit' ? `${Math.round(v * 1000) / 10}%` : `${v}`), d = full[k] - bare[k];
       this.t(300, y, label); this.t(412, y, pct(full[k])).setOrigin(1, 0);
@@ -210,7 +213,7 @@ export class TownScene extends Phaser.Scene {
     const id = this.list(mine.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: C.craftProblem(G.state, r, this.prefer) ? '#8a8a92' : '#f1e6c8' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
-    this.t(RX, 74, `${r.slot}, level ${r.level}.  ${statText(r.stats)}`, { fontSize: '8px' });
+    this.t(RX, 74, `${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${r.level}.  ${statText(r.stats)}`, { fontSize: '8px' });
     this.wornLine(r.slot, 86);
     const y = this.needsText(r.needs, RX, 112);
     this.btn(RX + 78, y + 14, 156, `Use: ${this.prefer === 'best' ? 'best quality first' : 'lowest quality first'}`, () => { this.prefer = this.prefer === 'best' ? 'lowest' : 'best'; this.draw(); });
@@ -258,7 +261,7 @@ export class TownScene extends Phaser.Scene {
     if (id == null) return;
     const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
     this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
-    this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot}, level ${r.level}`, { fontSize: '8px', color: DIM });
+    this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot === 'offhand' ? 'off-hand' : r.slot}, level ${r.level}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(C.itemStats(item, r)), { wordWrap: { width: 252 } });
     if (r.unique) this.t(RX, 104, `UNIQUE: ${r.effectText}`, { fontSize: '8px', color: '#ffa53c', wordWrap: { width: 252 } });
     this.wornLine(r.slot, r.unique ? 124 : 112, id);
@@ -287,7 +290,7 @@ export class TownScene extends Phaser.Scene {
     const id = this.list(rows.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: G.state.gold >= S.gearPrice(r, 0, diffOf(G.state)) ? '#f1e6c8' : '#8a8a92' })), '');
     const r = G.data.recipesById[id];
     this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
-    this.t(RX, 74, `${r.slot}, needs level ${r.level}`, { fontSize: '8px', color: DIM });
+    this.t(RX, 74, `${r.slot === 'offhand' ? 'off-hand' : r.slot}, needs level ${r.level}`, { fontSize: '8px', color: DIM });
     this.t(RX, 87, statText(r.stats));
     this.wornLine(r.slot, 104);
     const diff = diffOf(G.state);

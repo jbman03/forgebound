@@ -20,6 +20,7 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Leveling:** 1,000 XP per level (highest level is 15 for now). The Hero screen shows your level, XP and what the next level gives.
 - **Gathering:** walk up to copper rocks, logs and flax and press Space (or TAKE). Monsters drop materials too.
 - **FORGE:** make weapons, armor and charms. Better materials, smithing level and hammer taps give better odds of Uncommon, Rare and Epic gear. Upgrade gear to +5 with gold and materials, or salvage it.
+- **Off-hand gear:** shields for Warrior, Cleric and Warden (block more), parrying daggers for Rogue (wider parry line), quivers for Ranger, spell books for Mage.
 - **STORE:** spend gold on ready-made gear and materials, or sell gear you don't need.
 - **APOTHECARY:** buy potions, or brew them from materials. Carry up to 5 of each. In battle, **Items** uses one and takes your turn. AUTO never spends them.
 - **Grask One-Eye:** a level 8 boss north of the bandit camp. Forge good gear first.

@@ -125,14 +125,19 @@
   "rift_gate": 73,
   "secret_bush": 74,
   "cauldron": 75,
-  "icon_hp1": 76,
-  "icon_mp1": 77,
-  "icon_cure": 78,
-  "icon_smoke": 79,
-  "icon_stone": 80,
-  "icon_troll": 81,
-  "icon_might": 82,
-  "icon_hp2": 83,
-  "icon_mp2": 84
+  "icon_shield1": 76,
+  "icon_shield2": 77,
+  "icon_parry": 78,
+  "icon_quiver": 79,
+  "icon_book": 80,
+  "icon_hp1": 81,
+  "icon_mp1": 82,
+  "icon_cure": 83,
+  "icon_smoke": 84,
+  "icon_stone": 85,
+  "icon_troll": 86,
+  "icon_might": 87,
+  "icon_hp2": 88,
+  "icon_mp2": 89
  }
 }

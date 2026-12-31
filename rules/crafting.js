@@ -4,7 +4,7 @@ import { diffOf } from './difficulty.js';
 
 export const QUALITIES = ['Crude', 'Standard', 'Fine', 'Pristine'];
 export const GRADES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic']; // how high you can go depends on difficulty
-export const SLOTS = ['weapon', 'head', 'body', 'feet', 'charm'];
+export const SLOTS = ['weapon', 'offhand', 'head', 'body', 'feet', 'charm'];
 export const GRADE_MULT = [1, 1.15, 1.3, 1.5, 1.75, 2.05];
 export const MAX_PLUS = 10; // the most any difficulty allows
 export const BAG_LIMIT = 40;
@@ -13,7 +13,7 @@ export const NODE_RESPAWN_MS = 90000;
 export const GATHER_XP = 20, CRAFT_XP = 30;
 const ANVIL = { perfect: 10, good: 7, average: 5, miss: 0 };
 
-export const emptyEquip = () => ({ weapon: null, head: null, body: null, feet: null, charm: null });
+export const emptyEquip = () => ({ weapon: null, offhand: null, head: null, body: null, feet: null, charm: null });
 export const profLevel = (xp) => Math.min(PROF_CAP, 1 + Math.floor((xp || 0) / PROF_XP));
 export const anvilScore = (taps) => taps.reduce((a, g) => a + (ANVIL[g] ?? 0), 0);
 
@@ -121,7 +121,7 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
 // ---- gear
 export function itemStats(item, recipe) {
   const mult = GRADE_MULT[item.grade] * (1 + 0.08 * item.plus), out = {};
-  for (const [k, v] of Object.entries(recipe.stats)) out[k] = k === 'crit' ? Math.round(v * mult * 1000) / 1000 : Math.round(v * mult);
+  for (const [k, v] of Object.entries(recipe.stats)) out[k] = k === 'crit' || k === 'block' ? Math.round(v * mult * 1000) / 1000 : Math.round(v * mult);
   // Every upgrade must be visible: the main stat always rises by at least 1 per plus.
   const main = Object.keys(recipe.stats)[0];
   if (main !== 'crit') out[main] = Math.max(out[main], Math.round(recipe.stats[main] * GRADE_MULT[item.grade]) + item.plus);
@@ -137,6 +137,8 @@ export function gearTotals(state, recipesById) {
   }
   return t;
 }
+// Off-hand bonuses for the block bar: extra damage blocked, and a wider parry line. Both are capped.
+export const blockBonus = (gear) => ({ block: Math.min(0.35, gear.block || 0), parryMs: Math.min(40, gear.parry || 0) });
 export const gearEffects = (state, recipesById) =>
   SLOTS.map((s) => recipesById[state.items.find((i) => i.id === state.equipped[s])?.recipe]?.effect).filter(Boolean);
 const findItem = (state, id) => {

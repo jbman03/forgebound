@@ -146,11 +146,11 @@
     "level": 8,
     "boss": true,
     "base": {
-      "STR": 21,
+      "STR": 22,
       "DEX": 8,
       "INT": 4,
       "WIS": 10,
-      "VIT": 30
+      "VIT": 32
     },
     "xp": 900,
     "gold": [
