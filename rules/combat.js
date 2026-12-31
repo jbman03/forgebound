@@ -94,6 +94,7 @@ export function startTurn(state) {
   }
   if (st.stun) {
     delete st.stun;
+    delete state.defending[actor.id];
     if (actor.boss) actor.stunImmune = true; // a boss must act once before it can be stunned again
     events.push({ kind: 'stunned', actorId: actor.id, targetId: actor.id });
     advance(state, events, actor.id);

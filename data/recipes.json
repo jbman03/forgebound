@@ -1,0 +1,338 @@
+[
+  {
+    "id": "warrior_w1",
+    "name": "Copper Sword",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "warrior",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "copper_ore": 4,
+      "greenwood": 1
+    },
+    "icon": "sword"
+  },
+  {
+    "id": "warrior_w2",
+    "name": "Iron Longsword",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "warrior",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "scrap_iron": 4,
+      "greenwood": 2,
+      "rough_hide": 2
+    },
+    "icon": "sword"
+  },
+  {
+    "id": "ranger_w1",
+    "name": "Greenwood Bow",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "ranger",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "greenwood": 4,
+      "flax": 1
+    },
+    "icon": "bow"
+  },
+  {
+    "id": "ranger_w2",
+    "name": "Silkstring Bow",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "ranger",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "greenwood": 4,
+      "spider_silk": 2,
+      "scrap_iron": 2
+    },
+    "icon": "bow"
+  },
+  {
+    "id": "mage_w1",
+    "name": "Greenwood Staff",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "mage",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "greenwood": 3,
+      "slime_gel": 2
+    },
+    "icon": "staff"
+  },
+  {
+    "id": "mage_w2",
+    "name": "Silkbound Staff",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "mage",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "greenwood": 4,
+      "slime_gel": 2,
+      "spider_silk": 2
+    },
+    "icon": "staff"
+  },
+  {
+    "id": "cleric_w1",
+    "name": "Copper Mace",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "cleric",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "copper_ore": 4,
+      "greenwood": 1
+    },
+    "icon": "mace"
+  },
+  {
+    "id": "cleric_w2",
+    "name": "Iron Mace",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "cleric",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "scrap_iron": 4,
+      "greenwood": 2,
+      "flax": 2
+    },
+    "icon": "mace"
+  },
+  {
+    "id": "rogue_w1",
+    "name": "Copper Dagger",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "rogue",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "copper_ore": 3,
+      "rough_hide": 2
+    },
+    "icon": "dagger"
+  },
+  {
+    "id": "rogue_w2",
+    "name": "Iron Fang",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "rogue",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "rough_hide": 3,
+      "spider_silk": 2
+    },
+    "icon": "dagger"
+  },
+  {
+    "id": "warden_w1",
+    "name": "Copper Spear",
+    "slot": "weapon",
+    "tier": 1,
+    "level": 1,
+    "classId": "warden",
+    "stats": {
+      "power": 4
+    },
+    "needs": {
+      "copper_ore": 3,
+      "greenwood": 2
+    },
+    "icon": "spear"
+  },
+  {
+    "id": "warden_w2",
+    "name": "Iron Pike",
+    "slot": "weapon",
+    "tier": 2,
+    "level": 5,
+    "classId": "warden",
+    "stats": {
+      "power": 9
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "greenwood": 3,
+      "rough_hide": 2
+    },
+    "icon": "spear"
+  },
+  {
+    "id": "hide_cap",
+    "name": "Hide Cap",
+    "slot": "head",
+    "tier": 1,
+    "level": 1,
+    "stats": {
+      "def": 2,
+      "mdef": 1,
+      "hp": 6
+    },
+    "needs": {
+      "rough_hide": 3,
+      "flax": 1
+    },
+    "icon": "head"
+  },
+  {
+    "id": "hide_vest",
+    "name": "Hide Vest",
+    "slot": "body",
+    "tier": 1,
+    "level": 2,
+    "stats": {
+      "def": 3,
+      "mdef": 2,
+      "hp": 12
+    },
+    "needs": {
+      "rough_hide": 4,
+      "flax": 2
+    },
+    "icon": "body"
+  },
+  {
+    "id": "hide_boots",
+    "name": "Hide Boots",
+    "slot": "feet",
+    "tier": 1,
+    "level": 1,
+    "stats": {
+      "def": 1,
+      "mdef": 1,
+      "speed": 1
+    },
+    "needs": {
+      "rough_hide": 2,
+      "flax": 1
+    },
+    "icon": "feet"
+  },
+  {
+    "id": "gel_charm",
+    "name": "Gel Charm",
+    "slot": "charm",
+    "tier": 1,
+    "level": 2,
+    "stats": {
+      "mp": 8,
+      "mdef": 1
+    },
+    "needs": {
+      "slime_gel": 3,
+      "copper_ore": 1
+    },
+    "icon": "charm"
+  },
+  {
+    "id": "iron_helm",
+    "name": "Iron Helm",
+    "slot": "head",
+    "tier": 2,
+    "level": 5,
+    "stats": {
+      "def": 4,
+      "mdef": 2,
+      "hp": 14
+    },
+    "needs": {
+      "scrap_iron": 3,
+      "rough_hide": 2
+    },
+    "icon": "head"
+  },
+  {
+    "id": "iron_mail",
+    "name": "Silk-lined Mail",
+    "slot": "body",
+    "tier": 2,
+    "level": 6,
+    "stats": {
+      "def": 6,
+      "mdef": 4,
+      "hp": 26
+    },
+    "needs": {
+      "scrap_iron": 4,
+      "spider_silk": 2,
+      "rough_hide": 2
+    },
+    "icon": "body"
+  },
+  {
+    "id": "silk_boots",
+    "name": "Silkstep Boots",
+    "slot": "feet",
+    "tier": 2,
+    "level": 5,
+    "stats": {
+      "def": 2,
+      "mdef": 2,
+      "speed": 2
+    },
+    "needs": {
+      "spider_silk": 2,
+      "rough_hide": 3
+    },
+    "icon": "feet"
+  },
+  {
+    "id": "tusk_charm",
+    "name": "Ogre-Tusk Charm",
+    "slot": "charm",
+    "tier": 2,
+    "level": 7,
+    "stats": {
+      "hp": 20,
+      "power": 3,
+      "crit": 0.03
+    },
+    "needs": {
+      "ogre_tusk": 1,
+      "spider_silk": 2,
+      "copper_ore": 3
+    },
+    "icon": "charm",
+    "notSold": true
+  }
+]

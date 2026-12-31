@@ -1,4 +1,5 @@
 // One short instruction at a time, under the HUD, with a Skip button.
+import { VIEW } from '../view.js';
 import { G, font } from '../game.js';
 import { TUTORIAL_TEXT } from '../../rules/tutorial.js';
 import { tutorialEvent } from '../tutorial.js';
@@ -6,7 +7,7 @@ import { tutorialEvent } from '../tutorial.js';
 export class TutorialOverlay {
   constructor(scene) {
     this.scene = scene;
-    const { width: W, height: H } = scene.scale.gameSize;
+    const { width: W, height: H } = VIEW;
     const Y = H - 30;
     this.box = scene.add.rectangle(W / 2, Y, 300, 34, 0x10131c, 0.92).setStrokeStyle(1, 0xf2c94c, 0.9).setScrollFactor(0).setDepth(220);
     this.title = scene.add.text(W / 2 - 142, Y - 14, 'TUTORIAL', font({ fontSize: '7px', color: '#f2c94c' })).setScrollFactor(0).setDepth(221);

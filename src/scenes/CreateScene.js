@@ -1,4 +1,5 @@
 // Character creation: name + class.
+import { VIEW } from '../view.js';
 import { G, font, frame, save } from '../game.js';
 import { newGameState } from '../../rules/save.js';
 import { cleanName } from '../../rules/names.js';
@@ -8,7 +9,7 @@ import { button } from '../ui/button.js';
 export class CreateScene extends Phaser.Scene {
   constructor() { super('Create'); }
   create() {
-    const { width: W } = this.scale.gameSize;
+    const { width: W } = VIEW;
     this.add.rectangle(0, 0, W, 270, 0x10131c).setOrigin(0);
     this.add.text(W / 2, 14, 'Create your hero', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
     this.name = '';

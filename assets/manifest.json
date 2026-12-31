@@ -84,6 +84,24 @@
   "mon_spider": 40,
   "mon_bandit0": 42,
   "mon_bandit1": 43,
-  "mon_bandit": 42
+  "mon_bandit": 42,
+  "mon_ogre0": 44,
+  "mon_ogre1": 45,
+  "mon_ogre": 44,
+  "node_copper_ore": 46,
+  "node_greenwood": 47,
+  "node_flax": 48,
+  "anvil": 49,
+  "crate": 50,
+  "icon_sword": 51,
+  "icon_bow": 52,
+  "icon_staff": 53,
+  "icon_mace": 54,
+  "icon_dagger": 55,
+  "icon_spear": 56,
+  "icon_head": 57,
+  "icon_body": 58,
+  "icon_feet": 59,
+  "icon_charm": 60
  }
 }

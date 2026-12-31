@@ -1,0 +1,49 @@
+[
+  {
+    "id": "copper_ore",
+    "name": "Copper Ore",
+    "source": "Mined from copper rocks",
+    "price": 7
+  },
+  {
+    "id": "greenwood",
+    "name": "Greenwood",
+    "source": "Cut from fallen logs",
+    "price": 6
+  },
+  {
+    "id": "flax",
+    "name": "Flax",
+    "source": "Picked from flax plants",
+    "price": 6
+  },
+  {
+    "id": "rough_hide",
+    "name": "Rough Hide",
+    "source": "Dropped by rats and spiders",
+    "price": 7
+  },
+  {
+    "id": "slime_gel",
+    "name": "Slime Gel",
+    "source": "Dropped by slimes",
+    "price": 7
+  },
+  {
+    "id": "spider_silk",
+    "name": "Spider Silk",
+    "source": "Dropped by thicket spiders",
+    "price": 14
+  },
+  {
+    "id": "scrap_iron",
+    "name": "Scrap Iron",
+    "source": "Dropped by bandits",
+    "price": 14
+  },
+  {
+    "id": "ogre_tusk",
+    "name": "Ogre Tusk",
+    "source": "Dropped by Grask One-Eye"
+  }
+]

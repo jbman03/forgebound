@@ -1,4 +1,5 @@
 // Skills screen: the class's six skills, unlock levels, ranks, and rank-up with skill points.
+import { VIEW } from '../view.js';
 import { G, classOf, font, save } from '../game.js';
 import { rankOf, rankUp, MAX_RANK } from '../../rules/skills.js';
 import { tutorialEvent } from '../tutorial.js';
@@ -14,7 +15,7 @@ export class SkillsScene extends Phaser.Scene {
   }
   draw() {
     this.children.removeAll(true);
-    const { width: W, height: H } = this.scale.gameSize;
+    const { width: W, height: H } = VIEW;
     const cls = classOf(), byId = Object.fromEntries(G.data.skills.map((s) => [s.id, s]));
     this.add.rectangle(0, 0, W, H, 0x05060a, 0.85).setOrigin(0).setInteractive();
     this.add.rectangle(W / 2, H / 2, 456, 258, 0x10131c).setStrokeStyle(2, 0xd8b45a);

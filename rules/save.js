@@ -2,6 +2,7 @@ import { MAX_RANK } from './skills.js';
 import { TUTORIAL_STEPS } from './tutorial.js';
 // Versioned game saves and portable save codes. No storage access here.
 import { emptyAlloc } from './stats.js';
+import { emptyCraftState, craftStateProblem } from './crafting.js';
 
 export const SAVE_VERSION = 1;
 
@@ -17,7 +18,8 @@ export function newGameState({ name, classId, seed, now = Date.now() }) {
     respawn: { zone: 'greenvale', x: null, y: null }, // null = zone's inn
     settings: { timedTaps: 'on' },
     rngState: seed >>> 0 || 1,
-    path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0 },
+    path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
+    ...emptyCraftState(),
     createdAt: now, updatedAt: now,
   };
 }
@@ -46,7 +48,9 @@ function validate(o, classIds) {
   if (!isObj(o.settings) || !['on', 'off'].includes(o.settings.timedTaps)) bad('settings');
   if (!isNum(o.rngState, 0)) bad('rngState');
   const p = o.path;
-  if (!isObj(p) || !isObj(p.kills) || !isObj(p.weapons) || !isNum(p.damageTaken, 0) || !isNum(p.damageAvoided, 0)) bad('path');
+  if (!isObj(p) || !isObj(p.kills) || !isObj(p.weapons) || !isNum(p.damageTaken, 0) || !isNum(p.damageAvoided, 0)
+    || !isObj(p.crafts) || !isNum(p.gathered, 0)) bad('path');
+  const craftBad = craftStateProblem(o); if (craftBad) bad(craftBad);
 }
 
 export function migrate(obj, { classIds } = {}) {
@@ -58,6 +62,9 @@ export function migrate(obj, { classIds } = {}) {
   if (obj.skillRanks === undefined) obj.skillRanks = {};
   if (obj.tutorial === undefined) obj.tutorial = 'done'; // existing players skip the new tutorial
   if (obj.tutorialStep === undefined) obj.tutorialStep = obj.tutorial === 'active' ? 'move' : 'done';
+  for (const [k, v] of Object.entries(emptyCraftState())) if (obj[k] === undefined) obj[k] = v; // M3
+  if (isObj(obj.path) && obj.path.crafts === undefined) obj.path.crafts = {};
+  if (isObj(obj.path) && obj.path.gathered === undefined) obj.path.gathered = 0;
   validate(obj, classIds);
   return obj;
 }

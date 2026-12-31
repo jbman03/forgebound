@@ -1,0 +1,234 @@
+// One window for the hero sheet, gear, materials, the forge and the general store.
+import { G, classOf, playerStats, frame, font, save, GRADE_COLOR } from '../game.js';
+import { deriveStats } from '../../rules/stats.js';
+import { createRng } from '../../rules/rng.js';
+import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
+import * as C from '../../rules/crafting.js';
+import * as S from '../../rules/shop.js';
+import { button } from '../ui/button.js';
+import { timingBar } from '../ui/TimingBar.js';
+
+const TABS = { hero: ['Hero', 'Gear', 'Materials'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store' };
+const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit' };
+const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
+
+const statText = (st) => Object.entries(st).map(([k, v]) => `+${k === 'crit' ? `${Math.round(v * 100)}%` : v} ${LABEL[k] || k}`).join('  ');
+
+export class TownScene extends Phaser.Scene {
+  constructor() { super('Town'); }
+
+  create({ mode = 'hero', tab } = {}) {
+    this.mode = mode; this.tab = tab || TABS[mode][0];
+    this.sel = null; this.page = 0; this.prefer = 'best'; this.msg = ''; this.busy = false; this.armed = null; this.result = null;
+    this.rng = createRng((G.state.rngState ^ Date.now()) >>> 0);
+    this.input.keyboard.on('keydown-ESC', () => this.close());
+    this.draw();
+  }
+
+  close() {
+    if (this.busy) return;
+    save(); this.scene.stop(); this.scene.resume('World');
+  }
+
+  t(x, y, s, o = {}) { return this.add.text(x, y, s, font({ fontSize: '9px', ...o })); }
+  btn(x, y, w, label, fn, enabled = true) { return button(this, x, y, w, 20, label, () => { if (!this.busy) fn(); }, { enabled, size: '9px' }); }
+  // Run a rules change; a refused one shows its reason instead of breaking the screen.
+  act(fn) {
+    this.bad = false;
+    try { fn(); save(); } catch (e) { this.msg = e.message; this.bad = true; }
+    this.armed = null; this.draw();
+  }
+  title(item) { return `${G.data.recipesById[item.recipe].name}${item.plus ? ` +${item.plus}` : ''}`; }
+
+  draw() {
+    this.children.removeAll(true);
+    this.add.rectangle(0, 0, 480, 270, 0x05060a, 0.85).setOrigin(0).setInteractive();
+    this.add.rectangle(240, 135, 472, 262, 0x10131c).setStrokeStyle(2, 0xd8b45a);
+    this.t(LX, 9, TITLE[this.mode], { fontSize: '12px', color: '#f2c94c' });
+    this.t(400, 11, `${G.state.gold} gold`, { color: '#f2c94c' }).setOrigin(1, 0);
+    this.btn(438, 16, 56, 'Close', () => this.close());
+    TABS[this.mode].forEach((name, i) => {
+      const b = this.btn(LX + 47 + i * 98, 38, 94, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
+      if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
+    });
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(),
+      'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
+    if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
+    if (this.result) this.drawResult();
+  }
+
+  // Left-hand list. rows: [{ key, icon, text, color }]
+  list(rows, empty) {
+    if (!rows.length) { this.t(LX, 60, empty, { color: DIM, wordWrap: { width: 185 } }); return null; }
+    if (!rows.some((r) => r.key === this.sel)) this.sel = rows[0].key;
+    const pages = Math.ceil(rows.length / PAGE); this.page = Math.min(this.page, pages - 1);
+    rows.slice(this.page * PAGE, (this.page + 1) * PAGE).forEach((r, i) => {
+      const y = 62 + i * 20, on = r.key === this.sel;
+      const bg = this.add.rectangle(LX, y, 190, 19, on ? 0x3a4160 : 0x1a1d29).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+      if (on) bg.setStrokeStyle(1, 0xf2c94c);
+      bg.on('pointerdown', () => { if (this.busy || this.result) return; this.sel = r.key; this.msg = ''; this.armed = null; this.draw(); });
+      if (r.icon) this.add.sprite(LX + 10, y, 'sprites', frame(`icon_${r.icon}`));
+      this.t(LX + 21, y, r.text, { fontSize: '8px', color: r.color }).setOrigin(0, 0.5);
+    });
+    if (pages > 1) {
+      this.btn(LX + 24, 250, 46, 'Prev', () => { this.page = (this.page + pages - 1) % pages; this.draw(); });
+      this.t(LX + 95, 250, `${this.page + 1} / ${pages}`, { color: DIM }).setOrigin(0.5);
+      this.btn(LX + 166, 250, 46, 'Next', () => { this.page = (this.page + 1) % pages; this.draw(); });
+    }
+    return this.sel;
+  }
+
+  drawHero() {
+    const s = G.state, cls = classOf(), full = playerStats(), bare = deriveStats(cls, s.level, s.alloc), max = s.level >= LEVEL_CAP;
+    this.add.sprite(46, 92, 'sprites', frame(`hero_${cls.id}_down0`)).setScale(3.5);
+    this.t(86, 60, s.name, { fontSize: '12px' });
+    this.t(86, 76, `Level ${s.level} ${cls.name}`, { fontSize: '14px', color: '#f2c94c' });
+    this.add.rectangle(86, 102, 190, 12, 0x2a2410).setOrigin(0, 0.5).setStrokeStyle(1, 0x8a7a4a);
+    this.add.rectangle(86, 102, 190 * (max ? 1 : s.xp / XP_PER_LEVEL), 12, 0xf2c94c).setOrigin(0, 0.5);
+    this.t(86, 111, max ? 'Highest level in this version' : `${s.xp} / ${XP_PER_LEVEL} XP.  ${XP_PER_LEVEL - s.xp} to go.`);
+    const next = cls.skills.map((id) => G.data.skills.find((k) => k.id === id)).find((k) => k.unlock > s.level);
+    this.t(14, 132, max ? '' : `Next level: ${cls.mainStats.map((m) => `+1 ${m}`).join(', ')}, more HP, a full heal and 1 skill point.`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 270 } });
+    this.t(14, 156, next ? `Next skill: ${next.name} at level ${next.unlock}.` : 'All skills learned.', { fontSize: '8px', color: '#9ad08a' });
+    this.t(14, 176, `Gathering level ${C.profLevel(s.professions.gathering)}: better quality finds`, { fontSize: '8px' });
+    this.t(14, 189, `Smithing level ${C.profLevel(s.professions.smithing)}: better forging odds`, { fontSize: '8px' });
+    this.btn(74, 226, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
+    this.t(300, 60, 'Stats', { color: '#f2c94c' }); this.t(466, 60, 'from gear', { fontSize: '8px', color: DIM }).setOrigin(1, 0);
+    const rows = [['Max HP', 'maxHp'], ['Max MP', 'maxMp'], ['Attack', 'atk'], ['Magic', 'matk'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'speed'], ['Crit', 'crit']];
+    rows.forEach(([label, k], i) => {
+      const y = 78 + i * 18, pct = (v) => (k === 'crit' ? `${Math.round(v * 1000) / 10}%` : `${v}`), d = full[k] - bare[k];
+      this.t(300, y, label); this.t(412, y, pct(full[k])).setOrigin(1, 0);
+      if (d > 0.0001) this.t(466, y, `+${pct(d)}`, { color: '#7cdb7c' }).setOrigin(1, 0);
+    });
+  }
+
+  drawMaterials() {
+    this.t(LX, 58, 'Material', { color: '#f2c94c' });
+    C.QUALITIES.forEach((q, i) => this.t(166 + i * 48, 58, q, { fontSize: '8px', color: GRADE_COLOR[i] }).setOrigin(1, 0));
+    G.data.materials.forEach((m, r) => {
+      const y = 76 + r * 20, row = G.state.materials[m.id] || [0, 0, 0, 0];
+      this.t(LX, y, m.name);
+      row.forEach((n, i) => this.t(166 + i * 48, y, `${n}`, { color: n ? GRADE_COLOR[i] : '#4a4a55' }).setOrigin(1, 0));
+      this.t(326, y, m.source, { fontSize: '7px', color: DIM, wordWrap: { width: 142 } });
+    });
+  }
+
+  needsText(needs, x, y) {
+    Object.entries(needs).forEach(([id, n], i) => {
+      const have = C.haveMaterial(G.state, id);
+      this.t(x, y + i * 12, `${G.data.materialsById[id].name}  ${have}/${n}`, { color: have >= n ? '#9ad08a' : '#ff9a8a' });
+    });
+    return y + Object.keys(needs).length * 12;
+  }
+  worn(slot) { return G.state.items.find((i) => i.id === G.state.equipped[slot]); }
+  wornLine(slot, y, except) {
+    const w = this.worn(slot);
+    if (w && w.id === except) return;
+    this.t(RX, y, w ? `Wearing: ${this.title(w)}  ${statText(C.itemStats(w, G.data.recipesById[w.recipe]))}` : 'Wearing: nothing in this slot', { fontSize: '8px', color: DIM, wordWrap: { width: 252 } });
+  }
+
+  drawForge() {
+    const mine = G.data.recipes.filter((r) => !r.classId || r.classId === G.state.classId).sort((a, b) => a.tier - b.tier);
+    const id = this.list(mine.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: C.craftProblem(G.state, r, this.prefer) ? '#8a8a92' : '#f1e6c8' })), '');
+    const r = G.data.recipesById[id];
+    this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
+    this.t(RX, 74, `${r.slot}, level ${r.level}.  ${statText(r.stats)}`, { fontSize: '8px' });
+    this.wornLine(r.slot, 86);
+    const y = this.needsText(r.needs, RX, 112);
+    this.btn(RX + 78, y + 14, 156, `Use: ${this.prefer === 'best' ? 'best quality first' : 'lowest quality first'}`, () => { this.prefer = this.prefer === 'best' ? 'lowest' : 'best'; this.draw(); });
+    const pick = C.pickMaterials(G.state, r.needs, this.prefer), problem = C.craftProblem(G.state, r, this.prefer);
+    if (pick) {
+      const ch = C.gradeChances({ avg: pick.avg, smithing: C.profLevel(G.state.professions.smithing) });
+      this.t(RX, y + 29, 'Odds with average hammering:', { fontSize: '8px', color: DIM });
+      ch.forEach((p, i) => this.t(RX + i * 64, y + 41, `${C.GRADES[i]}\n${Math.round(p * 100)}%`, { fontSize: '8px', color: GRADE_COLOR[i] }));
+    }
+    this.btn(RX + 126, 228, 252, problem || 'Forge it', () => this.forge(r), !problem);
+  }
+
+  async forge(recipe) {
+    if (this.busy) return;
+    this.busy = true; this.msg = '';
+    const setting = G.state.settings.timedTaps, taps = [];
+    try {
+      for (let i = 1; i <= 3; i++) {
+        taps.push(await timingBar(this, { setting, label: `Hammer strike ${i} of 3: tap in the GREEN`, color: 0xff9a3c }));
+        if (setting !== 'off') await new Promise((ok) => this.time.delayedCall(650, ok));
+      }
+      const { state, item } = C.craft(G.state, recipe, { prefer: this.prefer, anvil: C.anvilScore(taps), rng: this.rng });
+      G.state = state; save(); this.result = item;
+    } catch (e) { this.msg = e.message; this.bad = true; }
+    this.busy = false; this.draw();
+  }
+
+  drawResult() {
+    const item = this.result, r = G.data.recipesById[item.recipe], done = () => { this.result = null; this.draw(); };
+    this.add.rectangle(0, 0, 480, 270, 0x05060a, 0.7).setOrigin(0).setInteractive();
+    this.add.rectangle(240, 135, 300, 140, 0x10131c).setStrokeStyle(2, Phaser.Display.Color.HexStringToColor(GRADE_COLOR[item.grade]).color);
+    this.add.sprite(240, 88, 'sprites', frame(`icon_${r.icon}`)).setScale(2);
+    this.t(240, 116, `${C.GRADES[item.grade]} ${r.name}`, { fontSize: '13px', color: GRADE_COLOR[item.grade] }).setOrigin(0.5);
+    this.t(240, 142, statText(C.itemStats(item, r)), { align: 'center', wordWrap: { width: 280 } }).setOrigin(0.5);
+    this.btn(175, 184, 110, 'Wear it', () => { this.result = null; this.act(() => { G.state = C.equip(G.state, item.id, G.data.recipesById); }); });
+    this.btn(305, 184, 110, 'Keep in bag', done);
+  }
+
+  drawGear() {
+    const selling = this.tab === 'Sell', byId = G.data.recipesById;
+    const items = G.state.items.filter((i) => byId[i.recipe] && !(selling && C.isEquipped(G.state, i.id)))
+      .sort((a, b) => C.isEquipped(G.state, b.id) - C.isEquipped(G.state, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot) || b.id - a.id);
+    const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(G.state, i.id) ? '  (worn)' : ''}`, color: GRADE_COLOR[i.grade] })),
+      selling ? 'Nothing to sell. Gear you are wearing is not listed.' : 'No gear yet. Forge some at the FORGE, or buy some at the STORE, both in Millbrook.');
+    if (id == null) return;
+    const item = G.state.items.find((i) => i.id === id), r = byId[item.recipe], on = C.isEquipped(G.state, id);
+    this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
+    this.t(RX, 74, `${C.GRADES[item.grade]} ${r.slot}, level ${r.level}`, { fontSize: '8px', color: DIM });
+    this.t(RX, 87, statText(C.itemStats(item, r)), { wordWrap: { width: 252 } });
+    this.wornLine(r.slot, 112, id);
+    if (selling) {
+      this.confirmBtn(RX + 126, 228, 252, 'sell', `Sell for ${S.sellPrice(item, r)} gold`, () => { G.state = S.sell(G.state, id, byId); });
+      return;
+    }
+    const low = G.state.level < r.level;
+    this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${r.level}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
+    if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
+    if (!on) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
+    if (item.plus >= C.MAX_PLUS) { this.t(RX, 172, 'Fully upgraded (+5).', { color: '#f2c94c' }); return; }
+    const cost = C.upgradeCost(item, r), problem = C.upgradeProblem(G.state, id, byId);
+    this.t(RX, 168, `Upgrade to +${item.plus + 1}:  ${statText(C.itemStats({ ...item, plus: item.plus + 1 }, r))}`, { fontSize: '8px', wordWrap: { width: 252 } });
+    this.t(RX, 192, `Cost: ${cost.gold} gold`, { color: G.state.gold >= cost.gold ? '#9ad08a' : '#ff9a8a' }); this.needsText(cost.needs, RX + 110, 192);
+    this.btn(RX + 126, 228, 252, problem || `Upgrade to +${item.plus + 1}`, () => this.act(() => { G.state = C.upgrade(G.state, id, byId); this.msg = 'Upgraded!'; }), !problem);
+  }
+
+  // Selling and salvaging can't be undone, so they take a second tap.
+  confirmBtn(x, y, w, key, label, fn) {
+    this.btn(x, y, w, this.armed === key ? 'Tap again to confirm' : label, () => { if (this.armed === key) this.act(fn); else { this.armed = key; this.draw(); } });
+  }
+
+  drawBuyGear() {
+    const rows = S.shopRecipes(G.data.recipes, G.state.classId).sort((a, b) => a.tier - b.tier);
+    const id = this.list(rows.map((r) => ({ key: r.id, icon: r.icon, text: `${r.name}  Lv ${r.level}`, color: G.state.gold >= S.gearPrice(r, 0) ? '#f1e6c8' : '#8a8a92' })), '');
+    const r = G.data.recipesById[id];
+    this.t(RX, 58, r.name, { fontSize: '12px', color: '#f2c94c' });
+    this.t(RX, 74, `${r.slot}, needs level ${r.level}`, { fontSize: '8px', color: DIM });
+    this.t(RX, 87, statText(r.stats));
+    this.wornLine(r.slot, 104);
+    this.t(RX, 134, 'Uncommon gear is stronger and has 1 bonus stat.\nOnly the forge can make Rare and Epic gear.', { fontSize: '8px', color: DIM });
+    [0, 1].forEach((g) => {
+      const why = S.buyGearProblem(G.state, r, g);
+      this.btn(RX + 126, 178 + g * 28, 252, `${C.GRADES[g]}: ${S.gearPrice(r, g)} gold${why ? ` (${why.toLowerCase()})` : ''}`, () => this.act(() => {
+        const x = S.buyGear(G.state, r, g, this.rng); G.state = x.state; this.result = G.state.level >= r.level ? x.item : null; this.msg = `Bought ${r.name}.`;
+      }), !why);
+    });
+  }
+
+  drawBuyMaterials() {
+    this.t(LX, 58, 'Material', { color: '#f2c94c' }); this.t(150, 58, 'You have', { fontSize: '8px', color: DIM }).setOrigin(0.5, 0);
+    S.shopMaterials(G.data.materials).forEach((m, i) => {
+      const y = 84 + i * 24;
+      this.t(LX, y, m.name).setOrigin(0, 0.5); this.t(150, y, `${C.haveMaterial(G.state, m.id)}`).setOrigin(0.5);
+      S.SHOP_QUALITIES.forEach((q, k) => {
+        const p = S.materialPrice(m, q);
+        this.btn(248 + k * 138, y, 130, `${C.QUALITIES[q]}: ${p} gold`, () => this.act(() => { G.state = S.buyMaterial(G.state, m, q); this.msg = `Bought 1 ${C.QUALITIES[q]} ${m.name}.`; }), G.state.gold >= p);
+      });
+    });
+  }
+}

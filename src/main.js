@@ -6,14 +6,16 @@ import { BattleScene } from './scenes/BattleScene.js';
 import { SettingsScene } from './scenes/SettingsScene.js';
 import { CreditsScene } from './scenes/CreditsScene.js';
 import { SkillsScene } from './scenes/SkillsScene.js';
+import { TownScene } from './scenes/TownScene.js';
+import { useView, VIEW, ZOOM } from './view.js';
 import { G } from './game.js';
 
 const game = new Phaser.Game({
-  type: Phaser.AUTO, parent: 'game', width: 480, height: 270, pixelArt: true, backgroundColor: '#0b0d14',
+  type: Phaser.AUTO, parent: 'game', width: VIEW.width * ZOOM, height: VIEW.height * ZOOM, pixelArt: true, backgroundColor: '#0b0d14',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { debug: false } },
   input: { activePointers: 3 },
-  scene: [BootScene, TitleScene, CreateScene, WorldScene, BattleScene, SettingsScene, CreditsScene, SkillsScene],
+  scene: [BootScene, TitleScene, CreateScene, WorldScene, BattleScene, SettingsScene, CreditsScene, SkillsScene, TownScene].map(useView),
 });
 
 // Portrait guard: on touch screens held upright, show a prompt and pause the game.

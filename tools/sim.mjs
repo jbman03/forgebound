@@ -4,16 +4,26 @@ import { readFileSync } from 'node:fs';
 import { createRng } from '../rules/rng.js';
 import { deriveStats, emptyAlloc } from '../rules/stats.js';
 import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
+import { gearTotals } from '../rules/crafting.js';
 import { unlockedSkills } from '../rules/skills.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
-export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json') };
+export const DATA = { classes: load('data/classes.json'), monsters: load('data/monsters.json'), skills: load('data/skills.json'), recipes: load('data/recipes.json') };
+const RECIPES = Object.fromEntries(DATA.recipes.map((r) => [r.id, r]));
+
+// Best gear a class can wear at this level, all at one grade and upgrade (no extra bonuses). Skips the boss's own charm.
+export function kit(classId, level, grade = 0, plus = 0) {
+  const equipped = {}, items = [];
+  DATA.recipes.filter((r) => r.level <= level && r.id !== 'tusk_charm' && (!r.classId || r.classId === classId)).sort((a, b) => a.level - b.level)
+    .forEach((r, id) => { items.push({ id, recipe: r.id, grade, plus, affixes: [] }); equipped[r.slot] = id; });
+  return gearTotals({ items, equipped }, RECIPES);
+}
 const SK = Object.fromEntries(DATA.skills.map((s) => [s.id, s]));
 
-export function hero(cls, level) {
+export function hero(cls, level, gear = {}) {
   const alloc = emptyAlloc();
   for (const m of cls.mainStats) alloc[m] += level - 1;
-  const stats = deriveStats(cls, level, alloc);
+  const stats = deriveStats(cls, level, alloc, gear);
   return { id: 'hero', name: cls.name, side: 'player', level, stats, hp: stats.maxHp, mp: stats.maxMp,
     skills: unlockedSkills(cls, level, SK).map((s) => s.id) };
 }
@@ -21,13 +31,13 @@ export function hero(cls, level) {
 export function enemy(monsterId, i) {
   const def = DATA.monsters.find((m) => m.id === monsterId);
   const stats = deriveStats(def, def.level);
-  return { id: `e${i}`, name: def.name, side: 'enemy', level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
+  return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }
 
-export function fight(classId, level, pack, seed) {
+export function fight(classId, level, pack, seed, gear) {
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
-  const b = createBattle({ player: hero(cls, level), enemies: pack.map(enemy), rng, skills: DATA.skills });
+  const b = createBattle({ player: hero(cls, level, gear), enemies: pack.map(enemy), rng, skills: DATA.skills });
   let heroTurns = 0;
   for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {
     if (!startTurn(b).canAct) continue;
@@ -44,9 +54,9 @@ export function fight(classId, level, pack, seed) {
   return { result: battleResult(b), heroTurns, hpLeft: b.combatants[0].hp / b.combatants[0].stats.maxHp };
 }
 
-export function winRate(classId, level, pack, n = 200) {
+export function winRate(classId, level, pack, n = 200, gear = {}) {
   let wins = 0, turns = 0;
-  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919); if (r.result === 'won') wins++; turns += r.heroTurns; }
+  for (let s = 1; s <= n; s++) { const r = fight(classId, level, pack, s * 7919, gear); if (r.result === 'won') wins++; turns += r.heroTurns; }
   return { win: wins / n, avgTurns: turns / n };
 }
 

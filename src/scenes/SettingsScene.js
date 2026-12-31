@@ -1,4 +1,5 @@
 // In-game menu over the world: resume, timed taps, save, export, quit.
+import { VIEW } from '../view.js';
 import { G, font, save } from '../game.js';
 import { exportCode } from '../../rules/save.js';
 import { domPrompt, copyText } from '../ui/dom.js';
@@ -9,14 +10,15 @@ export class SettingsScene extends Phaser.Scene {
   constructor() { super('Settings'); }
   create({ from = 'World' } = {}) {
     this.from = from;
-    const { width: W, height: H } = this.scale.gameSize;
+    const { width: W, height: H } = VIEW;
     this.add.rectangle(0, 0, W, H, 0x05060a, 0.78).setOrigin(0).setInteractive();
     this.add.rectangle(W / 2, H / 2, 220, 262, 0x10131c).setStrokeStyle(2, 0xd8b45a);
     this.add.text(W / 2, 18, 'Menu', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
     const s = G.state.settings;
-    let y = 40;
-    const add = (label, fn) => { const b = button(this, W / 2, y, 180, 24, label, () => fn(b)); y += 30; return b; };
+    let y = 38;
+    const add = (label, fn) => { const b = button(this, W / 2, y, 180, 22, label, () => fn(b)); y += 27; return b; };
     add('Resume', () => this.close());
+    add('Hero, gear & materials', () => { this.scene.stop(); this.scene.launch('Town', { mode: 'hero' }); });
     add(`Skills${G.state.skillPoints ? ` (${G.state.skillPoints} pt)` : ''}`, () => { this.scene.stop(); this.scene.launch('Skills', { from: this.from }); });
     add(`Timed taps: ${s.timedTaps === 'on' ? 'On' : 'Off'}`, (b) => {
       s.timedTaps = s.timedTaps === 'on' ? 'off' : 'on'; save();

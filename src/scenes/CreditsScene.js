@@ -1,3 +1,4 @@
+import { VIEW } from '../view.js';
 import { font } from '../game.js';
 import { button } from '../ui/button.js';
 
@@ -13,7 +14,7 @@ const LINES = [
 export class CreditsScene extends Phaser.Scene {
   constructor() { super('Credits'); }
   create() {
-    const { width: W } = this.scale.gameSize;
+    const { width: W } = VIEW;
     this.add.rectangle(0, 0, W, 270, 0x10131c).setOrigin(0);
     this.add.text(W / 2, 40, LINES.join('\n'), font({ fontSize: '10px', align: 'center', lineSpacing: 4 })).setOrigin(0.5, 0);
     button(this, W / 2, 236, 120, 26, 'Back', () => this.scene.start('Title'));

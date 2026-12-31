@@ -1,7 +1,9 @@
 // Greenvale exploration: tile map, free movement, roaming monsters, encounters.
+import { VIEW, ZOOM } from '../view.js';
 import { G, classOf, monsterOf, frame, save, playerHp, font } from '../game.js';
 import { classifyEncounter, gatherPack, shouldChase } from '../world/encounter.js';
 import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
+import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -39,7 +41,11 @@ export class WorldScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true).setDepth(10);
     this.facing = 'down';
     this.physics.add.collider(this.player, this.layer);
-    this.cameras.main.startFollow(this.player, true, 0.15, 0.15).setBounds(0, 0, zone.width * 16, zone.height * 16).setRoundPixels(true);
+    this.cameras.main.setOrigin(0, 0); // zoom from the corner so fixed HUD items keep their grid positions
+    this.layer.skipCull = true;
+    this.followPlayer(true);
+
+    this.buildPlaces();
 
     // monsters
     this.monsters = [];
@@ -49,9 +55,12 @@ export class WorldScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.monGroup, (_p, m) => this.onContact(m.getData('mon')));
 
     // input
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC');
+    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,ESC,C,G,K');
     this.keys.SPACE.on('down', () => this.attack());
     this.keys.J.on('down', () => this.attack());
+    this.keys.C.on('down', () => this.openTown('hero'));
+    this.keys.G.on('down', () => this.openTown('hero', 'Gear'));
+    this.keys.K.on('down', () => this.openSkills());
     this.keys.ESC.on('down', () => this.openMenu());
     this.touch = new TouchControls(this, { onAction: () => this.attack() });
     this.lastAttackAt = -9999;
@@ -61,7 +70,7 @@ export class WorldScene extends Phaser.Scene {
     this.tutorial = new TutorialOverlay(this);
     this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    const onResume = (_s, data) => this.onBattleEnd(data);
+    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); this.onBattleEnd(data); };
     this.events.on('resume', onResume);
     this.events.once('shutdown', () => {
       this.autosave();
@@ -70,6 +79,14 @@ export class WorldScene extends Phaser.Scene {
       this.touch.destroy();
     });
     this.zoneBanner(zone.name);
+  }
+
+  followPlayer(snap = false) {
+    const cam = this.cameras.main, z = this.zone, k = snap ? 1 : 0.15;
+    const goal = (v, half, max) => Math.min(Math.max(v - half, 0), max - half * 2);
+    const x = goal(this.player.x, VIEW.width / 2, z.width * 16), y = goal(this.player.y, VIEW.height / 2, z.height * 16);
+    this.cam = snap || !this.cam ? { x, y } : { x: this.cam.x + (x - this.cam.x) * k, y: this.cam.y + (y - this.cam.y) * k };
+    cam.setScroll(Math.round(this.cam.x * ZOOM) / ZOOM, Math.round(this.cam.y * ZOOM) / ZOOM);
   }
 
   makeAnims(key) {
@@ -106,6 +123,7 @@ export class WorldScene extends Phaser.Scene {
       s.play(this.monAnim(def.sprite)).setDepth(9);
       const mon = { id: `${sp.packId}_${i}_${this.time.now}`, packId: sp.packId, def, sprite: s, alive: true, spawn: sp, nextTurn: 0,
         get x() { return s.x; }, get y() { return s.y; } };
+      if (def.boss) { s.setScale(1.5); mon.label = this.add.text(s.x, s.y - 12, `${def.name}  Lv ${def.level}`, font({ fontSize: '7px', color: '#ff9a7a', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12); }
       s.setData('mon', mon);
       this.monsters.push(mon);
     }
@@ -113,40 +131,110 @@ export class WorldScene extends Phaser.Scene {
 
   buildHud() {
     const hud = this.hud = this.add.container(0, 0).setScrollFactor(0).setDepth(200);
-    hud.add(this.add.rectangle(4, 4, 168, 38, 0x000000, 0.55).setOrigin(0));
-    this.hudName = this.add.text(8, 5, '', font()); hud.add(this.hudName);
-    this.hudGold = this.add.text(168, 6, '', font({ fontSize: '8px', color: '#f2c94c' })).setOrigin(1, 0); hud.add(this.hudGold);
+    hud.add(this.add.rectangle(4, 4, 184, 54, 0x000000, 0.55).setOrigin(0));
+    this.hudLevel = this.add.text(8, 4, '', font({ fontSize: '14px', color: '#f2c94c' })); hud.add(this.hudLevel);
+    this.hudName = this.add.text(56, 7, '', font()); hud.add(this.hudName);
+    this.hudGold = this.add.text(184, 8, '', font({ fontSize: '8px', color: '#f2c94c' })).setOrigin(1, 0); hud.add(this.hudGold);
     const bar = (y, h, back, color, label) => {
-      hud.add(this.add.text(8, y - 2, label, font({ fontSize: '6px', color: '#a8a8b0' })));
+      hud.add(this.add.text(8, y - 2, label, font({ fontSize: '7px', color: '#a8a8b0' })));
       hud.add(this.add.rectangle(22, y, 80, h, back).setOrigin(0));
       const r = this.add.rectangle(22, y, 80, h, color).setOrigin(0); hud.add(r);
-      const t = this.add.text(106, y - 2, '', font({ fontSize: '6px', color: '#d8cfb0' })); hud.add(t);
+      const t = this.add.text(106, y - 2, '', font({ fontSize: '8px', color: '#d8cfb0' })); hud.add(t);
       return { r, t };
     };
-    this.hpBar = bar(19, 4, 0x3a0d0d, 0xd84a3a, 'HP');
-    this.mpBar = bar(26, 3, 0x0d1a3a, 0x4a8ce6, 'MP');
-    this.xpBar = bar(33, 3, 0x2a2410, 0xf2c94c, 'XP');
-    const menu = this.add.text(this.scale.gameSize.width - 6, 6, 'MENU', font({ backgroundColor: '#00000088', padding: { x: 4, y: 2 } }))
+    this.hpBar = bar(25, 5, 0x3a0d0d, 0xd84a3a, 'HP');
+    this.mpBar = bar(34, 4, 0x0d1a3a, 0x4a8ce6, 'MP');
+    this.xpBar = bar(44, 8, 0x2a2410, 0xf2c94c, 'XP');
+    const menu = this.add.text(VIEW.width - 6, 6, 'MENU', font({ backgroundColor: '#00000088', padding: { x: 4, y: 2 } }))
       .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
     menu.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.menuTapped = true; this.openMenu(); });
+    this.pts = this.add.text(VIEW.width - 48, 6, 'HERO', font({ backgroundColor: '#00000088', color: '#f2c94c', padding: { x: 4, y: 2 } }))
+      .setOrigin(1, 0).setScrollFactor(0).setDepth(201).setInteractive({ useHandCursor: true });
+    this.pts.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.openTown('hero'); });
+    if (!this.sys.game.device.input.touch) this.add.text(VIEW.width - 6, 24, 'C hero  G gear  K skills', font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(1, 0).setScrollFactor(0).setDepth(201);
     this.refreshHud();
   }
 
   refreshHud() {
     const h = playerHp();
-    this.hudName.setText(`${G.state.name}  Lv ${G.state.level}`);
+    this.hudName.setText(G.state.name);
+    this.hudLevel.setText(`Lv ${G.state.level}`);
+    this.pts?.setText(G.state.skillPoints ? `HERO (${G.state.skillPoints})` : 'HERO');
     this.hudGold.setText(`${G.state.gold}g`);
     this.hpBar.r.width = Math.max(0, 80 * (h.hp / h.maxHp)); this.hpBar.t.setText(`${h.hp}/${h.maxHp}`);
     this.mpBar.r.width = Math.max(0, 80 * (h.mp / h.maxMp)); this.mpBar.t.setText(`${h.mp}/${h.maxMp}`);
     const need = xpToNext(G.state.level), max = G.state.level >= LEVEL_CAP;
     this.xpBar.r.width = max ? 80 : 80 * Math.min(1, G.state.xp / need);
-    this.xpBar.t.setText(max ? 'MAX' : `${G.state.xp}/${need}`);
+    this.xpBar.t.setText(max ? 'MAX' : `${G.state.xp}/${need} XP`);
   }
 
   zoneBanner(text, y = 40) {
-    const t = this.add.text(this.scale.gameSize.width / 2, y, text, font({ fontSize: '14px', backgroundColor: '#00000099', padding: { x: 8, y: 4 } }))
+    this.banner?.destroy();
+    const t = this.banner = this.add.text(VIEW.width / 2, y, text, font({ fontSize: '12px', align: 'center', backgroundColor: '#000000bb', padding: { x: 8, y: 4 }, wordWrap: { width: 330 } }))
       .setOrigin(0.5).setScrollFactor(0).setDepth(210);
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 700, onComplete: () => t.destroy() });
+  }
+
+  openTown(mode, tab) {
+    if (this.inBattle || !this.scene.isActive()) return;
+    this.player.setVelocity(0, 0);
+    this.autosave();
+    this.scene.pause();
+    this.scene.launch('Town', { mode, tab });
+  }
+
+  openSkills() {
+    if (this.inBattle || !this.scene.isActive()) return;
+    this.autosave(); this.scene.pause(); this.scene.launch('Skills', { from: 'World' });
+  }
+
+  // Forge, store and gathering spots.
+  buildPlaces() {
+    const z = this.zone, at = (p) => ({ x: p.x * 16 + 8, y: p.y * 16 + 8 });
+    const sign = (p, text) => this.add.text(at(p).x, at(p).y - 26, text, font({ fontSize: '7px', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5).setDepth(12);
+    this.add.sprite(at(z.anvil).x, at(z.anvil).y, 'sprites', frame('anvil')).setDepth(5);
+    this.add.sprite(at(z.crate).x, at(z.crate).y, 'sprites', frame('crate')).setDepth(5);
+    sign(z.forge, 'FORGE'); sign(z.shop, 'STORE'); sign(z.inn, 'INN');
+    this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }];
+    this.nodes = z.nodes.map((n) => ({ ...n, tx: at(n).x, ty: at(n).y, sprite: this.add.sprite(at(n).x, at(n).y, 'sprites', frame(`node_${n.material}`)).setDepth(8) }));
+  }
+
+  checkPlaces() {
+    const near = this.places.find((p) => Math.hypot(this.player.x - p.x, this.player.y - p.y) < 10) || null;
+    if (near && this.atPlace !== near) { this.atPlace = near; this.openTown(near.mode); return; }
+    this.atPlace = near;
+    const now = Date.now();
+    for (const n of this.nodes) n.sprite.setVisible(nodeReady(G.state, n.id, now));
+    this.nearNode = this.nodes.find((n) => n.sprite.visible && Math.hypot(this.player.x - n.tx, this.player.y - n.ty) < 20) || null;
+    this.touch.btnLabel.setText(this.nearNode ? 'TAKE' : 'HIT');
+    if (this.nearNode && !this.nodeTip) this.nodeTip = this.add.text(0, 0, '', font({ fontSize: '7px', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5).setDepth(12);
+    this.nodeTip?.setVisible(!!this.nearNode);
+    if (this.nearNode) this.nodeTip.setText(`${G.data.materialsById[this.nearNode.material].name}: ${this.sys.game.device.input.touch ? 'TAKE' : 'Space'}`).setPosition(this.nearNode.tx, this.nearNode.ty - 13);
+  }
+
+  tryGather() {
+    const n = this.nearNode;
+    if (!n || !nodeReady(G.state, n.id, Date.now())) return false;
+    const first = G.state.path.gathered === 0;
+    const { state, find } = gather(G.state, n, this.rng, Date.now());
+    G.state = state;
+    this.nearNode = null;
+    this.floatText(n.tx, n.ty, `+${find.qty} ${QUALITIES[find.quality]} ${G.data.materialsById[find.id].name}`, '#9ad08a');
+    if (first) this.zoneBanner('Take materials to the FORGE in Millbrook to make gear.', 72);
+    this.autosave();
+    return true;
+  }
+
+  floatText(x, y, text, color) {
+    const t = this.add.text(x, y - 8, text, font({ fontSize: '9px', color, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(205);
+    this.tweens.add({ targets: t, y: y - 32, alpha: 0, delay: 500, duration: 900, onComplete: () => t.destroy() });
+  }
+
+  levelUpFx() {
+    this.zoneBanner(`LEVEL UP!  You are level ${G.state.level}`, 78);
+    const ring = this.add.circle(this.player.x, this.player.y, 6).setStrokeStyle(3, 0xf2c94c).setDepth(11);
+    this.tweens.add({ targets: ring, scale: 6, alpha: 0, duration: 900, onComplete: () => ring.destroy() });
+    if (G.state.skillPoints) this.time.delayedCall(2600, () => this.zoneBanner(`${G.state.skillPoints} skill point${G.state.skillPoints > 1 ? 's' : ''} to spend: open HERO`, 78));
   }
 
   openMenu() {
@@ -165,6 +253,7 @@ export class WorldScene extends Phaser.Scene {
     slash.lineStyle(2, 0xffffff, 0.9).beginPath();
     slash.arc(sx, sy, 7, Math.atan2(dir[1], dir[0]) - 1.1, Math.atan2(dir[1], dir[0]) + 1.1).strokePath();
     this.tweens.add({ targets: slash, alpha: 0, duration: 160, onComplete: () => slash.destroy() });
+    if (this.tryGather()) return;
     for (const m of this.monsters) {
       if (!m.alive) continue;
       if (classifyEncounter({ player: { x: this.player.x, y: this.player.y, facing: this.facing }, monster: m, playerAttacked: true }) === 'player') {
@@ -200,15 +289,17 @@ export class WorldScene extends Phaser.Scene {
     this.inBattle = false;
     const pack = this.pendingPack || [];
     this.pendingPack = null;
+    if (data.levels) this.levelUpFx(data.levels);
     if (data.result === 'won') {
       tutorialEvent('battle_won');
       for (const m of pack) {
-        m.alive = false; m.sprite.disableBody(true, true);
-        this.time.delayedCall(RESPAWN_MS, () => this.respawn(m));
+        m.alive = false; m.sprite.disableBody(true, true); m.label?.setVisible(false);
+        this.time.delayedCall(m.spawn.respawnMs || RESPAWN_MS, () => this.respawn(m));
       }
     } else if (data.result === 'lost') {
       const r = G.state.respawn.x != null ? G.state.respawn : { x: this.zone.inn.x * 16 + 8, y: this.zone.inn.y * 16 + 8 };
       this.player.setPosition(r.x, r.y);
+      this.followPlayer(true);
       this.cameras.main.fadeIn(600);
     }
     this.safeUntil = this.time.now + 1500;
@@ -217,8 +308,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   respawn(m) {
-    const p = this.randomOpenTile(m.spawn.area);
-    m.alive = true; m.sprite.enableBody(true, p.x, p.y, true, true);
+    let p = this.randomOpenTile(m.spawn.area);
+    for (let i = 0; i < 20 && Math.hypot(p.x - this.player.x, p.y - this.player.y) < 60; i++) p = this.randomOpenTile(m.spawn.area); // never on top of the player
+    m.alive = true; m.sprite.enableBody(true, p.x, p.y, true, true); m.label?.setVisible(true);
   }
 
   autosave() {
@@ -242,8 +334,10 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(time) {
+    this.followPlayer();
     if (this.inBattle) return;
     this.checkInn();
+    this.checkPlaces();
     if (G.state.tutorial === 'active') {
       if (Math.hypot(this.player.x - this.startPos.x, this.player.y - this.startPos.y) > 32) tutorialEvent('moved');
       if (this.monsters.some((m) => m.alive && Math.hypot(m.x - this.player.x, m.y - this.player.y) < 72)) tutorialEvent('near_monster');
@@ -280,6 +374,7 @@ export class WorldScene extends Phaser.Scene {
         else { const ang = this.rng.next() * Math.PI * 2; s.setVelocity(Math.cos(ang) * MON_SPEED, Math.sin(ang) * MON_SPEED); }
       }
       s.setFlipX(s.body.velocity.x < 0);
+      m.label?.setPosition(s.x, s.y - 12);
     }
   }
 }

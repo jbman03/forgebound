@@ -83,7 +83,7 @@ sheet.save('assets/tiles.png')
 
 # --- characters and monsters: Kenney Tiny Dungeon (front-facing; walk = 1px bob) ---
 HEROES = {'warrior': 97, 'ranger': 112, 'mage': 84, 'cleric': 100, 'rogue': 98, 'warden': 87}
-MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111}
+MONSTERS = {'mon_rat': 123, 'mon_slime': 108, 'mon_spider': 122, 'mon_bandit': 111, 'mon_ogre': 109}
 
 frames, images = {}, []
 
@@ -107,6 +107,32 @@ for name, idx in MONSTERS.items():
     base = kt(DUN, idx)
     add(name + '0', base); add(name + '1', bob(base))
     frames[name] = frames[name + '0']
+
+# --- gathering spots, the anvil and gear icons ---
+OUT = '#3e2731'
+ore = kt(TOWN, 5); px = ore.load()
+for y in range(T):
+    for x in range(T):  # recolour the round bush into a grey boulder
+        r, g, b, a = px[x, y]
+        if a and g > r and g > b: px[x, y] = hexc('#8b93af' if g > 180 else '#5a6988')
+for x, y in [(5, 5), (6, 5), (6, 6), (10, 7), (10, 8), (11, 8), (6, 10), (7, 10), (7, 11)]: px[x, y] = hexc('#f77622')
+flax = from_grid(['', '', '....b...b.......', '...bBb.bBb......', '....b...b..b....', '....g...g.bBb...', '.b..g...g..b....', 'bBb.gg.gg..g....',
+                  '.b...g.g...g....', '.g...g.g..gg....', '.gg..g.g.gg.....', '..gg.ggggg......', '...gggggg.......', '....ggg.........'],
+                 {'b': '#4d65f0', 'B': '#c8d4ff', 'g': '#1e6f3a'})
+helm = from_grid(['', '', '.....oooooo.....', '....oLLLLlgo....', '...oLLLllllgo...', '...oLlllllggo...', '...oLlllllggo...', '...ollooooggo...',
+                  '...oloddddogo...', '...oloddddogo...', '...oloddddogo...', '...oooddddooo...'], {'o': OUT, 'L': '#ffffff', 'l': '#c0cbdc', 'g': '#8b9bb4', 'd': '#262b44'})
+vest = from_grid(['', '...ooo....ooo...', '..oBBbo..obbbo..', '.oBBbbboobbbbbo.', '.oBbbbbbbbbbbbo.', '..oobbbYYbbboo..', '...obbbbbbbbo...',
+                  '...oBbbYYbbdo...', '...oBbbbbbbdo...', '...oBbbYYbbdo...', '...oBbbbbbbdo...', '...oddddddddo...', '....oooooooo....'],
+                 {'o': OUT, 'B': '#e4a672', 'b': '#b86f50', 'd': '#743f39', 'Y': '#feae34'})
+boots = from_grid(['', '', '..oooo..oooo....', '..oBbo..oBbo....', '..oBbo..oBbo....', '..oBbo..oBbo....', '..oBbo..oBbo....', '..oBbboooBbbooo.',
+                   '..obbbbbobbbbbo.', '..odddddoddddDo.', '..ooooooooooooo.'], {'o': OUT, 'B': '#e4a672', 'b': '#b86f50', 'd': '#743f39', 'D': '#743f39'})
+charm = from_grid(['', '...o......o.....', '...o......o.....', '....o....o......', '....o....o......', '.....o..o.......', '......oo........', '.....oooo.......',
+                   '....oYYYYo......', '...oYGGGGYo.....', '...oYGWgGYo.....', '...oYGggGYo.....', '...oYGGGGYo.....', '....oYYYYo......', '.....oooo.......'],
+                  {'o': OUT, 'Y': '#feae34', 'G': '#2ce8a5', 'g': '#1a9f73', 'W': '#ffffff'})
+for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89),
+                 'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
+                 'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
+                 'icon_feet': boots, 'icon_charm': charm}.items(): add(name, im)
 
 cols = 8; rows_n = (len(images) + cols - 1) // cols
 sp = Image.new('RGBA', (cols * T, rows_n * T))

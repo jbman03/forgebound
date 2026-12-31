@@ -13,13 +13,13 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
     const objs = [];
     const add = (o) => { o.setDepth(300); objs.push(o); return o; };
     add(scene.add.rectangle(240, y - 2, W + 12, H + 34, 0x05060a, 0.85).setStrokeStyle(1, color, 0.9));
-    add(scene.add.text(240, y - 18, label, { fontFamily: 'monospace', fontSize: '9px', color: '#ffffff', resolution: 4 }).setOrigin(0.5));
+    add(scene.add.text(240, y - 18, label, { fontFamily: 'monospace', fontSize: '9px', color: '#ffffff', resolution: 3 }).setOrigin(0.5));
     add(scene.add.rectangle(x0, y, W, H, 0x2a2f45).setOrigin(0, 0.5));
     add(scene.add.rectangle(xAt(WS), y, xAt(WE) - xAt(WS), H, 0x3fbf5a).setOrigin(0, 0.5));
     const mid = (WS + WE) / 2;
     add(scene.add.rectangle(xAt(mid - PM), y, xAt(mid + PM) - xAt(mid - PM), H, 0xf2c94c).setOrigin(0, 0.5));
     const marker = add(scene.add.rectangle(x0, y, 3, H + 8, 0xffffff));
-    const result = add(scene.add.text(240, y + 15, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', resolution: 4 }).setOrigin(0.5));
+    const result = add(scene.add.text(240, y + 15, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', resolution: 3 }).setOrigin(0.5));
 
     const start = scene.time.now;
     let interrupted = false, done = false;

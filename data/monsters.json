@@ -17,7 +17,17 @@
       3
     ],
     "skills": [],
-    "sprite": "mon_rat"
+    "sprite": "mon_rat",
+    "drops": [
+      {
+        "id": "rough_hide",
+        "chance": 0.55,
+        "qty": [
+          1,
+          1
+        ]
+      }
+    ]
   },
   {
     "id": "meadow_slime",
@@ -37,7 +47,17 @@
       5
     ],
     "skills": [],
-    "sprite": "mon_slime"
+    "sprite": "mon_slime",
+    "drops": [
+      {
+        "id": "slime_gel",
+        "chance": 0.75,
+        "qty": [
+          1,
+          2
+        ]
+      }
+    ]
   },
   {
     "id": "thicket_spider",
@@ -59,7 +79,25 @@
     "skills": [
       "web_spit"
     ],
-    "sprite": "mon_spider"
+    "sprite": "mon_spider",
+    "drops": [
+      {
+        "id": "spider_silk",
+        "chance": 0.85,
+        "qty": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "rough_hide",
+        "chance": 0.4,
+        "qty": [
+          1,
+          1
+        ]
+      }
+    ]
   },
   {
     "id": "bandit_scout",
@@ -81,6 +119,67 @@
     "skills": [
       "dirty_blade"
     ],
-    "sprite": "mon_bandit"
+    "sprite": "mon_bandit",
+    "drops": [
+      {
+        "id": "scrap_iron",
+        "chance": 0.8,
+        "qty": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "flax",
+        "chance": 0.25,
+        "qty": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grask",
+    "name": "Grask One-Eye",
+    "family": "giant",
+    "level": 8,
+    "boss": true,
+    "base": {
+      "STR": 21,
+      "DEX": 8,
+      "INT": 4,
+      "WIS": 10,
+      "VIT": 30
+    },
+    "xp": 900,
+    "gold": [
+      60,
+      90
+    ],
+    "skills": [
+      "ogre_slam"
+    ],
+    "sprite": "mon_ogre",
+    "drops": [
+      {
+        "id": "ogre_tusk",
+        "chance": 1,
+        "qty": [
+          1,
+          1
+        ],
+        "bonus": 0.35
+      },
+      {
+        "id": "scrap_iron",
+        "chance": 1,
+        "qty": [
+          2,
+          4
+        ],
+        "bonus": 0.3
+      }
+    ]
   }
 ]
