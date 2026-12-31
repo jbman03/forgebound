@@ -37,3 +37,13 @@ test('AUTO gets no tap bonuses and never beats any manual result', () => {
   assert.equal(attackMult('auto'), 1); assert.equal(blockFraction('auto'), 0); assert.deepEqual(attackEdge('auto'), {});
   for (const g of ['perfect', 'good', 'average', 'miss']) { assert.ok(attackMult(g) >= attackMult('auto')); assert.ok(blockFraction(g) >= blockFraction('auto')); }
 });
+
+test('a parry takes no damage, applies no status, strikes back, and can win the fight', async () => {
+  const { judgeTap, PARRY_MS } = await import('../rules/timing.js');
+  const at = (tapMs, parryMs) => judgeTap({ tapMs, windowStartMs: 650, windowEndMs: 950, parryMs });
+  assert.equal(at(800, PARRY_MS), 'parry'); assert.equal(at(836, PARRY_MS), 'perfect'); assert.equal(at(800, 0), 'perfect', 'attacks have no parry line'); assert.equal(at(960, PARRY_MS), 'miss');
+  const make = (enemyHp) => { const b = createBattle({ player: fighter('hero', 'player'), enemies: [{ ...fighter('e0', 'enemy', { speed: 5 }), hp: enemyHp }], opener: 'enemy', rng: createRng(4), skills: [jab] }); return b; };
+  let b = make(1000), r = performAction(b, { type: 'skill', skillId: 'jab' }, 0, blockEdge('parry'));
+  assert.equal(b.combatants[0].hp, 1e6); assert.deepEqual(b.combatants[0].statuses, {}); assert.ok(b.combatants[1].hp < 1000 && b.combatants[1].hp > 950); assert.ok(r.events.some((e) => e.kind === 'parry'));
+  b = make(1); r = performAction(b, { type: 'attack' }, 0, blockEdge('parry')); assert.equal(r.events.at(-1).result, 'won');
+});

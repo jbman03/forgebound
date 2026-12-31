@@ -53,7 +53,7 @@ export function fight(classId, level, pack, seed, gear, style = 'auto', diff = D
       performAction(b, act, timed ? attackMult(g) : 1, timed ? attackEdge(g) : {});
     } else {
       const act = chooseEnemyAction(b, rng);
-      const g = tap();
+      let g = tap(); if (g === 'perfect' && tapRng.chance(0.35)) g = 'parry';
       performAction(b, act, 1 - blockFraction(g), blockEdge(g));
     }
   }

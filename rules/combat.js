@@ -142,6 +142,14 @@ function secondWind(c, events) {
 }
 
 function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, events, edge = {}) {
+  if (edge.parry) {
+    events.push({ kind: 'parry', actorId: target.id, targetId: actor.id });
+    const amount = calcDamage({ power: Math.max(target.stats.atk, target.stats.matk), mult: 0.6, targetDef: actor.stats.def, rng: state.rng });
+    actor.hp = Math.max(0, actor.hp - amount);
+    events.push({ kind: 'damage', actorId: target.id, targetId: actor.id, amount, crit: false, counter: true });
+    if (actor.hp === 0) events.push({ kind: 'defeated', actorId: target.id, targetId: actor.id });
+    return false;
+  }
   if (!edge.sure && !has(actor, 'true_sight') && state.rng.chance(1 - hitChance(actor, target))) {
     events.push({ kind: 'miss', actorId: actor.id, targetId: target.id });
     return false;

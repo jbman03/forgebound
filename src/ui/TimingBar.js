@@ -4,7 +4,7 @@ import { judgeTap } from '../../rules/timing.js';
 
 export const BAR = { durationMs: 1100, windowStartMs: 650, windowEndMs: 950, perfectMs: 80 };
 
-export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', color = 0xf2c94c } = {}) {
+export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', color = 0xf2c94c, parryMs = 0 } = {}) {
   if (setting === 'off') return Promise.resolve('average');
   const { durationMs: D, windowStartMs: WS, windowEndMs: WE, perfectMs: PM } = BAR;
   const W = 240, H = 16, x0 = 240 - W / 2, y = 180;
@@ -18,7 +18,8 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
     add(scene.add.rectangle(xAt(WS), y, xAt(WE) - xAt(WS), H, 0x3fbf5a).setOrigin(0, 0.5));
     const mid = (WS + WE) / 2;
     add(scene.add.rectangle(xAt(mid - PM), y, xAt(mid + PM) - xAt(mid - PM), H, 0xf2c94c).setOrigin(0, 0.5));
-    const marker = add(scene.add.rectangle(x0, y, 3, H + 8, 0xffffff));
+    if (parryMs) add(scene.add.rectangle(xAt(mid - parryMs), y, xAt(mid + parryMs) - xAt(mid - parryMs), H, 0xffffff).setOrigin(0, 0.5)); // parry line
+    const marker = add(scene.add.rectangle(x0, y, 3, H + 8, 0xffffff).setStrokeStyle(1, 0x10131c));
     const result = add(scene.add.text(240, y + 15, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', resolution: 3 }).setOrigin(0.5));
 
     const start = scene.time.now;
@@ -30,9 +31,9 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
       document.removeEventListener('visibilitychange', onHide);
       scene.input.off('pointerdown', onTap); scene.input.keyboard?.off('keydown-SPACE', onTap);
       tick.remove();
-      const grade = judgeTap({ tapMs, windowStartMs: WS, windowEndMs: WE, perfectMs: PM, setting, interrupted });
-      result.setText({ perfect: 'PERFECT!', good: 'GOOD!', average: '', miss: 'NO BONUS' }[grade])
-        .setColor({ perfect: '#f2c94c', good: '#7cff8a', average: '#ffffff', miss: '#ff7a6a' }[grade]);
+      const grade = judgeTap({ tapMs, windowStartMs: WS, windowEndMs: WE, perfectMs: PM, parryMs, setting, interrupted });
+      result.setText({ parry: 'PARRY!', perfect: 'PERFECT!', good: 'GOOD!', average: '', miss: 'NO BONUS' }[grade])
+        .setColor({ parry: '#9ad0ff', perfect: '#f2c94c', good: '#7cff8a', average: '#ffffff', miss: '#ff7a6a' }[grade]);
       scene.tweens.add({ targets: objs, alpha: 0, duration: 250, delay: 350, onComplete: () => objs.forEach((o) => o.destroy()) });
       resolve(grade);
     };

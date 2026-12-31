@@ -431,10 +431,10 @@ export class WorldScene extends Phaser.Scene {
     if (s.area !== this.area.id) return;
     const p = this.at(s), sprite = this.add.sprite(p.x, p.y, 'sprites', frame('secret_bush')).setDepth(8);
     this.bush = { ...p, def: s.def, sprite };
-    this.time.addEvent({ delay: 1500, loop: true, callback: () => {
-      if (!this.scene.isActive() || Math.hypot(this.player.x - p.x, this.player.y - p.y) > 110) return;
-      this.tweens.add({ targets: sprite, angle: { from: -7, to: 7 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => sprite.setAngle(0) });
-      for (let i = 0; i < 3; i++) { const l = this.add.rectangle(p.x - 5 + i * 5, p.y - 4, 2, 2, 0x8fd35c).setDepth(9); this.tweens.add({ targets: l, y: p.y - 14, x: l.x + (i - 1) * 7, alpha: 0, duration: 600, onComplete: () => l.destroy() }); }
+    this.time.addEvent({ delay: 1100, loop: true, callback: () => {
+      if (!this.scene.isActive() || Math.hypot(this.player.x - p.x, this.player.y - p.y) > 170) return;
+      this.tweens.add({ targets: sprite, angle: { from: -11, to: 11 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => sprite.setAngle(0) });
+      for (let i = 0; i < 5; i++) { const l = this.add.rectangle(p.x - 6 + i * 3, p.y - 4, 3, 3, i % 2 ? 0xffd1e8 : 0xc8f08a).setDepth(9); this.tweens.add({ targets: l, y: p.y - 18, x: l.x + (i - 2) * 6, alpha: 0, duration: 800, onComplete: () => l.destroy() }); }
     } });
   }
 

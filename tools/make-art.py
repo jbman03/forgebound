@@ -141,10 +141,13 @@ charm = from_grid(['', '...o......o.....', '...o......o.....', '....o....o......
 dice = from_grid(['', '..oooooooooooo..', '.oWWWWWWWWWWWWo.', '.oWkkWWWWWWkkwo.', '.oWkkWWWWWWkkwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWkkWWWWwo.',
                   '.oWWWWWkkWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWWWWWWWWWWWwo.', '.oWkkWWWWWWkkwo.', '.oWkkWWWWWWkkwo.', '.oWwwwwwwwwwwwo.', '..oooooooooooo..'],
                  {'o': OUT, 'W': '#ffffff', 'w': '#c0cbdc', 'k': '#262b44'})
+secret = shade(kt(TOWN, 5), 0.92); px = secret.load()
+for x, y in [(4, 5), (9, 4), (11, 8), (6, 9)]:  # a few pale berries: the one bush that is different
+    px[x, y] = hexc('#ffd1e8'); px[x + 1, y] = hexc('#e86a9a')
 for name, im in {'node_copper_ore': ore, 'node_greenwood': kt(TOWN, 106), 'node_flax': flax, 'anvil': kt(DUN, 74), 'crate': kt(DUN, 89), 'board': kt(TOWN, 83),
                  'icon_sword': kt(DUN, 104), 'icon_bow': kt(TOWN, 118), 'icon_staff': kt(DUN, 129), 'icon_mace': kt(DUN, 117),
                  'icon_dagger': kt(DUN, 103), 'icon_spear': kt(DUN, 131), 'icon_head': helm, 'icon_body': vest,
-                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': shade(kt(TOWN, 5), 0.8)}.items(): add(name, im)
+                 'icon_feet': boots, 'icon_charm': charm, 'icon_dice': dice, 'gate_closed': kt(DUN, 45), 'gate_open': kt(DUN, 9), 'rift_gate': kt(DUN, 20), 'secret_bush': secret}.items(): add(name, im)
 
 cols = 8; rows_n = (len(images) + cols - 1) // cols
 sp = Image.new('RGBA', (cols * T, rows_n * T))
