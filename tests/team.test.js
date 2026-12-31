@@ -61,7 +61,7 @@ test('enemies spread their attacks; team skills and healing reach the right peop
 test('auto never crashes for an ally, at any level', () => {
   for (const L of [15, 22, 28, 38, 50]) for (let i = 1; i < 20; i++) { const b = fight([who('hero', 'player'), { ...allyFighter(two({ level: L }), tess, R, SK) }], [who('e0', 'enemy', { hp: 3000, stats: { maxHp: 3000 } })], createRng(i)); for (let k = 0; k < 30 && battleResult(b) === 'ongoing'; k++) { if (!startTurn(b).canAct) continue; performAction(b, currentActor(b).side === 'player' ? chooseAutoAction(b) : chooseEnemyAction(b, b.rng)); } }
 });
-test('guardians are tougher against a team and unchanged alone', () => { assert.equal(scaleGuardian(st, 1), st); const x = scaleGuardian(st, 2); assert.ok(x.maxHp > 2 * st.maxHp && x.atk > st.atk); });
+test('guardians are tougher against a team and unchanged alone', () => { assert.equal(scaleGuardian(st, 1), st); const x = scaleGuardian(st, 2); assert.ok(x.maxHp >= 2 * st.maxHp && x.atk > st.atk); });
 test('new unique effects: steadfast, searing, echo', () => {
   const hitFor = (effects, hp) => { const b = fight([who('hero', 'player', { effects, hp, stats: { speed: 1 } })], [who('e0', 'enemy')]); return performAction(b, { type: 'attack', targetId: 'hero' }).events.find((e) => e.kind === 'damage').amount; };
   assert.ok(hitFor(['steadfast'], 30) < hitFor([], 30)); assert.equal(hitFor(['steadfast'], 90), hitFor([], 90));

@@ -6,8 +6,9 @@ import { createBattle, currentActor, performAction, chooseEnemyAction, chooseAut
 import { allyFighter, scaleGuardian } from '../../rules/team.js';
 import { unlockedSkills, rankOf } from '../../rules/skills.js';
 import { attackMult, blockFraction, attackEdge, blockEdge, PARRY_MS } from '../../rules/timing.js';
-import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
-import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
+import { xpFromKill, teamShare, defeatPenalty } from '../../rules/rewards.js';
+import { ROLES } from '../../rules/squads.js';
+import { applyXp, LEVEL_CAP, xpToNext } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
 import { restock } from '../../rules/shelf.js';
 import { clearDepth } from '../../rules/depths.js';
@@ -46,7 +47,7 @@ export class BattleScene extends Phaser.Scene {
     const enemies = this.enemyDefs.map((def, i) => {
       counts[def.id] = (counts[def.id] || 0) + 1;
       const base = scaleEnemy(deriveStats(def, def.level), diffOf(G.state)), st = def.boss ? scaleGuardian(base, size) : base;
-      return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
+      return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: !!def.leader, level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
     });
     for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
     this.skillsById = Object.fromEntries(G.data.skills.map((x) => [x.id, x]));
@@ -63,6 +64,8 @@ export class BattleScene extends Phaser.Scene {
       s.on('pointerdown', () => this.setTarget(e.id));
       if (e.def.elite) s.setTint(e.def.eliteColor);
       this.views[e.id] = { sprite: s, ...this.makeBar(s.x, s.y - (e.boss ? 46 : 34), e.name) };
+      const job = [e.leader && 'LEADER', !e.boss && size + enemies.length > 2 && ROLES[e.role]].filter(Boolean).join(' '); // who does what, so you can choose who to hit first
+      if (job) this.views[e.id].job = this.add.text(s.x, s.y - 53, job, font({ fontSize: '7px', color: e.leader ? '#ffb35c' : '#9ad0ff', stroke: '#10131c', strokeThickness: 2 })).setOrigin(0.5).setDepth(5);
     });
     allies.forEach((a, i) => {
       const x = 414, y = i ? 172 : 104;
@@ -231,7 +234,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.c(id) || this.c(id).hp <= 0) return;
     this.target = id;
     const s = this.views[id].sprite;
-    this.targetMark.setPosition(s.x, s.y - (this.c(id).boss ? 64 : 52));
+    this.targetMark.setPosition(s.x, s.y - (this.c(id).boss ? 64 : this.views[id].job ? 62 : 52));
   }
 
   say(t) { this.log.setText(t); }
@@ -362,6 +365,11 @@ export class BattleScene extends Phaser.Scene {
         this.floatText(v.sprite.x, v.sprite.y - 20, 'MISS', '#a8b4c8'); play('miss');
         this.tweens.add({ targets: v.sprite, x: v.sprite.x + (this.mine(e.targetId) ? 14 : -14), duration: 110, yoyo: true });
         lines.push(`${actor.name} misses ${name(e.targetId)}!`);
+      } else if (e.kind === 'covered') {
+        const g = this.views[e.actorId].sprite; this.floatText(g.x, g.y - 6, 'GUARDS', '#9ad0ff');
+      } else if (e.kind === 'shaken') {
+        lines.push('Their leader is down, and the rest lose heart!');
+        this.battle.combatants.filter((x) => x.side === 'enemy' && x.hp > 0).forEach((x) => { const s = this.views[x.id].sprite; this.floatText(s.x, s.y - 30, 'SHAKEN', '#a8b4c8'); });
       } else if (e.kind === 'echo') {
         lines.push('It strikes again!');
       } else if (e.kind === 'heal') {
@@ -405,7 +413,7 @@ export class BattleScene extends Phaser.Scene {
         lines.push(`${name(e.targetId)} is stunned and can't act!`);
       } else if (e.kind === 'defeated') {
         if (this.mine(e.targetId)) this.tweens.add({ targets: v.sprite, alpha: 0.35, angle: 90, duration: 400 }); // your side can be helped up afterwards
-        else this.tweens.add({ targets: [v.sprite, v.label, v.hp, v.track, v.tags], alpha: 0, duration: 400 });
+        else this.tweens.add({ targets: [v.sprite, v.label, v.hp, v.track, v.tags, v.job].filter(Boolean), alpha: 0, duration: 400 });
         lines.push(`${name(e.targetId)} falls!`);
         if (e.targetId === this.target) { const next = this.battle.combatants.find((x) => x.side === 'enemy' && x.hp > 0); if (next) this.setTarget(next.id); else this.targetMark.setVisible(false); }
       } else if (e.kind === 'defend') lines.push(`${actor.name} braces for the next hit.`);
@@ -438,7 +446,7 @@ export class BattleScene extends Phaser.Scene {
     let title, body, xpFrom = null, loot = [], ups = 0, unique = null;
     const diff = diffOf(G.state);
     if (result === 'won') {
-      const xp = Math.round(diff.xp * this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0));
+      const xp = Math.round(diff.xp * teamShare(this.allies.length, this.enemyDefs.some((d) => d.boss)) * this.enemyDefs.reduce((a, d) => a + xpFromKill(d.xp, d.level, G.state.level), 0));
       const gold = Math.round(diff.gold * this.enemyDefs.reduce((a, d) => a + this.rng.int(d.gold[0], d.gold[1]), 0));
       G.state.gold += gold; G.state.hp = hero.hp; G.state.mp = hero.mp;
       loot = rollLoot(this.enemyDefs, this.rng);
@@ -456,7 +464,7 @@ export class BattleScene extends Phaser.Scene {
         G.state = clearDepth(c.state, G.state.pos.zone); unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: `${TAGS[c.item.grade]}${c.item.lv ? ` LV ${c.item.lv}` : ''}` };
       }
       if (this.enemyDefs.some((d) => d.boss)) G.state = restock(G.state, this.rng); // new finds at the store
-      xpFrom = G.state.xp;
+      xpFrom = G.state.xp / xpToNext(G.state.level);
       const r = applyXp(G.state, classOf(), xp);
       G.state = r.state; ups = r.levelsGained;
       title = r.levelsGained ? `LEVEL UP!  Level ${G.state.level}` : 'Victory!';
@@ -497,11 +505,11 @@ export class BattleScene extends Phaser.Scene {
   addWinDetails(panel, from, ups, loot, unique) {
     const max = G.state.level >= LEVEL_CAP, w = 220;
     panel.add(this.add.rectangle(-w / 2, -8, w, 9, 0x2a2410).setOrigin(0, 0.5).setStrokeStyle(1, 0x8a7a4a));
-    const bar = this.add.rectangle(-w / 2, -8, w * (from / XP_PER_LEVEL), 9, 0xf2c94c).setOrigin(0, 0.5); panel.add(bar);
-    panel.add(this.add.text(0, 6, max ? `Level ${G.state.level} (highest in this version)` : `Level ${G.state.level}:  ${G.state.xp} / ${XP_PER_LEVEL} XP to level ${G.state.level + 1}`, font({ fontSize: '9px', color: '#f2c94c' })).setOrigin(0.5));
+    const bar = this.add.rectangle(-w / 2, -8, w * Math.min(1, from), 9, 0xf2c94c).setOrigin(0, 0.5); panel.add(bar);
+    panel.add(this.add.text(0, 6, max ? `Level ${G.state.level} (highest in this version)` : `Level ${G.state.level}:  ${G.state.xp} / ${xpToNext(G.state.level)} XP to level ${G.state.level + 1}`, font({ fontSize: '9px', color: '#f2c94c' })).setOrigin(0.5));
     const fill = (left) => {
       const last = left === 0;
-      this.tweens.add({ targets: bar, width: last ? w * (max ? 1 : G.state.xp / XP_PER_LEVEL) : w, duration: 500, onComplete: () => {
+      this.tweens.add({ targets: bar, width: last ? w * (max ? 1 : G.state.xp / xpToNext(G.state.level)) : w, duration: 500, onComplete: () => {
         if (last) return;
         this.cameras.main.flash(220, 242, 201, 76); bar.width = 0; fill(left - 1);
       } });

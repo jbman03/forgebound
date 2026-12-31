@@ -60,6 +60,6 @@ export function teamProblem(o) {
   return null;
 }
 // A guardian facing a team is tougher, because it is outnumbered.
-export const GUARDIAN_HP_PER_ALLY = 1.1, GUARDIAN_HIT_PER_ALLY = 0.35;
+export const GUARDIAN_HP_PER_ALLY = 1, GUARDIAN_HIT_PER_ALLY = 0.22;
 export const scaleGuardian = (stats, size) => (size <= 1 ? stats : { ...stats, maxHp: Math.round(stats.maxHp * (1 + GUARDIAN_HP_PER_ALLY * (size - 1))),
   atk: Math.round(stats.atk * (1 + GUARDIAN_HIT_PER_ALLY * (size - 1))), matk: Math.round(stats.matk * (1 + GUARDIAN_HIT_PER_ALLY * (size - 1))) });

@@ -7,8 +7,8 @@ import { newGameState } from '../rules/save.js';
 const warrior = JSON.parse(readFileSync('data/classes.json', 'utf8')).find((c) => c.id === 'warrior');
 const fresh = () => newGameState({ name: 'A', classId: 'warrior', seed: 1 });
 
-test('every level costs the same 1000 XP (FF8-style flat leveling)', () => {
-  assert.deepEqual([1, 2, 7, 14].map(xpToNext), [1000, 1000, 1000, 1000]);
+test('the first levels cost 1000 XP, then each asks for 300 more', () => {
+  assert.deepEqual([1, 5, 6, 10, 24, 49].map(xpToNext), [1000, 1000, 1300, 2500, 6700, 14200]);
 });
 
 test('xp under the threshold does not level', () => {

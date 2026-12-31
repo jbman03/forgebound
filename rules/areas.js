@@ -4,6 +4,7 @@
 import { createRng } from './rng.js';
 import { rollAffixes } from './crafting.js';
 import { worldOpen } from './worlds.js';
+import { parseSquad } from './squads.js';
 
 export const TOWN = 'millbrook';
 export const TOWNS = [{ id: 'millbrook', name: 'Millbrook', world: 1 }, { id: 'thornhollow', name: 'Thornhollow', world: 2 }];
@@ -21,48 +22,49 @@ const DARK = { ground: 16, deco: [17, 17], path: 16, solid: 15, clutter: [15, 15
 
 export const AREAS = [
   { id: '1-1', name: 'The Barley Fields', levels: [1, 3], seed: 1101, width: 78, next: '1-2', theme: 'field',
-    sections: [[['field_rat'], [1, 2]], [['field_rat'], [2, 3]], [['field_rat', 'meadow_slime'], [2, 3]]],
+    squads: [['field_rat', 'field_rat field_rat'], ['field_rat field_rat', 'field_rat field_rat'], ['meadow_slime field_rat', 'meadow_slime field_rat field_rat']],
     guardian: ['barley_king', 'field_rat'], nodes: { flax: 4, copper_ore: 4, greenwood: 3 },
     text: 'Open farmland full of rats. A fat old rat with a crown of straw guards the far gate.' },
   { id: '1-2', name: 'The River Crossing', levels: [3, 5], seed: 1202, width: 86, next: '1-3', theme: 'river',
-    sections: [[['meadow_slime'], [1, 2]], [['meadow_slime', 'thicket_spider'], [1, 2]], [['thicket_spider'], [1, 2]]],
+    squads: [['meadow_slime', 'meadow_slime meadow_slime'], ['thicket_spider', 'meadow_slime thicket_spider'], ['thicket_spider meadow_slime', 'thicket_spider thicket_spider']],
     guardian: ['mother_mire', 'meadow_slime'], nodes: { flax: 3, copper_ore: 3, greenwood: 5 },
     text: 'Two bridges and a lot of slime. Something huge has settled in front of the gate.' },
   { id: '1-3', name: 'The Bandit Road', levels: [5, 8], seed: 1303, width: 92, next: null, theme: 'camp', rift: '1-R',
-    sections: [[['thicket_spider', 'bandit_scout'], [1, 1]], [['bandit_scout'], [1, 2]], [['bandit_scout'], [2, 2]]],
+    squads: [['bandit_scout', 'thicket_spider bandit_scout'], ['bandit_scout', 'bandit_scout bandit_scout'], ['bandit_scout thicket_spider', 'bandit_scout bandit_scout']],
     guardian: ['grask'], nodes: { flax: 2, copper_ore: 5, greenwood: 3 },
     text: 'The bandits hold this road for Grask One-Eye, who waits at the end. A rift gate is hidden somewhere off the path.' },
   { id: '1-R', name: 'Rift: The Hollow Below', levels: [7, 10], width: 60, next: null, theme: 'rift', isRift: true, parent: '1-3',
-    sections: [[['rift_bat'], [2, 2]], [['rift_bat', 'rift_shade'], [2, 2]]],
+    squads: [['rift_bat rift_bat', 'rift_shade rift_bat'], ['rift_bat rift_shade', 'rift_shade rift_bat']],
     guardian: ['vorl'], nodes: { copper_ore: 3 },
     text: 'Optional and hard. The layout changes every visit. Its keeper always drops a chest with Rare or better gear.' },
   { id: '2-1', name: 'The Smoldering Wood', levels: [10, 13], seed: 3101, width: 88, next: '2-2', theme: 'field', pal: 'ash',
-    sections: [[['ash_wolf'], [1, 2]], [['ash_wolf', 'ember_moth'], [1, 2]], [['ash_wolf', 'ember_moth'], [2, 2]]],
+    squads: [['ash_wolf | ash_wolf', 'ash_wolf ash_wolf | ash_wolf'], ['ash_wolf ember_moth | ash_wolf', 'ash_wolf ash_wolf | ember_moth'], ['ash_wolf ember_moth | ash_wolf', 'ash_wolf ash_wolf | ember_moth']],
     guardian: ['cinderjaw', 'ash_wolf'], nodes: { emberwood: 5, blackiron_ore: 3, flax: 3 },
     text: 'The forest is burning from underneath. The wolves have been pushed out of their dens, and the biggest one has stopped running.' },
   { id: '2-2', name: 'Blackwater Webs', levels: [13, 16], seed: 3202, width: 92, next: '2-3', theme: 'river', pal: 'ash',
-    sections: [[['ember_moth', 'cinder_spider'], [1, 2]], [['cinder_spider'], [1, 2]], [['cinder_spider', 'coalback'], [2, 2]]],
+    squads: [['cinder_spider | ember_moth', 'cinder_spider ember_moth | cinder_spider'], ['cinder_spider cinder_spider | ember_moth', 'cinder_spider coalback | ember_moth'], ['cinder_spider coalback | cinder_spider', 'cinder_spider coalback | ember_moth']],
     guardian: ['smolder_queen', 'cinder_spider'], nodes: { emberwood: 4, blackiron_ore: 4, flax: 3 },
     text: 'Creeks run black with ash here, and the webs between the trees glow at the edges. Something keeps them lit.' },
   { id: '2-3', name: 'The Charcoal Kilns', levels: [16, 19], seed: 3303, width: 98, next: null, theme: 'camp', pal: 'ash', rift: '2-R',
-    sections: [[['coalback', 'order_hood'], [1, 2]], [['order_hood'], [1, 2]], [['order_hood', 'coalback'], [2, 2]]],
+    squads: [['order_hood | coalback', 'order_hood coalback | order_hood'], ['order_hood order_hood | coalback', 'order_hood ember_moth | coalback'], ['order_hood coalback | order_hood', 'order_hood coalback | ember_moth']],
     guardian: ['brask'], nodes: { emberwood: 5, blackiron_ore: 5 },
     text: 'The Order of the Broken Anvil burns charcoal day and night. Foreman Brask counts every sack. A rift gate is hidden somewhere off the path.' },
   { id: '2-R', name: 'Rift: The Burning Below', levels: [18, 21], width: 64, next: null, theme: 'rift', isRift: true, parent: '2-3', tier: 3,
-    sections: [[['rift_cinder'], [2, 2]], [['rift_cinder', 'rift_shade'], [2, 2]]],
+    squads: [['rift_cinder rift_cinder | rift_shade', 'rift_cinder rift_shade | rift_cinder'], ['rift_cinder rift_shade | rift_cinder', 'rift_cinder rift_shade | rift_shade']],
     guardian: ['vorl_ember'], nodes: { blackiron_ore: 4 },
     text: 'Optional and hard. Vorl is here too, somehow. He always drops a chest with Rare or better World 2 gear.' },
 ];
 // One secret per world: a rustling bush in one of its areas hides a hollow. Its keeper is one level above that
 // area's guardian. After it is beaten, the bush moves somewhere else in the world.
 export const SECRETS = [
-  { id: 'S-1', parent: '1-1', levels: [1, 4], seed: 2101, sections: [[['field_rat'], [2, 2]], [['meadow_slime'], [2, 2]]], guardian: ['mimic_small'], tier: 1 },
-  { id: 'S-2', parent: '1-2', levels: [3, 6], seed: 2202, sections: [[['meadow_slime'], [2, 2]], [['thicket_spider'], [1, 2]]], guardian: ['mimic_hungry'], tier: 2 },
-  { id: 'S-3', parent: '1-3', levels: [5, 9], seed: 2303, sections: [[['thicket_spider'], [2, 2]], [['bandit_scout'], [2, 2]]], guardian: ['mimic_ancient'], tier: 2 },
-  { id: 'S-4', parent: '2-1', levels: [10, 14], seed: 4101, sections: [[['ash_wolf'], [1, 2]], [['ember_moth'], [2, 2]]], guardian: ['mimic_scorched'], tier: 3, pal: 'ash' },
-  { id: 'S-5', parent: '2-2', levels: [13, 17], seed: 4202, sections: [[['ember_moth'], [2, 2]], [['cinder_spider'], [1, 2]]], guardian: ['mimic_ironbound'], tier: 3, pal: 'ash' },
-  { id: 'S-6', parent: '2-3', levels: [16, 20], seed: 4303, sections: [[['cinder_spider'], [2, 2]], [['order_hood'], [1, 2]]], guardian: ['mimic_hoard'], tier: 3, pal: 'ash' },
-].map((s) => ({ name: 'The Hidden Hollow', width: 46, next: null, theme: 'hollow', isSecret: true, onePack: true, nodes: s.pal === 'ash' ? { emberwood: 2, blackiron_ore: 1 } : { flax: 2, copper_ore: 1 }, ...s }));
+  { id: 'S-1', parent: '1-1', levels: [1, 4], seed: 2101, squads: [['field_rat field_rat'], ['meadow_slime field_rat']], guardian: ['mimic_small'], tier: 1 },
+  { id: 'S-2', parent: '1-2', levels: [3, 6], seed: 2202, squads: [['meadow_slime meadow_slime'], ['thicket_spider meadow_slime']], guardian: ['mimic_hungry'], tier: 2 },
+  { id: 'S-3', parent: '1-3', levels: [5, 9], seed: 2303, squads: [['thicket_spider thicket_spider'], ['bandit_scout thicket_spider']], guardian: ['mimic_ancient'], tier: 2 },
+  { id: 'S-4', parent: '2-1', levels: [10, 14], seed: 4101, squads: [['ash_wolf | ash_wolf'], ['ash_wolf ember_moth | ember_moth']], guardian: ['mimic_scorched'], tier: 3, pal: 'ash' },
+  { id: 'S-5', parent: '2-2', levels: [13, 17], seed: 4202, squads: [['cinder_spider | ember_moth'], ['cinder_spider ember_moth | cinder_spider']], guardian: ['mimic_ironbound'], tier: 3, pal: 'ash' },
+  { id: 'S-6', parent: '2-3', levels: [16, 20], seed: 4303, squads: [['cinder_spider ember_moth | cinder_spider'], ['order_hood coalback | ember_moth']], guardian: ['mimic_hoard'], tier: 3, pal: 'ash' },
+].map((s) => ({ name: 'The Hidden Hollow', width: 46, next: null, theme: 'hollow', isSecret: true, nodes: s.pal === 'ash' ? { emberwood: 2, blackiron_ore: 1 } : { flax: 2, copper_ore: 1 }, ...s }));
+export const mobsOf = (area) => [...new Set(area.squads.flat().flatMap((q) => { const { core, extra } = parseSquad(q); return [...core, ...extra]; }))];
 export const areaOf = (id) => AREAS.find((a) => a.id === id) || SECRETS.find((a) => a.id === id) || null;
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -92,7 +94,7 @@ export function buildArea(def, seed = def.seed) {
     if (x % 2 === 0 && y !== goal) y += Math.sign(goal - y);
     road.push(y);
   }
-  const arenaX = W - 15, n = def.sections.length, len = (arenaX - 6) / n, onRoad = (x, yy, pad = 1) => Math.abs(yy - road[x]) <= pad;
+  const arenaX = W - 15, n = def.squads.length, len = (arenaX - 6) / n, onRoad = (x, yy, pad = 1) => Math.abs(yy - road[x]) <= pad;
 
   // clutter, never on the road or in the arena
   for (let i = 0; i < W * 0.9; i++) {
@@ -126,17 +128,17 @@ export function buildArea(def, seed = def.seed) {
   const open = reachable(zone, zone.playerStart);
   g.forEach((t, k) => { if (!block.has(t) && !open.has(k)) { g[k] = solid; zone.layers.collide[k] = 1; } }); // no sealed pockets
 
-  // packs: one roaming mid-section, one right before each break
-  def.sections.forEach(([ids, size], s) => {
+  // squads: one roaming mid-section, a harder one right before each break
+  def.squads.forEach((pair, s) => {
     const from = 6 + s * len;
-    (def.onePack ? [0.7] : [0.35, 0.8]).forEach((f, i) => {
-      if (s === 0 && i === 0 && !rift && !def.onePack) f = 0.5; // breathing room at the start
-      const cx = Math.round(from + f * len), w = 7, h = 6;
-      zone.spawns.push({ packId: `s${s}_${i}`, monsterIds: ids, size, max: 3, respawnMs: 60000,
+    (pair.length === 1 ? [0.7] : [0.35, 0.8]).forEach((f, i) => {
+      if (s === 0 && i === 0 && !rift && pair.length > 1) f = 0.5; // breathing room at the start
+      const cx = Math.round(from + f * len), w = 7, h = 6, { core, extra } = parseSquad(pair[i]);
+      zone.spawns.push({ packId: `s${s}_${i}`, squad: pair[i], section: s, monsterIds: [...new Set([...core, ...extra])], respawnMs: 60000,
         area: { x: Math.max(7, cx - 3), y: Math.min(H - 2 - h, Math.max(2, road[cx] - 3)), w, h } });
     });
   });
-  zone.spawns.push({ packId: 'guardian', guardian: true, fixed: def.guardian, monsterIds: def.guardian, size: [def.guardian.length, def.guardian.length], max: 3, respawnMs: 300000,
+  zone.spawns.push({ packId: 'guardian', guardian: true, fixed: def.guardian, monsterIds: def.guardian, respawnMs: 300000,
     area: { x: W - 9, y: Math.max(3, endY - 3), w: 6, h: 6 } });
 
   // gathering spots and the hidden rift gate go on reachable ground off the road

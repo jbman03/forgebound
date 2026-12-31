@@ -6,4 +6,7 @@ export function xpFromKill(baseXp, monsterLevel, playerLevel) {
   return Math.max(1, Math.round(baseXp * mult));
 }
 
+// Allies draw extra enemies, so ordinary fights share their XP: bringing someone is safer, not faster.
+export const teamShare = (allies, boss = false) => (boss ? 1 : 2 / (2 + allies));
+
 export const defeatPenalty = (gold) => Math.floor(gold * 0.1);

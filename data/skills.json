@@ -1060,5 +1060,16 @@
     "target": "enemy",
     "unlock": 38,
     "description": "One perfect swing."
+  },
+  {
+    "id": "warm_dust",
+    "name": "Warm Dust",
+    "kind": "heal",
+    "mult": 0.9,
+    "mp": 8,
+    "timed": false,
+    "target": "self",
+    "unlock": 0,
+    "description": "Glowing dust that closes wounds."
   }
 ]

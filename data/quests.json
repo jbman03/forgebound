@@ -169,7 +169,7 @@
     },
     "text": "Elder Maren: The road is open past area 1-3. It leads to Ashwood, and a town called Thornhollow. Use the EAST GATE and choose World 2. Tess is already at the gate.",
     "reward": {
-      "xp": 500,
+      "xp": 800,
       "gold": 100,
       "potions": {
         "hp2": 1
@@ -190,7 +190,7 @@
     },
     "text": "Fenn: The ash wolves have come down to the woodpile. They are hot, hungry and frightened, and that is the worst kind of wolf. They are in area 2-1.",
     "reward": {
-      "xp": 800,
+      "xp": 1200,
       "gold": 120,
       "materials": {
         "wolf_pelt": 4
@@ -211,7 +211,7 @@
     },
     "text": "Fenn: The pack follows an old one called Cinderjaw. She used to keep them away from people. Something changed her mind. She is at the far end of area 2-1.",
     "reward": {
-      "xp": 1000,
+      "xp": 1700,
       "gold": 150,
       "materials": {
         "blackiron_ore": 4
@@ -232,7 +232,7 @@
     },
     "text": "Wren: The carts go through Blackwater, where the webs are. Everything they lose ends up stuck in there. Get past what is making them, and see what the Order has dropped.",
     "reward": {
-      "xp": 1200,
+      "xp": 2200,
       "gold": 180,
       "materials": {
         "ember_core": 3
@@ -253,7 +253,7 @@
     },
     "text": "Tess: Hoods are guarding the kilns in area 2-3. They know where my father went. I would like to ask a few of them. Firmly.",
     "reward": {
-      "xp": 1200,
+      "xp": 2200,
       "gold": 200,
       "potions": {
         "hp2": 2,
@@ -275,7 +275,7 @@
     },
     "text": "Tess: Brask runs the kilns, and he writes everything down. I want his ledger. He is at the end of area 2-3. Get our gear in order first.",
     "reward": {
-      "xp": 1500,
+      "xp": 3000,
       "gold": 300,
       "skillPoints": 3
     },
@@ -405,7 +405,7 @@
     },
     "text": "Nan: The floor is warm now, but it won't stay warm, and I have eleven beds. Bring me six ash pelts and I will see you right.",
     "reward": {
-      "xp": 600,
+      "xp": 1000,
       "gold": 90,
       "stat": {
         "VIT": 1
@@ -428,7 +428,7 @@
     },
     "text": "Wren: Those spiders in Blackwater have four of my hats. I don't want the hats back. I want it to be a matter of record that I objected.",
     "reward": {
-      "xp": 700,
+      "xp": 1400,
       "gold": 120,
       "stat": {
         "DEX": 1
@@ -448,7 +448,7 @@
     },
     "text": "Fenn: An ember core burns slow and never spits. Five of them would heat this whole town through a winter. I am too old to go and argue with a moth.",
     "reward": {
-      "xp": 700,
+      "xp": 1500,
       "gold": 100,
       "skillPoints": 1
     },

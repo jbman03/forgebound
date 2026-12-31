@@ -40,6 +40,11 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
+## 0.5 — Balance and squads
+- **Leveling:** levels 1 to 5 cost 1000 XP each, then every level asks for 300 more. A level takes about 4 to 12 ordinary fights. Allies share XP.
+- **Squads** (`rules/squads.js`): enemies move and fight in formation. A LEADER makes the rest hit harder and leaves them shaken when beaten first; a GUARD softens single blows at the others; a HUNTER goes for your weakest; a HEALER mends.
+- `tests/pacing.test.js` holds leveling speed and fight difficulty in place.
+
 ## 0.4 — World 2, Ashwood
 - **Ashwood** opens when the World 1 story is done: the town of Thornhollow, areas 2-1 to 2-3, a new rift, a second secret bush, 6 story quests and 3 side quests.
 - **Teams:** Tess joins you. Up to three heroes can fight, each with their own turn, skills and gear (HERO, then Team). Allies are always your level. In the Menu, choose whether you command them or they act alone.

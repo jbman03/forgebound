@@ -2,13 +2,13 @@
 import { G, classOf, playerStats, frame, font, save, GRADE_COLOR, homeTown, worldNow, team, allAllies } from '../game.js';
 import { deriveStats } from '../../rules/stats.js';
 import { createRng } from '../../rules/rng.js';
-import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
+import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import { inReach, worldOpen } from '../../rules/worlds.js';
 import { viewAs, withView, allyStats, allySkills, allyRank, bench } from '../../rules/team.js';
-import { AREAS, TOWNS, isTown, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
-import { depthLevels, depthOf, recommendedDepth, paced } from '../../rules/depths.js';
+import { AREAS, mobsOf, TOWNS, isTown, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
+import { depthLevels, depthOf, recommendedDepth, paced, SECTION_SHARE } from '../../rules/depths.js';
 import { evolve, evolveProblem, nextEvolution, itemName } from '../../rules/evolve.js';
 import { shelfItems, buyShelf, payRestock, restockCost } from '../../rules/shelf.js';
 import { wearBest, wornBehind, reforgeAll, reforgeAllCost, junk, salvageJunk } from '../../rules/tidy.js';
@@ -107,8 +107,8 @@ export class TownScene extends Phaser.Scene {
     this.t(86, 60, s.name, { fontSize: '12px' });
     this.t(86, 76, `Level ${s.level} ${cls.name}`, { fontSize: '14px', color: '#f2c94c' });
     this.add.rectangle(86, 102, 190, 12, 0x2a2410).setOrigin(0, 0.5).setStrokeStyle(1, 0x8a7a4a);
-    this.add.rectangle(86, 102, 190 * (max ? 1 : s.xp / XP_PER_LEVEL), 12, 0xf2c94c).setOrigin(0, 0.5);
-    this.t(86, 111, max ? 'Highest level in this version' : `${s.xp} / ${XP_PER_LEVEL} XP.  ${XP_PER_LEVEL - s.xp} to go.`);
+    this.add.rectangle(86, 102, 190 * (max ? 1 : Math.min(1, s.xp / xpToNext(s.level))), 12, 0xf2c94c).setOrigin(0, 0.5);
+    this.t(86, 111, max ? 'Highest level in this version' : `${s.xp} / ${xpToNext(s.level)} XP.  ${xpToNext(s.level) - s.xp} to go.`);
     const next = cls.skills.map((id) => G.data.skills.find((k) => k.id === id)).find((k) => k.unlock > s.level);
     this.t(14, 132, max ? '' : `Next level: ${cls.mainStats.map((m) => `+1 ${m}`).join(', ')}, more HP, a full heal and 1 skill point.`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 270 } });
     this.t(14, 156, next ? `Next skill: ${next.name} at level ${next.unlock}.` : 'All skills learned.', { fontSize: '8px', color: '#9ad08a' });
@@ -285,7 +285,7 @@ export class TownScene extends Phaser.Scene {
     }
     const a = areaOf(id), open = isUnlocked(s, id), plainBoss = G.data.monsters.find((m) => m.id === a.guardian[0]), boss = a.isRift ? plainBoss : paced(plainBoss, s.level);
     this.t(RX, 58, a.isRift ? a.name : `Area ${a.id}: ${a.name}`, { fontSize: '11px', color: '#f2c94c' });
-    const mobs = a.isRift ? a.levels : [...new Set(a.sections.flatMap(([ids]) => ids))].map((m) => paced(G.data.monsters.find((x) => x.id === m), s.level).level), lo = Math.min(...mobs), hi = Math.max(...mobs);
+    const mobs = a.isRift ? a.levels : mobsOf(a).flatMap((m) => [SECTION_SHARE[0], SECTION_SHARE[2]].map((k) => paced(G.data.monsters.find((x) => x.id === m), s.level, k).level)), lo = Math.min(...mobs), hi = Math.max(...mobs);
     this.t(RX, 74, `Enemies: level ${lo}${hi > lo ? ` to ${hi}` : ''}.  You are level ${s.level}.`, { fontSize: '8px', color: s.level < lo ? '#ff9a8a' : DIM });
     this.t(RX, 92, a.text, { wordWrap: { width: 252 }, lineSpacing: 2 });
     this.t(RX, 150, `Guardian: ${boss.name}, level ${boss.level}`, { color: '#ffb35c' });

@@ -6,7 +6,8 @@ import { deriveStats, emptyAlloc } from '../rules/stats.js';
 import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
 import { attackMult, blockFraction, attackEdge, blockEdge } from '../rules/timing.js';
 import { DIFFICULTIES, scaleEnemy } from '../rules/difficulty.js';
-import { atDepth, toLevel } from '../rules/depths.js';
+import { asLeader } from '../rules/squads.js';
+import { atDepth, toLevel, paced } from '../rules/depths.js';
 import { addMomentum, MOMENTUM_MAX, FINISHER_MULT } from '../rules/momentum.js';
 import { gearTotals } from '../rules/crafting.js';
 import { allyRank, scaleGuardian } from '../rules/team.js';
@@ -33,10 +34,10 @@ export function hero(cls, level, gear = {}) {
     skills: unlockedSkills(cls, level, SK).map((s) => s.id) };
 }
 
-export function enemy(monsterId, i, diff = DIFFICULTIES.normal) {
-  const [name, depth = 1] = monsterId.split(/[@#]/), plain = DATA.monsters.find((m) => m.id === name), def = monsterId.includes('#') ? toLevel(plain, +depth) : atDepth(plain, +depth); // 'vorl@5' = depth 5, 'grask#20' = level 20
-  const stats = scaleEnemy(deriveStats(def, def.level), diff);
-  return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
+export function enemy(monsterId, i, diff = DIFFICULTIES.normal, leads = false) {
+  const [name, depth = 1] = monsterId.split(/[@#~]/), plain = DATA.monsters.find((m) => m.id === name), def = monsterId.includes('~') ? paced(plain, +depth) : monsterId.includes('#') ? toLevel(plain, +depth) : atDepth(plain, +depth); // 'vorl@5' = depth 5, 'grask#20' = level 20, 'grask~20' = as met by a level 20 hero
+  const stats = scaleEnemy(deriveStats(leads ? asLeader(def) : def, def.level), diff);
+  return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: leads, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }
 
 const allyKits = {};
@@ -46,7 +47,7 @@ export function fight(classId, level, pack, seed, gear, style = 'auto', diff = D
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
   const allies = allyIds.map((id) => { const a = DATA.allies.find((x) => x.id === id), h = hero(a, level, allyKits[`${id}${level}`] ??= kit(a.classId, level, 1, 1, level)); return { ...h, id, ranks: Object.fromEntries(h.skills.map((s) => [s, allyRank(level)])) }; });
-  const foes = pack.map((id, i) => enemy(id, i, diff)).map((e) => { if (!e.boss || !allies.length) return e; const stats = scaleGuardian(e.stats, 1 + allies.length); return { ...e, stats, hp: stats.maxHp }; });
+  const foes = pack.map((id, i) => enemy(id, i, diff, i === 0 && pack.length > 1 && !DATA.monsters.find((m) => m.id === id.split(/[@#~]/)[0]).boss)).map((e) => { if (!e.boss || !allies.length) return e; const stats = scaleGuardian(e.stats, 1 + allies.length); return { ...e, stats, hp: stats.maxHp }; });
   const b = createBattle({ players: [hero(cls, level, gear), ...allies], enemies: foes, rng, skills: DATA.skills });
   let heroTurns = 0, mo = 0;
   for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {

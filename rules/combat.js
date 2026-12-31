@@ -1,4 +1,6 @@
 // Turn-based combat core. Pure rules: no Phaser, no DOM.
+import { morale, guardOf, COVER } from './squads.js';
+
 export class BattleOverError extends Error {
   constructor() { super('battle is over'); this.name = 'BattleOverError'; }
 }
@@ -166,8 +168,10 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
   let amount = calcDamage({
     power: magic ? actor.stats.matk : actor.stats.atk, mult,
     targetDef: magic ? target.stats.mdef : target.stats.def,
-    rng: state.rng, timingMult: timingMult * (crit ? 1.5 : 1) * might, openerBonus,
+    rng: state.rng, timingMult: timingMult * (crit ? 1.5 : 1) * might * morale(state, actor), openerBonus,
   });
+  const guard = !edge.area && guardOf(state, target);
+  if (guard) { amount = Math.max(1, Math.round(amount * COVER)); events.push({ kind: 'covered', actorId: guard.id, targetId: target.id }); }
   if (state.defending[target.id]) { amount = Math.max(1, Math.round(amount / 2)); delete state.defending[target.id]; }
   if (has(target, 'steadfast') && target.hp < target.stats.maxHp * 0.35) amount = Math.max(1, Math.round(amount * 0.7));
   const shield = target.statuses.shield;
@@ -191,7 +195,10 @@ function strike(state, actor, target, { mult, kind = 'physical' }, timingMult, e
     events.push({ kind: 'thorns', actorId: target.id, targetId: actor.id, amount: back });
     if (actor.hp === 0) events.push({ kind: 'defeated', actorId: target.id, targetId: actor.id });
   }
-  if (target.hp === 0) events.push({ kind: 'defeated', actorId: actor.id, targetId: target.id });
+  if (target.hp === 0) {
+    events.push({ kind: 'defeated', actorId: actor.id, targetId: target.id });
+    if (target.leader && living(state, target.side).length) events.push({ kind: 'shaken', actorId: target.id });
+  }
   return true;
 }
 
@@ -228,7 +235,7 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
       } else {
         const targets = skill.target === 'all_enemies' ? foesOf(state, actor) : [pickTarget(state, actor, action.targetId)];
         for (const t of targets) {
-          const hit = skill.mult <= 0 || strike(state, actor, t, { mult, kind: skill.kind === 'magic' ? 'magic' : 'physical' }, timingMult, events, edge);
+          const hit = skill.mult <= 0 || strike(state, actor, t, { mult, kind: skill.kind === 'magic' ? 'magic' : 'physical' }, timingMult, events, { ...edge, area: targets.length > 1 || skill.target === 'all_enemies' });
           if (hit) applyStatus(state, actor, t, skill.status, rank, events);
         }
       }
@@ -280,10 +287,14 @@ export function performAction(state, action, timingMult = 1, edge = {}) {
 }
 
 export function chooseEnemyAction(state, rng) {
-  const actor = currentActor(state), prey = foesOf(state, actor), targetId = (prey.length > 1 ? rng.pick(prey) : prey[0]).id;
+  const actor = currentActor(state), prey = foesOf(state, actor);
+  // hunters go for whoever is weakest; everyone else spreads out
+  const targetId = (prey.length < 2 ? prey[0] : actor.role === 'hunter' && rng.chance(0.6) ? neediest(state, prey[0].side) : rng.pick(prey)).id;
   if (actor.charged) return { type: 'heavy', targetId };
   if (actor.boss && (actor.acts || 0) % 4 === 2) return { type: 'windup' };
-  const usable = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp);
+  const ready = actor.skills.map((id) => state.skills[id]).filter((s) => s && actor.mp >= s.mp), usable = ready.filter((s) => s.kind !== 'heal');
+  const mend = ready.find((s) => s.kind === 'heal');
+  if (mend && share(neediest(state, actor.side), 'hp') < 0.6 && rng.chance(0.65)) return { type: 'skill', skillId: mend.id, targetId };
   if (usable.length && rng.chance(0.3)) return { type: 'skill', skillId: rng.pick(usable).id, targetId };
   return { type: 'attack', targetId };
 }

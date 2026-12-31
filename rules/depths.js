@@ -18,7 +18,17 @@ export function atDepth(def, depth) {
 // Outside rifts, enemies keep pace with you: ordinary ones at 78% of your level, guardians at 115%.
 // An area's own level is the minimum, so walking somewhere too early is still dangerous.
 export const MOB_SHARE = 0.78, BOSS_SHARE = 1.15;
-export const paced = (def, heroLevel) => toLevel(def, Math.round(heroLevel * (def.boss ? BOSS_SHARE : MOB_SHARE)));
+// The sections of an area step up: 75%, 78%, then 80% of your level.
+export const SECTION_SHARE = [0.75, 0.78, 0.8];
+// Heroes gain skills and better gear as well as levels, so enemies outside rifts toughen up on top of theirs.
+const ramp = (level, from, to) => Math.min(1, Math.max(0, (level - from) / (to - from)));
+export function toughen(def, heroLevel) {
+  const hit = def.boss ? 1 : 1 + HIT_RAMP * ramp(heroLevel, 3, 15), hp = def.boss ? 1 + BOSS_HP * ramp(heroLevel, 3, 10) + BOSS_LATE * ramp(heroLevel, 32, 42) : 1 + HP_RAMP * ramp(heroLevel, 3, 15) + HP_LATE * ramp(heroLevel, 25, 42);
+  if (hit === 1 && hp === 1) return def;
+  return { ...def, base: { ...def.base, STR: Math.round(def.base.STR * hit), INT: Math.round(def.base.INT * hit), VIT: Math.round(def.base.VIT * hp) } };
+}
+export const BOSS_HP = 0.45, HIT_RAMP = 0.3, HP_RAMP = 0.2, HP_LATE = 0.4, BOSS_LATE = 0.6;
+export const paced = (def, heroLevel, share = MOB_SHARE) => toughen(toLevel(def, Math.round(heroLevel * (def.boss ? BOSS_SHARE : share))), heroLevel);
 // World 1's rift keeps its depth in riftDepth; later rifts each have their own entry in depths.
 export const depthOf = (state, rift = '1-R') => (rift === '1-R' ? state.riftDepth : state.depths[rift] || 1);
 export function clearDepth(state, rift = '1-R') {

@@ -57,7 +57,8 @@
           2
         ]
       }
-    ]
+    ],
+    "role": "guard"
   },
   {
     "id": "thicket_spider",
@@ -137,7 +138,8 @@
           1
         ]
       }
-    ]
+    ],
+    "role": "hunter"
   },
   {
     "id": "grask",
@@ -304,7 +306,8 @@
         ],
         "bonus": 0.2
       }
-    ]
+    ],
+    "role": "hunter"
   },
   {
     "id": "rift_shade",
@@ -324,7 +327,8 @@
       20
     ],
     "skills": [
-      "dirty_blade"
+      "dirty_blade",
+      "warm_dust"
     ],
     "sprite": "mon_shade",
     "drops": [
@@ -346,7 +350,8 @@
         ],
         "bonus": 0.2
       }
-    ]
+    ],
+    "role": "healer"
   },
   {
     "id": "vorl",
@@ -572,7 +577,8 @@
         ],
         "bonus": 0.2
       }
-    ]
+    ],
+    "role": "hunter"
   },
   {
     "id": "ember_moth",
@@ -592,7 +598,8 @@
       24
     ],
     "skills": [
-      "ember_dust"
+      "ember_dust",
+      "warm_dust"
     ],
     "sprite": "mon_moth",
     "drops": [
@@ -613,7 +620,8 @@
         ],
         "bonus": 0.2
       }
-    ]
+    ],
+    "role": "healer"
   },
   {
     "id": "cinder_spider",
@@ -654,7 +662,8 @@
           1
         ]
       }
-    ]
+    ],
+    "role": "hunter"
   },
   {
     "id": "coalback",
@@ -694,7 +703,8 @@
           2
         ]
       }
-    ]
+    ],
+    "role": "guard"
   },
   {
     "id": "order_hood",
@@ -784,7 +794,7 @@
       "WIS": 16,
       "VIT": 49
     },
-    "xp": 1000,
+    "xp": 1700,
     "gold": [
       80,
       120
@@ -821,13 +831,13 @@
     "level": 16,
     "boss": true,
     "base": {
-      "STR": 47,
+      "STR": 45,
       "DEX": 10,
       "INT": 12,
       "WIS": 19,
       "VIT": 64
     },
-    "xp": 1150,
+    "xp": 2100,
     "gold": [
       100,
       150
@@ -865,13 +875,13 @@
     "level": 19,
     "boss": true,
     "base": {
-      "STR": 58,
+      "STR": 51,
       "DEX": 13,
       "INT": 16,
       "WIS": 22,
-      "VIT": 92
+      "VIT": 76
     },
-    "xp": 1400,
+    "xp": 2800,
     "gold": [
       150,
       220
@@ -924,7 +934,7 @@
       "WIS": 25,
       "VIT": 110
     },
-    "xp": 1600,
+    "xp": 3000,
     "gold": [
       180,
       260
@@ -978,7 +988,7 @@
       "WIS": 17,
       "VIT": 51
     },
-    "xp": 1100,
+    "xp": 1500,
     "gold": [
       120,
       170
@@ -1022,7 +1032,7 @@
       "WIS": 20,
       "VIT": 66
     },
-    "xp": 1250,
+    "xp": 1900,
     "gold": [
       150,
       210
@@ -1066,7 +1076,7 @@
       "WIS": 24,
       "VIT": 83
     },
-    "xp": 1500,
+    "xp": 2400,
     "gold": [
       190,
       260

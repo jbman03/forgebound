@@ -11,7 +11,8 @@ import { lineFor, hasNews, heard, nextScene, seeScene } from '../../rules/story.
 import { drink, drinkProblem, potionCount } from '../../rules/potions.js';
 import { play } from '../sound.js';
 import { worldOpen, inReach } from '../../rules/worlds.js';
-import { atDepth, paced, depthOf } from '../../rules/depths.js';
+import { squadIds, asLeader } from '../../rules/squads.js';
+import { atDepth, paced, depthOf, SECTION_SHARE } from '../../rules/depths.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -141,22 +142,29 @@ export class WorldScene extends Phaser.Scene {
   }
 
   spawnPack(sp) {
-    const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]) + (sp.guardian ? 0 : team().length)); // a team draws a bigger crowd
+    const ids = sp.fixed || squadIds(sp.squad, team().length), n = ids.length; // allies draw a bigger squad
     const center = sp.guardian ? { x: (sp.area.x + sp.area.w / 2) * 16, y: (sp.area.y + sp.area.h / 2) * 16 } : this.randomOpenTile(sp.area);
     for (let i = 0; i < n; i++) {
-      const plain = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds)), elite = sp.guardian ? null : rollElite(plain, G.state.level, this.rng);
-      const def = asElite(this.area?.isRift ? atDepth(plain, G.state.riftAt) : paced(plain, G.state.level), elite);
+      const plain = monsterOf(ids[i]), leads = !sp.guardian && i === 0 && n > 1, elite = sp.guardian || i > 0 ? null : rollElite(plain, G.state.level, this.rng);
+      const def = this.fit(plain, sp, elite, leads);
       const p = i === 0 ? center : { x: center.x + this.rng.int(-14, 14), y: center.y + this.rng.int(-14, 14) };
       const s = this.monGroup.create(p.x, p.y, 'sprites', frame(def.sprite));
       s.body.setSize(12, 8).setOffset(2, 8);
       s.play(this.monAnim(def.sprite)).setDepth(9);
       if (elite) s.setTint(def.eliteColor).setScale(1.15);
-      const mon = { plain, elite, id: `${sp.packId}_${i}_${this.time.now}`, packId: sp.packId, def, sprite: s, alive: true, spawn: sp, nextTurn: 0,
+      const mon = { plain, elite, leads, slot: i, id: `${sp.packId}_${i}_${this.time.now}`, packId: sp.packId, def, sprite: s, alive: true, spawn: sp, nextTurn: 0,
         get x() { return s.x; }, get y() { return s.y; } };
       if (def.boss || elite) { if (def.boss) s.setScale(1.5); mon.label = this.add.text(s.x, s.y - 12, `${def.name}  Lv ${def.level}`, font({ fontSize: '7px', color: elite ? '#ffe08a' : '#ff9a7a', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12); }
+      else if (i === 0) mon.label = this.add.text(s.x, s.y - 12, `Lv ${def.level}${n > 1 ? `  x${n}` : ''}`, font({ fontSize: '7px', color: '#e8e0c8', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12);
       s.setData('mon', mon);
       this.monsters.push(mon);
     }
+  }
+
+  // A monster as this hero meets it here: level, elite kind, and whether it leads its squad.
+  fit(plain, sp, elite, leads) {
+    const d = asElite(this.area?.isRift ? atDepth(plain, G.state.riftAt) : paced(plain, G.state.level, SECTION_SHARE[sp.section]), elite);
+    return leads ? asLeader(d) : d;
   }
 
   buildHud() {
@@ -428,8 +436,8 @@ export class WorldScene extends Phaser.Scene {
     if (this.inBattle) return;
     this.inBattle = true;
     tutorialEvent(`battle_start:${opener || 'none'}`);
-    const pack = gatherPack(this.monsters, mon);
-    if (!this.area?.isRift) for (const m of pack) m.def = asElite(paced(m.plain, G.state.level), m.elite); // you may have leveled since they appeared
+    const pack = gatherPack(this.monsters, mon, 400).sort((a, b) => a.slot - b.slot); // the whole squad joins in, leader first
+    for (const m of pack) m.def = this.fit(m.plain, m.spawn, m.elite, m.leads); // you may have leveled since they appeared
     this.pendingPack = pack;
     this.player.setVelocity(0, 0);
     this.monGroup.setVelocity(0, 0);
@@ -464,7 +472,14 @@ export class WorldScene extends Phaser.Scene {
     this.autosave();
   }
 
+  leaderOf(m) { return this.monsters.filter((x) => x.packId === m.packId && x.alive).sort((a, b) => a.slot - b.slot)[0] || null; }
+  postOf(m, lead) {
+    const back = lead.sprite.flipX ? 1 : -1, row = this.monsters.filter((x) => x.packId === m.packId && x.alive && x.slot < m.slot).length;
+    return { x: lead.x + back * 13, y: lead.y + (row % 2 ? -9 : 9) };
+  }
+
   respawn(m) {
+    const lead = this.leaderOf(m); if (lead && lead !== m && Math.hypot(lead.x - this.player.x, lead.y - this.player.y) >= 60) { m.alive = true; m.sprite.enableBody(true, lead.x, lead.y, true, true); return; }
     let p = this.randomOpenTile(m.spawn.area);
     for (let i = 0; i < 20 && Math.hypot(p.x - this.player.x, p.y - this.player.y) < 60; i++) p = this.randomOpenTile(m.spawn.area); // never on top of the player
     m.alive = true; m.sprite.enableBody(true, p.x, p.y, true, true); m.label?.setVisible(true);
@@ -610,12 +625,18 @@ export class WorldScene extends Phaser.Scene {
       this.player.setFrame(frame(`${this.heroKey}_${d}0`));
     }
 
+    const seen = new Set(); // one of them notices you: the whole squad comes
+    if (time > this.safeUntil) for (const m of this.monsters) if (m.alive && shouldChase({ area: m.spawn.area, player: this.player, monster: m.sprite, range: CHASE_RANGE })) seen.add(m.packId);
     for (const m of this.monsters) {
       if (!m.alive) continue;
       const s = m.sprite;
       const a = m.spawn.area, inArea = s.x > a.x * 16 && s.x < (a.x + a.w) * 16 && s.y > a.y * 16 && s.y < (a.y + a.h) * 16;
-      if (time > this.safeUntil && shouldChase({ area: a, player: this.player, monster: s, range: CHASE_RANGE })) {
+      const lead = this.leaderOf(m), post = lead && lead !== m && this.postOf(m, lead);
+      if (seen.has(m.packId)) {
         this.physics.moveToObject(s, this.player, CHASE_SPEED);
+      } else if (post) { // keep formation behind the leader
+        const d = Math.hypot(post.x - s.x, post.y - s.y);
+        if (d > 3) this.physics.moveTo(s, post.x, post.y, Math.min(CHASE_SPEED, 14 + d * 3)); else s.setVelocity(0, 0);
       } else if (!inArea) {
         this.physics.moveTo(s, (a.x + a.w / 2) * 16, (a.y + a.h / 2) * 16, MON_SPEED);
       } else if (time > m.nextTurn) {
