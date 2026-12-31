@@ -103,6 +103,7 @@
   "icon_head": 58,
   "icon_body": 59,
   "icon_feet": 60,
-  "icon_charm": 61
+  "icon_charm": 61,
+  "icon_dice": 62
  }
 }

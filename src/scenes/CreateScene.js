@@ -14,8 +14,13 @@ export class CreateScene extends Phaser.Scene {
     this.add.text(W / 2, 14, 'Create your hero', font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5);
     this.name = '';
     this.classId = 'warrior';
-    this.nameBtn = button(this, W / 2 - 52, 38, 196, 20, 'Tap to type a name', () => this.askName());
-    button(this, W / 2 + 104, 38, 100, 20, 'Random name', () => this.setName(randomName(this.name)), { size: '9px' });
+    this.nameBtn = button(this, W / 2 - 15, 38, 200, 22, 'Tap to type a name', () => this.askName());
+    button(this, W / 2 + 102, 38, 26, 22, '', () => {
+      this.setName(randomName(this.name));
+      this.tweens.killTweensOf(dice); dice.setAngle(0);
+      this.tweens.add({ targets: dice, angle: 360, duration: 280, ease: 'Cubic.out' });
+    });
+    const dice = this.add.sprite(W / 2 + 102, 38, 'sprites', frame('icon_dice'));
 
     this.cards = [];
     G.data.classes.forEach((c, i) => {
