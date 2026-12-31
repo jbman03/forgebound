@@ -6,7 +6,7 @@ import { deriveStats, emptyAlloc } from '../rules/stats.js';
 import { createBattle, currentActor, performAction, chooseAutoAction, chooseEnemyAction, battleResult, startTurn } from '../rules/combat.js';
 import { attackMult, blockFraction, attackEdge, blockEdge } from '../rules/timing.js';
 import { DIFFICULTIES, scaleEnemy } from '../rules/difficulty.js';
-import { atDepth } from '../rules/depths.js';
+import { atDepth, toLevel } from '../rules/depths.js';
 import { gearTotals } from '../rules/crafting.js';
 import { unlockedSkills } from '../rules/skills.js';
 
@@ -32,7 +32,7 @@ export function hero(cls, level, gear = {}) {
 }
 
 export function enemy(monsterId, i, diff = DIFFICULTIES.normal) {
-  const [name, depth = 1] = monsterId.split('@'), def = atDepth(DATA.monsters.find((m) => m.id === name), +depth); // 'vorl@5' = depth 5
+  const [name, depth = 1] = monsterId.split(/[@#]/), plain = DATA.monsters.find((m) => m.id === name), def = monsterId.includes('#') ? toLevel(plain, +depth) : atDepth(plain, +depth); // 'vorl@5' = depth 5, 'grask#20' = level 20
   const stats = scaleEnemy(deriveStats(def, def.level), diff);
   return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
 }

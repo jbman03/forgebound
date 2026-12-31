@@ -40,3 +40,25 @@ test('every class can climb to level 50 with gear from the depth before', () => 
     assert.ok(win >= 0.45, `${c.id} depth ${d}: ${win}`);
   }
 });
+
+test('enemies keep pace: 75-80% of your level, guardians 110-120%, never below the area level', async () => {
+  const { paced } = await import('../rules/depths.js');
+  const rat = DATA.monsters.find((m) => m.id === 'field_rat'), grask = DATA.monsters.find((m) => m.id === 'grask');
+  for (let L = 15; L <= 50; L++) {
+    const a = paced(rat, L).level / L, b = paced(grask, L).level / L; assert.ok(a >= 0.74 && a <= 0.82, `${L} ${a}`); assert.ok(b >= 1.1 && b <= 1.21, `${L} ${b}`);
+  }
+  assert.equal(paced(grask, 3).level, 8, 'too early is still dangerous'); assert.equal(paced(rat, 1), rat);
+});
+test('reforging brings any item to your level, uniques too, and costs gold and materials', async () => {
+  const { reforge, reforgeProblem, itemStats: st } = await import('../rules/crafting.js');
+  const item = { id: 0, recipe: 'first_hammer', grade: 5, plus: 3, affixes: [] }, s = fresh({ level: 30, gold: 999, items: [item], nextItemId: 1, materials: { scrap_iron: [9, 0, 0, 0] } }), t = reforge(s, 0, R);
+  assert.equal(t.items[0].lv, 30); assert.equal(t.items[0].plus, 3); assert.ok(t.gold < s.gold && t.materials.scrap_iron[0] < 9);
+  assert.ok(st(t.items[0], R.first_hammer).power > st(item, R.first_hammer).power * 2); assert.match(reforgeProblem(t, 0, R), /Already/); assert.match(reforgeProblem({ ...s, gold: 0 }, 0, R), /gold/);
+});
+test('at these levels every class can win from 6 to 50 with gear at its level', () => {
+  for (const L of [6, 10, 15, 20, 30, 40, 50]) for (const c of DATA.classes) {
+    const g = kit(c.id, L, 2, 2, L), mob = Math.max(5, Math.round(L * 0.78)), boss = Math.max(8, Math.round(L * 1.15));
+    const a = winRate(c.id, L, [`bandit_scout#${mob}`, `bandit_scout#${mob}`], 40, g, 'manual').win, b = winRate(c.id, L, [`grask#${boss}`], 40, g, 'manual').win;
+    assert.ok(a >= 0.85, `${c.id} L${L} pair ${a}`); assert.ok(b >= 0.6, `${c.id} L${L} boss ${b}`);
+  }
+});

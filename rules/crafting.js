@@ -178,6 +178,26 @@ export function upgrade(state, id, recipesById) {
   s.items = s.items.map((i) => (i.id === id ? { ...i, plus: i.plus + 1 } : i));
   return s;
 }
+// Reforging brings an item up to your own level, uniques included.
+export function reforgeCost(item, recipe, level) {
+  const up = level - itemLevel(item, recipe);
+  return { gold: Math.round(3 * recipe.tier * up * (1 + level / 50)), needs: { [Object.keys(recipe.needs)[0]]: Math.max(1, Math.ceil(up / 5)) } };
+}
+export function reforgeProblem(state, id, recipesById) {
+  const item = findItem(state, id), recipe = recipesById[item.recipe];
+  if (itemLevel(item, recipe) >= state.level) return 'Already at your level';
+  const cost = reforgeCost(item, recipe, state.level);
+  if (state.gold < cost.gold) return 'Not enough gold';
+  return pickMaterials(state, cost.needs, 'lowest') ? null : 'Not enough materials';
+}
+export function reforge(state, id, recipesById) {
+  const problem = reforgeProblem(state, id, recipesById);
+  if (problem) throw new Error(problem);
+  const item = findItem(state, id), cost = reforgeCost(item, recipesById[item.recipe], state.level);
+  const s = spend(state, pickMaterials(state, cost.needs, 'lowest').picks);
+  s.gold -= cost.gold; s.items = s.items.map((i) => (i.id === id ? { ...i, lv: state.level } : i));
+  return s;
+}
 // Salvage returns half of each material (rounded down, at least 1 of the main one), better grade = better quality.
 export function salvage(state, id, recipesById) {
   const item = findItem(state, id);

@@ -1,7 +1,8 @@
 // Battle rewards and penalties.
 export function xpFromKill(baseXp, monsterLevel, playerLevel) {
   const gap = playerLevel - monsterLevel;
-  const mult = gap < 8 ? 1 : Math.max(0.1, 1 - 0.15 * (gap - 7));
+  const fair = Math.max(7, Math.ceil(playerLevel * 0.25)); // enemies that keep pace with you always pay in full
+  const mult = gap <= fair ? 1 : Math.max(0.1, 1 - 0.15 * (gap - fair));
   return Math.max(1, Math.round(baseXp * mult));
 }
 

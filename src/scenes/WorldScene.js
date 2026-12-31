@@ -6,7 +6,7 @@ import { xpToNext, LEVEL_CAP } from '../../rules/leveling.js';
 import { gather, nodeReady, QUALITIES } from '../../rules/crafting.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { BLOCKING, TOWN, areaOf, isCleared, clearArea, findRift, secretSpot } from '../../rules/areas.js';
-import { atDepth } from '../../rules/depths.js';
+import { atDepth, paced } from '../../rules/depths.js';
 import { TouchControls } from '../ui/Joystick.js';
 import { createRng } from '../../rules/rng.js';
 import { restAtInn } from '../../rules/inn.js';
@@ -129,12 +129,12 @@ export class WorldScene extends Phaser.Scene {
     const n = sp.fixed ? sp.fixed.length : Math.min(sp.max, this.rng.int(sp.size[0], sp.size[1]));
     const center = sp.guardian ? { x: (sp.area.x + sp.area.w / 2) * 16, y: (sp.area.y + sp.area.h / 2) * 16 } : this.randomOpenTile(sp.area);
     for (let i = 0; i < n; i++) {
-      const plain = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds)), def = this.area?.isRift ? atDepth(plain, G.state.riftAt) : plain;
+      const plain = monsterOf(sp.fixed ? sp.fixed[i] : this.rng.pick(sp.monsterIds)), def = this.area?.isRift ? atDepth(plain, G.state.riftAt) : paced(plain, G.state.level);
       const p = i === 0 ? center : { x: center.x + this.rng.int(-14, 14), y: center.y + this.rng.int(-14, 14) };
       const s = this.monGroup.create(p.x, p.y, 'sprites', frame(def.sprite));
       s.body.setSize(12, 8).setOffset(2, 8);
       s.play(this.monAnim(def.sprite)).setDepth(9);
-      const mon = { id: `${sp.packId}_${i}_${this.time.now}`, packId: sp.packId, def, sprite: s, alive: true, spawn: sp, nextTurn: 0,
+      const mon = { plain, id: `${sp.packId}_${i}_${this.time.now}`, packId: sp.packId, def, sprite: s, alive: true, spawn: sp, nextTurn: 0,
         get x() { return s.x; }, get y() { return s.y; } };
       if (def.boss) { s.setScale(1.5); mon.label = this.add.text(s.x, s.y - 12, `${def.name}  Lv ${def.level}`, font({ fontSize: '7px', color: '#ff9a7a', stroke: '#000', strokeThickness: 2 })).setOrigin(0.5, 1).setDepth(12); }
       s.setData('mon', mon);
@@ -346,6 +346,7 @@ export class WorldScene extends Phaser.Scene {
     this.inBattle = true;
     tutorialEvent(`battle_start:${opener || 'none'}`);
     const pack = gatherPack(this.monsters, mon);
+    if (!this.area?.isRift) for (const m of pack) m.def = paced(m.plain, G.state.level); // you may have leveled since they appeared
     this.pendingPack = pack;
     this.player.setVelocity(0, 0);
     this.monGroup.setVelocity(0, 0);

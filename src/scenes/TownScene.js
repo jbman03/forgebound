@@ -6,7 +6,7 @@ import { XP_PER_LEVEL, LEVEL_CAP } from '../../rules/leveling.js';
 import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
-import { depthLevels, recommendedDepth } from '../../rules/depths.js';
+import { depthLevels, recommendedDepth, paced } from '../../rules/depths.js';
 import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
@@ -67,7 +67,7 @@ export class TownScene extends Phaser.Scene {
     });
     ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
-    if (this.msg) this.t(RX, 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
+    if (this.msg) this.t(RX, this.tab === 'Gear' && this.mode === 'forge' ? 211 : 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
   }
 
@@ -107,6 +107,7 @@ export class TownScene extends Phaser.Scene {
     this.t(14, 189, `Smithing level ${C.profLevel(s.professions.smithing)}: better forging odds.  Alchemy level ${C.profLevel(s.professions.alchemy)}`, { fontSize: '8px' });
     this.t(14, 204, `Difficulty: ${diffOf(s).name}   (change it in the Menu)`, { fontSize: '8px', color: diffOf(s).color });
     this.btn(74, 230, 120, `Skills${s.skillPoints ? ` (${s.skillPoints} to spend)` : ''}`, () => { save(); this.scene.stop(); this.scene.launch('Skills', { from: 'World' }); });
+    if (s.items.some((i) => C.isEquipped(s, i.id) && C.itemLevel(i, G.data.recipesById[i.recipe]) < s.level - 2)) this.t(14, 248, 'Your gear is behind your level. Reforge it at the FORGE (Gear tab).', { fontSize: '8px', color: '#ffb35c' });
     this.t(300, 60, 'Stats', { color: '#f2c94c' }); this.t(466, 60, 'from gear', { fontSize: '8px', color: DIM }).setOrigin(1, 0);
     const rows = [['Max HP', 'maxHp'], ['Max MP', 'maxMp'], ['Attack', 'atk'], ['Magic', 'matk'], ['Defense', 'def'], ['Magic def', 'mdef'], ['Speed', 'speed'], ['Crit', 'crit']];
     const guard = C.blockBonus(C.gearTotals(s, G.data.recipesById));
@@ -163,9 +164,10 @@ export class TownScene extends Phaser.Scene {
     const color = { LOCKED: '#6a6a70', CLEARED: '#7cdb7c', OPEN: '#f2c94c', FOUND: '#7af0c8' };
     const id = this.list(shown.map((a) => ({ key: a.id, text: `${a.isRift ? '' : `${a.id}  `}${a.name}  ${tag(a)}`, color: color[tag(a)] })), '');
     this.t(LX, 62 + shown.length * 20 + 6, 'World 2: Ashwood is still being built.', { fontSize: '8px', color: DIM });
-    const a = areaOf(id), open = isUnlocked(s, id), boss = G.data.monsters.find((m) => m.id === a.guardian[0]);
+    const a = areaOf(id), open = isUnlocked(s, id), plainBoss = G.data.monsters.find((m) => m.id === a.guardian[0]), boss = a.isRift ? plainBoss : paced(plainBoss, s.level);
     this.t(RX, 58, a.isRift ? a.name : `Area ${a.id}: ${a.name}`, { fontSize: '11px', color: '#f2c94c' });
-    this.t(RX, 74, `Enemies: level ${a.levels[0]} to ${a.levels[1]}.  You are level ${s.level}.`, { fontSize: '8px', color: s.level + 1 < a.levels[0] ? '#ff9a8a' : DIM });
+    const mobs = a.isRift ? a.levels : [...new Set(a.sections.flatMap(([ids]) => ids))].map((m) => paced(G.data.monsters.find((x) => x.id === m), s.level).level), lo = Math.min(...mobs), hi = Math.max(...mobs);
+    this.t(RX, 74, `Enemies: level ${lo}${hi > lo ? ` to ${hi}` : ''}.  You are level ${s.level}.`, { fontSize: '8px', color: s.level < lo ? '#ff9a8a' : DIM });
     this.t(RX, 92, a.text, { wordWrap: { width: 252 }, lineSpacing: 2 });
     this.t(RX, 150, `Guardian: ${boss.name}, level ${boss.level}`, { color: '#ffb35c' });
     if (!open) this.t(RX, 170, 'Beat the guardian of the area before this one to open it.', { fontSize: '8px', color: '#ff9a8a', wordWrap: { width: 252 } });
@@ -286,8 +288,13 @@ export class TownScene extends Phaser.Scene {
     }
     const low = G.state.level < C.itemLevel(item, r);
     this.btn(RX + 60, 148, 120, on ? 'Take off' : low ? `Needs level ${C.itemLevel(item, r)}` : 'Wear it', () => this.act(() => { G.state = on ? C.unequip(G.state, r.slot) : C.equip(G.state, id, byId); }), on || !low);
-    if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
+    if (this.mode !== 'forge') { this.t(RX, 170, 'Upgrade, reforge or salvage gear at the FORGE.', { fontSize: '8px', color: DIM }); return; }
     if (!on && !r.unique) this.confirmBtn(RX + 192, 148, 120, 'salvage', 'Salvage', () => { const x = C.salvage(G.state, id, byId); G.state = x.state; this.msg = `Got ${x.finds.map((f) => `${f.qty} ${G.data.materialsById[f.id].name}`).join(', ')}`; });
+    const rp = C.reforgeProblem(G.state, id, byId);
+    if (rp !== 'Already at your level') {
+      const rc = C.reforgeCost(item, r, G.state.level), [mid, n] = Object.entries(rc.needs)[0];
+      this.btn(RX + 126, 251, 252, `Reforge to level ${G.state.level}: ${rc.gold} gold, ${n} ${G.data.materialsById[mid].name}`, () => this.act(() => { G.state = C.reforge(G.state, id, byId); this.msg = `Reforged to level ${G.state.level}!`; }), !rp);
+    } else this.t(RX, 246, 'This item is at your level.', { fontSize: '8px', color: '#9ad08a' });
     if (item.plus >= diffOf(G.state).plusMax) { this.t(RX, 172, `Fully upgraded for ${diffOf(G.state).name} (+${item.plus}).`, { color: '#f2c94c' }); return; }
     const cost = C.upgradeCost(item, r), problem = C.upgradeProblem(G.state, id, byId);
     this.t(RX, 168, `Upgrade to +${item.plus + 1}:  ${statText(C.itemStats({ ...item, plus: item.plus + 1 }, r))}`, { fontSize: '8px', wordWrap: { width: 252 } });
