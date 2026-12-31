@@ -94,7 +94,7 @@ export class WorldScene extends Phaser.Scene {
     this.tutorial = new TutorialOverlay(this);
     this.startPos = { x: this.player.x, y: this.player.y };
     this.time.addEvent({ delay: 10000, loop: true, callback: () => this.autosave() });
-    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) { this.levelUpFx(); play('level'); } if (data?.travel) { this.travelTo(data.travel); return; } this.onBattleEnd(data); };
+    const onResume = (_s, data) => { this.keys && this.input.keyboard.resetKeys(); this.refreshHud(); if (data?.townLevels) { this.levelUpFx(); play('level'); } if (data?.travel) { this.travelTo(data.travel); return; } if (data?.training) { this.time.delayedCall(60, () => this.openTown('training', data.training)); return; } this.onBattleEnd(data); };
     this.events.on('resume', onResume);
     this.events.on('resume', () => { // someone new, or a changed line-up
       if (this.leaving || this.lineup === team().map((a) => a.id).join()) return;
@@ -272,7 +272,7 @@ export class WorldScene extends Phaser.Scene {
     this.player.setVelocity(0, 0);
     this.autosave();
     this.scene.pause();
-    this.scene.launch('Town', { mode, tab });
+    this.scene.launch(mode === 'training' ? 'Training' : 'Town', { mode, tab });
   }
 
   openSkills() {
@@ -351,6 +351,11 @@ export class WorldScene extends Phaser.Scene {
     sign(z.apothecary, 'APOTHECARY');
     sign(z.forge, 'FORGE'); sign(z.shop, 'STORE'); sign(z.inn, 'INN');
     this.places = [{ mode: 'forge', ...at(z.forge) }, { mode: 'shop', ...at(z.shop) }, { mode: 'board', ...at(z.board) }, { mode: 'travel', ...at(z.travel) }, { mode: 'apothecary', ...at(z.apothecary) }];
+    if (z.training) {
+      for (const d of z.dummies) this.add.sprite(at(d).x, at(d).y, 'sprites', frame('mon_dummy')).setDepth(5);
+      sign({ x: 25, y: z.dummies[0].y }, 'TRAINING').setY(at(z.dummies[0]).y - 14);
+      this.places.push({ mode: 'training', ...at(z.training) });
+    }
   }
 
   checkPlaces() {

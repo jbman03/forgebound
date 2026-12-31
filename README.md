@@ -40,6 +40,10 @@ Single-player, plays on phone (turned sideways) and PC.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 
+## 0.5.1 — Training yard
+- North-east corner of Millbrook, run by Sergeant Hale. **Drills** (strike, block, parry) give medals, and each new medal raises a stat for good. The **Arena** is endless waves that pay only for a new best. The **Dummy** never falls and counts your damage.
+- `rules/training.js`, `src/scenes/TrainingScene.js`; yard fights are "special" battles in `BattleScene` that never touch your HP, gold or XP.
+
 ## 0.5 — Balance and squads
 - **Leveling:** levels 1 to 5 cost 1000 XP each, then every level asks for 300 more. A level takes about 4 to 12 ordinary fights. Allies share XP.
 - **Squads** (`rules/squads.js`): enemies move and fight in formation. A LEADER makes the rest hit harder and leaves them shaken when beaten first; a GUARD softens single blows at the others; a HUNTER goes for your weakest; a HEALER mends.

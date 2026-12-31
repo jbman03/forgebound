@@ -7,6 +7,9 @@ import { allyFighter, scaleGuardian } from '../../rules/team.js';
 import { unlockedSkills, rankOf } from '../../rules/skills.js';
 import { attackMult, blockFraction, attackEdge, blockEdge, PARRY_MS } from '../../rules/timing.js';
 import { xpFromKill, teamShare, defeatPenalty } from '../../rules/rewards.js';
+import { waveEnemies, clearWave, ARENA_REST, ARENA_MAX } from '../../rules/training.js';
+import { paced } from '../../rules/depths.js';
+import { button } from '../ui/button.js';
 import { ROLES } from '../../rules/squads.js';
 import { applyXp, LEVEL_CAP, xpToNext } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
@@ -30,23 +33,34 @@ const WEAPON = { warrior: 'sword', ranger: 'bow', mage: 'staff', cleric: 'mace',
 export class BattleScene extends Phaser.Scene {
   constructor() { super('Battle'); }
 
-  init(data) { this.theme = data.theme; this.enemyDefs = data.enemies; this.opener = data.opener || null; }
+  // special: a fight that is not part of the world. { kind: 'dummy' } or { kind: 'arena', wave, hp, mp, auto }.
+  // Nothing in it touches your HP, gold or XP, except what the arena pays for a new best.
+  init(data) {
+    this.theme = data.theme; this.opener = data.opener || null; this.special = data.special || null; this.tally = { last: 0, best: 0, total: 0, turns: 0 };
+    this.enemyDefs = this.special ? this.specialEnemies() : data.enemies;
+  }
+  specialEnemies() {
+    const byId = Object.fromEntries(G.data.monsters.map((m) => [m.id, m]));
+    if (this.special.kind === 'arena') return waveEnemies(G.state, this.special.wave, byId, team().length);
+    const like = paced(byId[G.state.level >= 15 ? 'order_hood' : 'bandit_scout'], G.state.level); // as sturdy as an ordinary enemy at your level
+    return [{ ...like, id: 'dummy', name: 'Dummy', boss: true, family: 'dummy', skills: [], sprite: 'mon_dummy', dummy: true }];
+  }
 
   create() {
     this.rng = createRng((G.state.rngState ^ Math.floor(this.time.now)) >>> 0);
-    this.auto = false; this.ended = false;
+    this.auto = !!this.special?.auto; this.ended = false;
     this.busy = true; // nobody can act until the first turn is handed out
     this.time.timeScale = this.tweens.timeScale = G.state.settings.speed === 2 ? 1.9 : 1;
     this.momentum = 0;
     this.pending = null; this.resolving = false; this.openedAt = 0;
     this.drawBackdrop();
 
-    const cls = classOf(), stats = playerStats(), h = playerHp();
+    const cls = classOf(), stats = playerStats(), h = this.special ? { hp: Math.round(stats.maxHp * (this.special.hp ?? 1)), mp: Math.round(stats.maxMp * (this.special.mp ?? 1)) } : playerHp();
     const allies = this.allies = team(), size = 1 + allies.length;
     const counts = {};
     const enemies = this.enemyDefs.map((def, i) => {
       counts[def.id] = (counts[def.id] || 0) + 1;
-      const base = scaleEnemy(deriveStats(def, def.level), diffOf(G.state)), st = def.boss ? scaleGuardian(base, size) : base;
+      const base = scaleEnemy(deriveStats(def, def.level), diffOf(G.state)), st = def.dummy ? { ...base, maxHp: 30 * Math.max(stats.atk, stats.matk) } : def.boss ? scaleGuardian(base, size) : base;
       return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: !!def.leader, level: def.level, stats: st, hp: st.maxHp, mp: st.maxMp, skills: def.skills || [], def };
     });
     for (const e of enemies) if (counts[e.def.id] > 1) e.name += ' ' + 'ABC'[enemies.filter((x) => x.def.id === e.def.id).indexOf(e)];
@@ -92,7 +106,8 @@ export class BattleScene extends Phaser.Scene {
     this.buildMenu();
     this.refresh();
 
-    const intro = this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
+    if (this.special?.kind === 'dummy') this.tallyText = this.add.text(W / 2, 40, '', font({ fontSize: '9px', align: 'center', color: '#ffe9a8', stroke: '#10131c', strokeThickness: 3, lineSpacing: 2 })).setOrigin(0.5, 0);
+    const intro = this.special?.kind === 'arena' ? `Wave ${this.special.wave}!` : this.special ? 'Hit it as hard as you like.' : this.opener === 'player' ? 'First strike! You move first.' : this.opener === 'enemy' ? 'Ambushed! They move first.' : 'A battle begins.';
     this.say(intro);
     this.queueStep(700);
   }
@@ -150,7 +165,7 @@ export class BattleScene extends Phaser.Scene {
       skills: mk(1, 'Skills', () => this.openSkills()),
       items: mk(2, 'Items', () => this.openItems()),
       defend: mk(3, 'Defend', () => this.playerAct({ type: 'defend' })),
-      flee: mk(4, 'Flee', () => this.playerAct({ type: 'flee' })),
+      flee: mk(4, this.special ? 'Stop' : 'Flee', () => this.leaveFight()),
     };
     // momentum: fill it with good taps, then spend it all on one finisher
     this.moBack = this.add.rectangle(10, 188, 120, 9, 0x10131c, 0.8).setOrigin(0, 0.5).setStrokeStyle(1, 0xd8b45a, 0.6).setDepth(6);
@@ -162,14 +177,16 @@ export class BattleScene extends Phaser.Scene {
     this.finBg.on('pointerdown', () => this.useFinisher()); this.input.keyboard.on('keydown-F', () => this.useFinisher());
     this.skillMenu = this.add.container(0, 0).setVisible(false);
     const autoBg = this.add.rectangle(W - 8, 8, 58, 18, 0x2a2f45).setOrigin(1, 0).setStrokeStyle(1, 0xd8b45a, 0.7).setInteractive({ useHandCursor: true });
-    this.autoTxt = this.add.text(W - 37, 17, 'AUTO: OFF', font({ fontSize: '8px' })).setOrigin(0.5);
+    this.autoTxt = this.add.text(W - 37, 17, `AUTO: ${this.auto ? 'ON' : 'OFF'}`, font({ fontSize: '8px' })).setOrigin(0.5);
     autoBg.on('pointerdown', (p) => { p.event?.stopPropagation?.(); this.auto = !this.auto; this.autoTxt.setText(`AUTO: ${this.auto ? 'ON' : 'OFF'}`); if (this.auto && !this.busy && !this.resolving) { this.showMain(); this.step(); } });
     this.input.keyboard.on('keydown-ONE', () => this.canAct() && this.playerAct({ type: 'attack' }));
     this.input.keyboard.on('keydown-TWO', () => this.canAct() && this.openSkills());
     this.input.keyboard.on('keydown-THREE', () => this.canAct() && this.openItems());
     this.input.keyboard.on('keydown-FOUR', () => this.canAct() && this.playerAct({ type: 'defend' }));
-    this.input.keyboard.on('keydown-FIVE', () => this.canAct() && this.playerAct({ type: 'flee' }));
+    this.input.keyboard.on('keydown-FIVE', () => this.canAct() && this.leaveFight());
   }
+
+  leaveFight() { if (this.special) this.finish(true); else this.playerAct({ type: 'flee' }); }
 
   // Whose turn it is on your side (the hero when nobody else).
   me() { const a = currentActor(this.battle); return a?.side === 'player' ? a : this.c('hero'); }
@@ -209,6 +226,7 @@ export class BattleScene extends Phaser.Scene {
 
   // Using an item takes your turn. AUTO never spends your potions.
   openItems() {
+    if (this.special) { this.say('Save your potions for real fights.'); return; }
     const hero = this.me(), mates = this.battle.combatants.filter((c) => c.side === 'player' && c.hp > 0), boss = this.battle.combatants.some((c) => c.boss);
     this.skillMenu.removeAll(true);
     const useful = (p) => (p.hp ? mates.some((m) => m.hp < m.stats.maxHp) : p.mp ? mates.some((m) => m.mp < m.stats.maxMp) : p.cure ? ['poison', 'burn', 'bleed', 'slow'].some((s) => mates.some((m) => m.statuses[s])) : p.smoke ? !boss : !hero.statuses[p.status.id]);
@@ -317,7 +335,7 @@ export class BattleScene extends Phaser.Scene {
       const grade = forcedGrade || await timingBar(this, { setting, label: 'GREEN hits harder, GOLD never misses', color: 0xf2c94c });
       timing = attackMult(grade); edge = attackEdge(grade); if (!alone) this.gain(grade);
       if (!this.auto) tutorialEvent('timing_used');
-    } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'heavy' || (skill && skill.mult > 0))) {
+    } else if (actor.side === 'enemy' && (action.type === 'attack' || action.type === 'heavy' || (skill && skill.mult > 0 && skill.kind !== 'heal'))) {
       const prey = this.allies.length ? (skill?.target === 'all_enemies' ? ' on everyone' : ` ${action.type === 'heavy' || skill ? 'on ' : ''}${this.c(action.targetId).name}`) : '';
       this.say(action.type === 'heavy' ? `${actor.name} brings it down${prey}!` : skill ? `${actor.name} uses ${skill.name}${prey}!` : `${actor.name} attacks${prey}!`);
       if (this.allies.length && skill?.target !== 'all_enemies') { const s = this.views[action.targetId].sprite; this.tweens.add({ targets: s, alpha: 0.45, duration: 110, yoyo: true, repeat: 1 }); }
@@ -338,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
     this.trackPath(actor, action, events);
     this.showEvents(actor, action, events);
     this.refresh();
+    if (this.special?.kind === 'dummy') this.practise(actor, events);
     this.resolving = false;
     this.queueStep(650);
   }
@@ -428,7 +447,16 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 18, alpha: 0, duration: 800, onComplete: () => t.destroy() });
   }
 
+  // The dummy: count what each of your turns did, then put everyone back on their feet.
+  practise(actor, events) {
+    const dealt = events.filter((e) => e.targetId && !this.mine(e.targetId) && ['damage', 'thorns', 'status_tick'].includes(e.kind)).reduce((a, e) => a + (e.amount || 0), 0), t = this.tally;
+    if (actor.side === 'player') { t.turns++; t.last = dealt; } t.total += dealt; t.best = Math.max(t.best, dealt);
+    this.tallyText.setText(`Last ${t.last}   Best ${t.best}\nAverage per turn ${Math.round(t.total / Math.max(1, t.turns))}`);
+    this.time.delayedCall(420, () => { if (this.ended) return; for (const c of this.battle.combatants) { c.hp = c.stats.maxHp; if (c.side === 'player') c.mp = c.stats.maxMp; } this.refresh(); });
+  }
+
   trackPath(actor, action, events) {
+    if (this.special) { this.blocked = 0; return; }
     const p = G.state.path;
     if (actor.id === 'hero' && (action.type === 'attack' || action.type === 'skill')) {
       const w = WEAPON[G.state.classId] || 'unarmed'; p.weapons[w] = (p.weapons[w] || 0) + 1;
@@ -437,9 +465,33 @@ export class BattleScene extends Phaser.Scene {
     this.blocked = 0;
   }
 
-  finish() {
+  // Results of a yard fight: buttons instead of tap-to-continue.
+  finishSpecial(stopped) {
+    const sp = this.special, hero = this.c('hero'), won = !stopped && battleResult(this.battle) === 'won', t = this.tally;
+    let title, body, next = null;
+    if (sp.kind === 'dummy') { title = 'Good practice'; body = t.turns ? `Best turn: ${t.best} damage\nAverage: ${Math.round(t.total / t.turns)} damage per turn, over ${t.turns} turns` : 'Come back any time.'; }
+    else if (won) {
+      const r = clearWave(G.state, sp.wave); G.state = r.state; save(); if (r.reward) play('level');
+      title = `Wave ${sp.wave} cleared!`;
+      body = r.reward ? `New best!  +${r.reward.gold} gold, ${r.reward.qty} ${QUALITIES[r.reward.quality]} ${G.data.materialsById[r.reward.id].name}${r.reward.potion ? `, 1 ${G.data.potions.find((p) => p.id === r.reward.potion).name}` : ''}` : `Your best is wave ${G.state.training.arena}.`;
+      const up = (v, max) => Math.min(1, Math.max(v / max, ARENA_REST) + ARENA_REST);
+      if (sp.wave < ARENA_MAX) next = { ...sp, wave: sp.wave + 1, hp: up(hero.hp, hero.stats.maxHp), mp: up(hero.mp, hero.stats.maxMp), auto: this.auto };
+    } else { title = stopped ? 'You step out' : 'Knocked down'; body = `You reached wave ${sp.wave}. Your best is ${G.state.training.arena || 'still to come'}.\nNothing lost.`; }
+    this.log.setVisible(false); this.time.timeScale = this.tweens.timeScale = 1;
+    this.time.delayedCall(700, () => { // a moment's pause, so taps from the fight don't press a button
+      this.add.rectangle(W / 2, 110, 300, 120, 0x10131c, 0.96).setStrokeStyle(2, 0xd8b45a).setDepth(400);
+      this.add.text(W / 2, 70, title, font({ fontSize: '14px', color: '#f2c94c' })).setOrigin(0.5).setDepth(401);
+      this.add.text(W / 2, 102, body, font({ fontSize: '9px', align: 'center', lineSpacing: 4, wordWrap: { width: 280 } })).setOrigin(0.5).setDepth(401);
+      const b = (x, w, label, fn) => { const k = button(this, x, 148, w, 24, label, fn, { size: '10px' }); k.bg.setDepth(401); k.t.setDepth(402); };
+      const leave = () => { this.scene.stop(); this.scene.resume('World', { training: sp.kind === 'arena' ? 'Arena' : 'Dummy' }); };
+      if (next) { b(170, 126, `Wave ${next.wave}`, () => this.scene.restart({ special: next, theme: this.theme })); b(310, 126, 'Leave', leave); } else b(W / 2, 140, 'Back to the yard', leave);
+    });
+  }
+
+  finish(stopped = false) {
     if (this.ended) return;
-    this.ended = true; this.busy = true; this.refresh();
+    this.ended = true; this.busy = true; this.pending?.remove(); this.refresh();
+    if (this.special) { this.finishSpecial(stopped); return; }
     const result = battleResult(this.battle), hero = this.c('hero');
     // Someone from your team who fell is helped up with a quarter of their HP.
     if (hero.hp <= 0 && result !== 'lost') hero.hp = Math.max(1, Math.round(hero.stats.maxHp * 0.25));

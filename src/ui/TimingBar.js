@@ -5,7 +5,7 @@ import { judgeTap } from '../../rules/timing.js';
 const IGNORE_MS = 350;
 export const BAR = { durationMs: 1100, windowStartMs: 650, windowEndMs: 950, perfectMs: 80 };
 
-export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', color = 0xf2c94c, parryMs = 0 } = {}) {
+export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', color = 0xf2c94c, parryMs = 0, pace = 1 } = {}) {
   if (setting === 'off') return Promise.resolve('average');
   const { durationMs: D, windowStartMs: WS, windowEndMs: WE, perfectMs: PM } = BAR;
   const W = 240, H = 16, x0 = 240 - W / 2, y = 180;
@@ -23,7 +23,7 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
     const marker = add(scene.add.rectangle(x0, y, 3, H + 8, 0xffffff).setStrokeStyle(1, 0x10131c));
     const result = add(scene.add.text(240, y + 15, '', { fontFamily: 'monospace', fontSize: '10px', color: '#ffffff', resolution: 3 }).setOrigin(0.5));
 
-    const start = scene.time.now;
+    const start = scene.time.now, clock = () => (scene.time.now - start) * pace; // pace 1.2 = the marker moves 20% faster
     let interrupted = false, done = false;
     const onHide = () => { if (document.hidden) interrupted = true; };
     document.addEventListener('visibilitychange', onHide);
@@ -39,12 +39,12 @@ export function timingBar(scene, { setting = 'on', label = 'Tap in the GREEN', c
       resolve(grade);
     };
     // Leftover taps right as the bar appears are ignored; the marker is nowhere near the green yet.
-    const onTap = () => { const t = scene.time.now - start; if (t > IGNORE_MS) finish(t); };
+    const onTap = () => { const t = clock(); if (t > IGNORE_MS) finish(t); };
     // listen from the next frame so the tap that chose the action can't count as the timing tap
     scene.time.delayedCall(60, () => { if (!done) { scene.input.on('pointerdown', onTap); scene.input.keyboard?.on('keydown-SPACE', onTap); } });
     const tick = scene.time.addEvent({
       delay: 16, loop: true, callback: () => {
-        const t = scene.time.now - start;
+        const t = clock();
         marker.x = xAt(Math.min(t, D));
         if (t > D) finish(null);
       },

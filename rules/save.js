@@ -7,6 +7,7 @@ import { TOWN, migrateProgress, progressProblem } from './areas.js';
 import { newShelf, shelfProblem } from './shelf.js';
 import { migrateStory, storyProblem } from './story.js';
 import { potionsProblem } from './potions.js';
+import { emptyTraining, trainingProblem } from './training.js';
 import { emptyTeam, teamProblem } from './team.js';
 import { emptyQuests, questsProblem, resumeStory } from './quests.js';
 import { emptyCraftState, craftStateProblem } from './crafting.js';
@@ -28,7 +29,7 @@ export function newGameState({ name, classId, seed, difficulty = 'normal', now =
     settings: { timedTaps: 'on', sound: 'on', speed: 1, allies: 'command' },
     rngState: seed >>> 0 || 1,
     path: { kills: {}, weapons: {}, damageTaken: 0, damageAvoided: 0, crafts: {}, gathered: 0 },
-    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, riftDepth: 1, riftAt: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null, scenesSeen: [], talked: {}, team: emptyTeam(), depths: {}, potions: { hp1: 2 }, shelf: newShelf((seed >>> 0) || 1, 1),
+    ...emptyCraftState(), quests: emptyQuests(), difficulty, uniques: [], cleared: [], riftFound: [], riftSeed: 1, riftDepth: 1, riftAt: 1, secretSeed: 1 + ((seed >>> 0) % 1e6), secretsFound: 0, secretOpen: false, subReturn: null, scenesSeen: [], talked: {}, team: emptyTeam(), depths: {}, training: emptyTraining(), potions: { hp1: 2 }, shelf: newShelf((seed >>> 0) || 1, 1),
     createdAt: now, updatedAt: now,
   };
 }
@@ -63,6 +64,7 @@ function validate(o, classIds) {
   const craftBad = craftStateProblem(o); if (craftBad) bad(craftBad);
   const teamBad = teamProblem(o); if (teamBad) bad(teamBad);
   if (!isObj(o.depths) || !Object.values(o.depths).every((n) => Number.isInteger(n) && n >= 1)) bad('depths');
+  if (trainingProblem(o.training)) bad('training');
   if (questsProblem(o.quests)) bad('quests');
   if (!DIFFICULTY_IDS.includes(o.difficulty)) bad('difficulty');
   if (!Array.isArray(o.uniques) || !o.uniques.every((u) => typeof u === 'string')) bad('uniques');
@@ -90,6 +92,7 @@ export function migrate(obj, { classIds } = {}) {
   if (isObj(obj.settings)) { obj.settings.sound ??= 'on'; obj.settings.speed ??= 1; obj.settings.allies ??= 'command'; }
   if (obj.team === undefined) obj.team = emptyTeam(); // World 2
   if (obj.depths === undefined) obj.depths = {};
+  if (obj.training === undefined) obj.training = emptyTraining();
   resumeStory(obj.quests);
   if (obj.shelf === undefined && Number.isInteger(obj.level)) obj.shelf = newShelf(1 + ((obj.rngState || 0) % 1e6), Math.max(1, obj.level));
   if (obj.potions === undefined) obj.potions = { hp1: 2 };

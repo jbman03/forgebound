@@ -262,6 +262,42 @@
       ]
     },
     {
+      "id": "hale",
+      "name": "Sergeant Hale",
+      "sprite": "npc_hale",
+      "x": 22,
+      "y": 11,
+      "lines": [
+        {
+          "when": "done:a6",
+          "text": [
+            "Cold kilns, I hear. Good work. Now stand up straight.",
+            "People relax after a win. That's when I get the most business."
+          ]
+        },
+        {
+          "when": "done:a1",
+          "text": [
+            "So there's two of you now. Good. Watch each other's left side.",
+            "I've fought beside people I couldn't stand. You'd be amazed how little it matters."
+          ]
+        },
+        {
+          "when": "done:m5",
+          "text": [
+            "You put Grask down. I had thirty years to do that and I bought a yard instead.",
+            "The arena's open. It doesn't end. That's the point of it."
+          ]
+        },
+        {
+          "text": [
+            "The dummies won't hurt you. They also won't be impressed.",
+            "Three drills: hit, block, parry. Do them well and you'll keep what you learn. Do them badly and we never speak of it."
+          ]
+        }
+      ]
+    },
+    {
       "id": "wren",
       "name": "Wren the Burner",
       "sprite": "npc_wren",

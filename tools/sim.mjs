@@ -34,21 +34,24 @@ export function hero(cls, level, gear = {}) {
     skills: unlockedSkills(cls, level, SK).map((s) => s.id) };
 }
 
+const boxed = (def, i, stats, leads) => ({ id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: leads, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills });
 export function enemy(monsterId, i, diff = DIFFICULTIES.normal, leads = false) {
+  if (typeof monsterId === 'object') return boxed(monsterId, i, scaleEnemy(deriveStats(monsterId, monsterId.level), diff), !!monsterId.leader); // a ready-made enemy
   const [name, depth = 1] = monsterId.split(/[@#~]/), plain = DATA.monsters.find((m) => m.id === name), def = monsterId.includes('~') ? paced(plain, +depth) : monsterId.includes('#') ? toLevel(plain, +depth) : atDepth(plain, +depth); // 'vorl@5' = depth 5, 'grask#20' = level 20, 'grask~20' = as met by a level 20 hero
   const stats = scaleEnemy(deriveStats(leads ? asLeader(def) : def, def.level), diff);
-  return { id: `e${i}`, name: def.name, side: 'enemy', boss: !!def.boss, role: def.role, leader: leads, level: def.level, stats, hp: stats.maxHp, mp: stats.maxMp, skills: def.skills };
+  return boxed(def, i, stats, leads);
 }
 
 const allyKits = {};
-export function fight(classId, level, pack, seed, gear, style = 'auto', diff = DIFFICULTIES.normal, allyIds = []) {
+export function fight(classId, level, pack, seed, gear, style = 'auto', diff = DIFFICULTIES.normal, allyIds = [], startHp = 1) {
   // 'manual' is an ordinary player: 25% perfect taps, 45% good, 30% off target.
   const tapRng = createRng(seed + 17), tap = () => { if (style === 'auto') return 'auto'; const r = tapRng.next(); return r < 0.25 ? 'perfect' : r < 0.7 ? 'good' : 'miss'; };
   const cls = DATA.classes.find((c) => c.id === classId);
   const rng = createRng(seed);
   const allies = allyIds.map((id) => { const a = DATA.allies.find((x) => x.id === id), h = hero(a, level, allyKits[`${id}${level}`] ??= kit(a.classId, level, 1, 1, level)); return { ...h, id, ranks: Object.fromEntries(h.skills.map((s) => [s, allyRank(level)])) }; });
-  const foes = pack.map((id, i) => enemy(id, i, diff, i === 0 && pack.length > 1 && !DATA.monsters.find((m) => m.id === id.split(/[@#~]/)[0]).boss)).map((e) => { if (!e.boss || !allies.length) return e; const stats = scaleGuardian(e.stats, 1 + allies.length); return { ...e, stats, hp: stats.maxHp }; });
+  const foes = pack.map((id, i) => enemy(id, i, diff, typeof id === 'string' && i === 0 && pack.length > 1 && !DATA.monsters.find((m) => m.id === id.split(/[@#~]/)[0]).boss)).map((e) => { if (!e.boss || !allies.length) return e; const stats = scaleGuardian(e.stats, 1 + allies.length); return { ...e, stats, hp: stats.maxHp }; });
   const b = createBattle({ players: [hero(cls, level, gear), ...allies], enemies: foes, rng, skills: DATA.skills });
+  b.combatants[0].hp = Math.max(1, Math.round(b.combatants[0].stats.maxHp * startHp));
   let heroTurns = 0, mo = 0;
   for (let guard = 0; guard < 400 && battleResult(b) === 'ongoing'; guard++) {
     if (!startTurn(b).canAct) continue;

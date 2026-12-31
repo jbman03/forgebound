@@ -210,6 +210,9 @@ coalback = toned(kt(DUN, 124), .62, .58, .66); px = coalback.load()
 for x, y, c in [(7, 5, '#f77622'), (8, 6, '#ffe066'), (10, 7, '#f77622'), (6, 8, '#e8432f')]: px[x, y] = hexc(c)
 MON2 = {'mon_wolf': wolf, 'mon_moth': toned(kt(DUN, 120), 1.15, .75, .35), 'mon_cinder': toned(kt(DUN, 122), 1.35, .62, .35), 'mon_coalback': coalback,
         'mon_hood': toned(kt(DUN, 111), .55, .6, 1.25), 'mon_wisp': toned(kt(DUN, 121), 1.2, .62, .3), 'mon_brask': toned(kt(DUN, 87), .95, .55, .45)}
+dummy = from_grid(['......oooo......', '.....oSSSSo.....', '.....oSsSso.....', '.....oSSSso.....', '......oooo......', '..oooowwwwoooo..', '.oSSSSrSSrSSSSo.', '.osssSSrrSSssso.', '..ooooSrrSoooo..', '.....orSSro.....',
+                   '.....oSSSso.....', '.....osssso.....', '......owwo......', '......owwo......', '.....owwwwo.....', '.....oooooo.....'], {'o': '#3f2832', 'S': '#f0cf8a', 's': '#d3a45c', 'w': '#8a5a3c', 'r': '#c0392b'})
+MON2['mon_dummy'] = dummy
 purple = lambda r, g, b: b > g + 25 and r > g
 brown = lambda r, g, b: r > g + 40 and g > b + 10 and r < 215
 NPCS = {
@@ -219,6 +222,7 @@ NPCS = {
     'npc_wren': recolor(kt(DUN, 112), [(lambda r, g, b: g > r + 20, lambda r, g, b: (int(g * .75), int(g * .5), int(g * .45)))]),
     'npc_nan': recolor(kt(DUN, 100), [(brown, lambda r, g, b: (min(255, int(r * 1.1)), int(g * .75), int(b * .6)))]),
     'npc_fenn': recolor(kt(DUN, 84), [(purple, lambda r, g, b: (int(r * .55), int(r * .55), int(r * .42)))]),
+    'npc_hale': recolor(kt(DUN, 98), [(brown, lambda r, g, b: (int(r * .8 + 10), int(r * .8 + 10), int(r * .84 + 14)))]),
     'npc_pip': kt(DUN, 85), 'npc_corrin': kt(DUN, 86),
 }
 secret = shade(kt(TOWN, 5), 0.92); px = secret.load()
