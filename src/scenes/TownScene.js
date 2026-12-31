@@ -7,13 +7,15 @@ import * as C from '../../rules/crafting.js';
 import * as S from '../../rules/shop.js';
 import { AREAS, areaOf, isCleared, isUnlocked } from '../../rules/areas.js';
 import { depthLevels, recommendedDepth, paced } from '../../rules/depths.js';
+import { evolve, evolveProblem, nextEvolution, itemName } from '../../rules/evolve.js';
+import { shelfItems, buyShelf, payRestock, restockCost } from '../../rules/shelf.js';
 import * as P from '../../rules/potions.js';
 import * as Q from '../../rules/quests.js';
 import { diffOf } from '../../rules/difficulty.js';
 import { button } from '../ui/button.js';
 import { timingBar } from '../ui/TimingBar.js';
 
-const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Materials'], shop: ['Buy gear', 'Buy materials', 'Sell'] };
+const TABS = { hero: ['Hero', 'Gear', 'Potions', 'Materials', 'Quests'], apothecary: ['Buy potions', 'Brew', 'Potions'], board: ['Quests'], travel: ['World 1'], rift: ['Rift'], forge: ['Forge', 'Gear', 'Evolve', 'Materials'], shop: ['Buy gear', 'Lucky shelf', 'Buy materials', 'Sell'] };
 const TITLE = { hero: 'Hero', forge: 'Millbrook Forge', shop: 'General Store', apothecary: 'Apothecary', board: 'Millbrook Quest Board', travel: 'East Gate: where to?', rift: 'Rift Gate' };
 const LABEL = { power: 'Power', def: 'Defense', mdef: 'Magic def', hp: 'HP', mp: 'MP', speed: 'Speed', crit: 'Crit', block: 'Block', parry: 'ms parry' };
 const PAGE = 9, LX = 14, RX = 214, DIM = '#a8a8b0';
@@ -51,7 +53,7 @@ export class TownScene extends Phaser.Scene {
     try { fn(); save(); } catch (e) { this.msg = e.message; this.bad = true; }
     this.armed = null; this.draw();
   }
-  title(item) { return `${G.data.recipesById[item.recipe].name}${item.lv ? ` Lv${item.lv}` : ''}${item.plus ? ` +${item.plus}` : ''}`; }
+  title(item) { return `${itemName(item, G.data.recipesById[item.recipe])}${item.lv ? ` Lv${item.lv}` : ''}${item.plus ? ` +${item.plus}` : ''}`; }
 
   draw() {
     this.children.removeAll(true);
@@ -65,7 +67,7 @@ export class TownScene extends Phaser.Scene {
       const b = this.btn(LX + tw / 2 + i * tw, 38, tw - 4, name, () => { this.tab = name; this.sel = null; this.page = 0; this.msg = ''; this.armed = null; this.draw(); });
       if (name === this.tab) { b.bg.setStrokeStyle(2, 0xf2c94c); b.t.setColor('#f2c94c'); }
     });
-    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
+    ({ Hero: () => this.drawHero(), Gear: () => this.drawGear(), Materials: () => this.drawMaterials(), Forge: () => this.drawForge(), Quests: () => this.drawQuests(), 'World 1': () => this.drawTravel(), Rift: () => this.drawRift(), Evolve: () => this.drawEvolve(), 'Lucky shelf': () => this.drawShelf(), 'Buy potions': () => this.drawPotions('buy'), Brew: () => this.drawPotions('brew'), Potions: () => this.drawPotions('bag'),
       'Buy gear': () => this.drawBuyGear(), 'Buy materials': () => this.drawBuyMaterials(), Sell: () => this.drawGear() })[this.tab]();
     if (this.msg) this.t(RX, this.tab === 'Gear' && this.mode === 'forge' ? 211 : 250, this.msg, { color: this.bad ? '#ffb38a' : '#9ad08a' }).setOrigin(0, 0.5);
     if (this.result) this.drawResult();
@@ -142,6 +144,40 @@ export class TownScene extends Phaser.Scene {
       if (mode === 'brew') { const x = P.brew(G.state, p, this.rng); G.state = x.state; this.msg = x.made > 1 ? `Lucky! Made 2 of ${p.name}.` : `Made 1 ${p.name}.`; }
       if (mode === 'bag') { G.state = P.drink(G.state, p, stats); this.msg = 'You feel better.'; }
     }), !problem);
+  }
+
+  drawEvolve() {
+    const byId = G.data.recipesById, s = G.state;
+    const items = s.items.filter((i) => byId[i.recipe]).sort((a, b) => C.isEquipped(s, b.id) - C.isEquipped(s, a.id) || C.SLOTS.indexOf(byId[a.recipe].slot) - C.SLOTS.indexOf(byId[b.recipe].slot));
+    const id = this.list(items.map((i) => ({ key: i.id, icon: byId[i.recipe].icon, text: `${this.title(i)}${C.isEquipped(s, i.id) ? '  (worn)' : ''}`, color: evolveProblem(s, i, byId) ? '#8a8a92' : GRADE_COLOR[i.grade] })), 'No gear yet. Forge or buy something, then come back to evolve it.');
+    if (id == null) return;
+    const item = s.items.find((i) => i.id === id), r = byId[item.recipe], e = nextEvolution(s, item, byId), problem = evolveProblem(s, item, byId);
+    this.t(RX, 58, this.title(item), { fontSize: '12px', color: GRADE_COLOR[item.grade] });
+    this.t(RX, 74, statText(C.itemStats(item, r)), { fontSize: '8px', wordWrap: { width: 252 } });
+    if (!e) { this.t(RX, 104, 'Fully evolved. There is nothing stronger.', { color: '#f2c94c' }); return; }
+    const after = { ...item, recipe: e.recipe.id, grade: e.grade };
+    this.t(RX, 98, 'evolves into', { fontSize: '8px', color: DIM });
+    this.t(RX, 110, `${C.GRADES[e.grade]} ${itemName(after, e.recipe)}`, { fontSize: '12px', color: GRADE_COLOR[e.grade] });
+    this.t(RX, 126, `${statText(C.itemStats(after, e.recipe))}${e.kind === 'grade' ? '  and 1 new bonus' : ''}`, { fontSize: '8px', color: '#9ad08a', wordWrap: { width: 252 } });
+    this.t(RX, 150, `Upgraded to +${e.plus}: ${item.plus >= e.plus ? 'yes' : `not yet (+${item.plus})`}`, { fontSize: '8px', color: item.plus >= e.plus ? '#9ad08a' : '#ff9a8a' });
+    this.t(RX, 163, `Cost: ${e.gold} gold`, { color: s.gold >= e.gold ? '#9ad08a' : '#ff9a8a' }); this.needsText(e.needs, RX + 110, 163);
+    this.t(RX, 204, 'It keeps its upgrades, level and bonus stats.', { fontSize: '8px', color: DIM });
+    this.btn(RX + 126, 228, 252, problem || 'Evolve', () => this.act(() => { G.state = evolve(G.state, id, byId, this.rng); this.result = { ...G.state.items.find((i) => i.id === id), evolved: true }; }), !problem);
+  }
+
+  drawShelf() {
+    const byId = G.data.recipesById, cost = restockCost(G.state);
+    this.t(LX, 57, 'Three random finds. Beat any guardian for a free restock.', { fontSize: '8px', color: DIM });
+    shelfItems(G.state, G.data.recipes).forEach((x, i) => {
+      const y = 70 + i * 50, r = byId[x.item.recipe], low = G.state.level < x.level;
+      this.add.rectangle(LX, y, 452, 46, 0x1a1d29).setOrigin(0).setStrokeStyle(1, Phaser.Display.Color.HexStringToColor(GRADE_COLOR[x.item.grade]).color, x.sold ? 0.2 : 0.9);
+      if (x.sold) { this.t(240, y + 23, 'SOLD', { color: '#6a6a70' }).setOrigin(0.5); return; }
+      this.add.sprite(LX + 20, y + 23, 'sprites', frame(`icon_${r.icon}`)).setScale(1.6);
+      this.t(LX + 42, y + 5, `${C.GRADES[x.item.grade]} ${this.title(x.item)}`, { color: GRADE_COLOR[x.item.grade] });
+      this.t(LX + 42, y + 18, statText(C.itemStats(x.item, r)), { fontSize: '8px', wordWrap: { width: 290 } });
+      this.btn(410, y + 23, 100, `${x.price} gold`, () => this.act(() => { const b = buyShelf(G.state, G.data.recipes, i); G.state = b.state; this.result = low ? null : b.item; this.msg = 'Bought!'; }), G.state.gold >= x.price);
+    });
+    this.btn(109, 246, 190, `Restock now: ${cost} gold`, () => this.act(() => { G.state = payRestock(G.state, this.rng); this.msg = 'New finds!'; }), G.state.gold >= cost);
   }
 
   drawRift() {
@@ -263,8 +299,9 @@ export class TownScene extends Phaser.Scene {
     this.add.rectangle(0, 0, 480, 270, 0x05060a, 0.7).setOrigin(0).setInteractive();
     this.add.rectangle(240, 135, 300, 140, 0x10131c).setStrokeStyle(2, Phaser.Display.Color.HexStringToColor(GRADE_COLOR[item.grade]).color);
     this.add.sprite(240, 88, 'sprites', frame(`icon_${r.icon}`)).setScale(2);
-    this.t(240, 116, `${C.GRADES[item.grade]} ${r.name}`, { fontSize: '13px', color: GRADE_COLOR[item.grade] }).setOrigin(0.5);
+    this.t(240, 116, `${item.evolved ? 'EVOLVED: ' : ''}${C.GRADES[item.grade]} ${itemName(item, r)}`, { fontSize: '13px', color: GRADE_COLOR[item.grade] }).setOrigin(0.5);
     this.t(240, 142, statText(C.itemStats(item, r)), { align: 'center', wordWrap: { width: 280 } }).setOrigin(0.5);
+    if (C.isEquipped(G.state, item.id)) { this.btn(240, 184, 110, 'Great!', done); return; }
     this.btn(175, 184, 110, 'Wear it', () => { this.result = null; this.act(() => { G.state = C.equip(G.state, item.id, G.data.recipesById); }); });
     this.btn(305, 184, 110, 'Keep in bag', done);
   }

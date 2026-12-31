@@ -13,7 +13,8 @@
       "copper_ore": 4,
       "greenwood": 1
     },
-    "icon": "sword"
+    "icon": "sword",
+    "into": "warrior_w2"
   },
   {
     "id": "warrior_w2",
@@ -30,7 +31,12 @@
       "greenwood": 2,
       "rough_hide": 2
     },
-    "icon": "sword"
+    "icon": "sword",
+    "evolved": {
+      "3": "Dawnsteel Longsword",
+      "4": "Oathkeeper",
+      "5": "Worldsplitter"
+    }
   },
   {
     "id": "ranger_w1",
@@ -46,7 +52,8 @@
       "greenwood": 4,
       "flax": 1
     },
-    "icon": "bow"
+    "icon": "bow",
+    "into": "ranger_w2"
   },
   {
     "id": "ranger_w2",
@@ -63,7 +70,12 @@
       "spider_silk": 2,
       "scrap_iron": 2
     },
-    "icon": "bow"
+    "icon": "bow",
+    "evolved": {
+      "3": "Moonstring Bow",
+      "4": "Stormcaller",
+      "5": "Horizon"
+    }
   },
   {
     "id": "mage_w1",
@@ -79,7 +91,8 @@
       "greenwood": 3,
       "slime_gel": 2
     },
-    "icon": "staff"
+    "icon": "staff",
+    "into": "mage_w2"
   },
   {
     "id": "mage_w2",
@@ -96,7 +109,12 @@
       "slime_gel": 2,
       "spider_silk": 2
     },
-    "icon": "staff"
+    "icon": "staff",
+    "evolved": {
+      "3": "Starwood Staff",
+      "4": "Nightglass",
+      "5": "The Unwritten Word"
+    }
   },
   {
     "id": "cleric_w1",
@@ -112,7 +130,8 @@
       "copper_ore": 4,
       "greenwood": 1
     },
-    "icon": "mace"
+    "icon": "mace",
+    "into": "cleric_w2"
   },
   {
     "id": "cleric_w2",
@@ -129,7 +148,12 @@
       "greenwood": 2,
       "flax": 2
     },
-    "icon": "mace"
+    "icon": "mace",
+    "evolved": {
+      "3": "Sunlit Mace",
+      "4": "Mercy",
+      "5": "Last Dawn"
+    }
   },
   {
     "id": "rogue_w1",
@@ -145,7 +169,8 @@
       "copper_ore": 3,
       "rough_hide": 2
     },
-    "icon": "dagger"
+    "icon": "dagger",
+    "into": "rogue_w2"
   },
   {
     "id": "rogue_w2",
@@ -162,7 +187,12 @@
       "rough_hide": 3,
       "spider_silk": 2
     },
-    "icon": "dagger"
+    "icon": "dagger",
+    "evolved": {
+      "3": "Shadowsteel Fang",
+      "4": "Whisper",
+      "5": "Midnight"
+    }
   },
   {
     "id": "warden_w1",
@@ -178,7 +208,8 @@
       "copper_ore": 3,
       "greenwood": 2
     },
-    "icon": "spear"
+    "icon": "spear",
+    "into": "warden_w2"
   },
   {
     "id": "warden_w2",
@@ -195,7 +226,12 @@
       "greenwood": 3,
       "rough_hide": 2
     },
-    "icon": "spear"
+    "icon": "spear",
+    "evolved": {
+      "3": "Heartwood Pike",
+      "4": "Rootbreaker",
+      "5": "The First Tree"
+    }
   },
   {
     "id": "hide_cap",
@@ -212,7 +248,8 @@
       "rough_hide": 3,
       "flax": 1
     },
-    "icon": "head"
+    "icon": "head",
+    "into": "iron_helm"
   },
   {
     "id": "hide_vest",
@@ -229,7 +266,8 @@
       "rough_hide": 4,
       "flax": 2
     },
-    "icon": "body"
+    "icon": "body",
+    "into": "iron_mail"
   },
   {
     "id": "hide_boots",
@@ -246,7 +284,8 @@
       "rough_hide": 2,
       "flax": 1
     },
-    "icon": "feet"
+    "icon": "feet",
+    "into": "silk_boots"
   },
   {
     "id": "gel_charm",
@@ -262,7 +301,8 @@
       "slime_gel": 3,
       "copper_ore": 1
     },
-    "icon": "charm"
+    "icon": "charm",
+    "into": "tusk_charm"
   },
   {
     "id": "iron_helm",
@@ -434,7 +474,8 @@
       "greenwood": 3,
       "copper_ore": 1
     },
-    "icon": "shield1"
+    "icon": "shield1",
+    "into": "warrior_o2"
   },
   {
     "id": "warrior_o2",
@@ -471,7 +512,8 @@
       "greenwood": 3,
       "copper_ore": 1
     },
-    "icon": "shield1"
+    "icon": "shield1",
+    "into": "cleric_o2"
   },
   {
     "id": "cleric_o2",
@@ -508,7 +550,8 @@
       "greenwood": 3,
       "copper_ore": 1
     },
-    "icon": "shield1"
+    "icon": "shield1",
+    "into": "warden_o2"
   },
   {
     "id": "warden_o2",
@@ -544,7 +587,8 @@
       "copper_ore": 3,
       "flax": 1
     },
-    "icon": "parry"
+    "icon": "parry",
+    "into": "rogue_o2"
   },
   {
     "id": "rogue_o2",
@@ -580,7 +624,8 @@
       "rough_hide": 3,
       "greenwood": 1
     },
-    "icon": "quiver"
+    "icon": "quiver",
+    "into": "ranger_o2"
   },
   {
     "id": "ranger_o2",
@@ -615,7 +660,8 @@
       "flax": 3,
       "slime_gel": 1
     },
-    "icon": "book"
+    "icon": "book",
+    "into": "mage_o2"
   },
   {
     "id": "mage_o2",

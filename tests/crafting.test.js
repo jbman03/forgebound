@@ -113,3 +113,8 @@ test('off-hand gear: every class has two, shields raise blocking, daggers widen 
   assert.equal(wear('rogue', 'rogue_o1', 0, 0).parryMs, 6); assert.equal(wear('rogue', 'rogue_o2', 5, 10).parryMs, 40);
   const old = JSON.parse(serialize(fresh())); delete old.equipped.offhand; assert.equal(deserialize(JSON.stringify(old)).equipped.offhand, null);
 });
+
+test('bonus stats suit the class: fighters never roll INT, casters still can', () => {
+  const stats = (cls) => { const seen = new Set(); for (let i = 1; i < 400; i++) for (const a of C.rollAffixes(5, 10, createRng(i * 7919), cls)) seen.add(a.stat); return seen; };
+  for (const c of ['warrior', 'ranger', 'rogue']) assert.ok(!stats(c).has('INT'), c); for (const c of ['mage', 'cleric', 'warden']) assert.ok(stats(c).has('INT'), c);
+});

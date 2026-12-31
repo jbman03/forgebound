@@ -21,7 +21,7 @@ export function buyGearProblem(state, recipe, grade) {
 export function buyGear(state, recipe, grade, rng) {
   const problem = buyGearProblem(state, recipe, grade);
   if (problem) throw new Error(problem);
-  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng) };
+  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng, state.classId) };
   return { state: { ...state, gold: state.gold - gearPrice(recipe, grade, diffOf(state)), items: [...state.items, item], nextItemId: state.nextItemId + 1 }, item };
 }
 export function buyMaterial(state, mat, quality) {

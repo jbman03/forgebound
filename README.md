@@ -35,6 +35,8 @@ Single-player, plays on phone (turned sideways) and PC.
 - A **rift** gate is hidden off the path in 1-3. It's optional, its layout changes every visit, and its keeper drops Rare or better gear.
 - **Rift depths:** beating the keeper opens the next depth, about three levels harder, with higher level gear. This is where heroes grow from level 15 to 50.
 - **Enemy levels:** ordinary enemies stay near 78% of your level and guardians near 115%, never below the area's own level. Rift depths have fixed levels.
+- **Evolve:** at the FORGE, grow one item for the whole game: into its stronger form, then up through the grades. Weapons get new names from Epic up.
+- **Lucky shelf:** three random finds at the STORE, restocked when you beat a guardian or for gold.
 - **Reforge:** raise any item to your own level at the FORGE, so gear keeps up.
 - Maps come from definitions in `rules/areas.js`; new worlds are mostly data.
 

@@ -87,8 +87,9 @@ export function gradeChances({ avg, smithing, anvil = 15, cap = 3 }) {
   return [Math.max(0, 1 - mythic - legendary - epic - rare - uncommon), uncommon, rare, epic, legendary, mythic];
 }
 const AFFIX_FLAT = [{ stat: 'hp', per: 6 }, { stat: 'crit', per: 0.01 }];
-export function rollAffixes(count, level, rng) {
-  const pool = [...STAT_KEYS.map((stat) => ({ stat, per: 1 })), ...AFFIX_FLAT], out = [];
+const NO_INT = ['warrior', 'ranger', 'rogue']; // INT does nothing useful for them, so they never roll it
+export function rollAffixes(count, level, rng, classId) {
+  const pool = [...STAT_KEYS.filter((k) => k !== 'INT' || !NO_INT.includes(classId)).map((stat) => ({ stat, per: 1 })), ...AFFIX_FLAT], out = [];
   for (let i = 0; i < count; i++) {
     const a = pool.splice(rng.int(0, pool.length - 1), 1)[0];
     out.push({ stat: a.stat, value: Math.round(a.per * (1 + Math.floor(level / 4) + rng.int(0, 1)) * 100) / 100 });
@@ -110,7 +111,7 @@ export function craft(state, recipe, { prefer = 'best', anvil = 15, rng }) {
   const chances = gradeChances({ avg, smithing: profLevel(state.professions.smithing), anvil, cap: diffOf(state).forgeMax });
   let r = rng.next(), grade = 0;
   for (let g = 5; g > 0; g--) { if (r < chances[g]) { grade = g; break; } r -= chances[g]; }
-  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng) };
+  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, recipe.level, rng, state.classId) };
   const s = spend(state, picks);
   s.items = [...s.items, item]; s.nextItemId += 1;
   s.professions = { ...s.professions, smithing: s.professions.smithing + CRAFT_XP * recipe.tier };

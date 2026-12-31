@@ -162,7 +162,7 @@ export function openChest(state, recipes, maxGrade, rng, { tier = 2, minGrade = 
   const recipe = rng.pick(recipes.filter((r) => r.tier === tier && !r.unique && (!r.classId || r.classId === state.classId)));
   let grade = Math.min(minGrade, maxGrade);
   while (grade < maxGrade && rng.chance(luck)) grade++;
-  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, Math.max(recipe.level, lv), rng), ...(lv > recipe.level ? { lv } : {}) };
+  const item = { id: state.nextItemId, recipe: recipe.id, grade, plus: 0, affixes: rollAffixes(grade, Math.max(recipe.level, lv), rng, state.classId), ...(lv > recipe.level ? { lv } : {}) };
   return { state: { ...state, items: [...state.items, item], nextItemId: state.nextItemId + 1 }, item };
 }
 

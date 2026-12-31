@@ -8,6 +8,7 @@ import { attackMult, blockFraction, attackEdge, blockEdge, PARRY_MS } from '../.
 import { xpFromKill, defeatPenalty } from '../../rules/rewards.js';
 import { applyXp, LEVEL_CAP, XP_PER_LEVEL } from '../../rules/leveling.js';
 import { questKills } from '../../rules/quests.js';
+import { restock } from '../../rules/shelf.js';
 import { clearDepth } from '../../rules/depths.js';
 import { openChest, secretLoot, finishSecret, areaOf } from '../../rules/areas.js';
 import { potionCount, spendPotion } from '../../rules/potions.js';
@@ -55,6 +56,11 @@ export class BattleScene extends Phaser.Scene {
     });
     const ps = this.add.sprite(360, 140, 'sprites', frame(`hero_${cls.id}_side0`)).setScale(SCALE).setFlipX(true);
     const worn = G.data.recipesById[G.state.items.find((i) => i.id === G.state.equipped.weapon)?.recipe];
+    const wornItem = G.state.items.find((i) => i.id === G.state.equipped.weapon);
+    if (worn && wornItem.grade >= 3) { // evolved weapons glow
+      const glow = this.add.circle(331, 144, 15, Phaser.Display.Color.HexStringToColor(GRADE_COLOR[wornItem.grade]).color, 0.35);
+      this.tweens.add({ targets: glow, scale: 1.25, alpha: 0.15, duration: 800, yoyo: true, repeat: -1 });
+    }
     if (worn) this.add.sprite(331, 146, 'sprites', frame(`icon_${worn.icon}`)).setScale(2).setAngle(-35); // the weapon you forged
     const off = G.data.recipesById[G.state.items.find((i) => i.id === G.state.equipped.offhand)?.recipe];
     if (off) this.add.sprite(384, 154, 'sprites', frame(`icon_${off.icon}`)).setScale(2).setDepth(1);
@@ -348,6 +354,7 @@ export class BattleScene extends Phaser.Scene {
         const c = openChest(G.state, G.data.recipes, diff.forgeMax, this.rng, { lv: Math.min(G.state.level, Math.max(...this.enemyDefs.map((d) => d.level))) });
         G.state = clearDepth(c.state); unique = { ...G.data.recipesById[c.item.recipe], grade: c.item.grade, tag: `${TAGS[c.item.grade]}${c.item.lv ? ` LV ${c.item.lv}` : ''}` };
       }
+      if (this.enemyDefs.some((d) => d.boss)) G.state = restock(G.state, this.rng); // new finds at the store
       xpFrom = G.state.xp;
       const r = applyXp(G.state, classOf(), xp);
       G.state = r.state; ups = r.levelsGained;
